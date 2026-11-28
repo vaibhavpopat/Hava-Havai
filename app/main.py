@@ -10,10 +10,10 @@ from fastapi.templating import Jinja2Templates
 
 from app.config import BASE_DIR, STATIC_DIR, TEMPLATES_DIR, get_settings
 from app.pipeline import run_turn
-from app.services.sarvam import detect_script_language, sarvam_stt, sarvam_tts
+from app.services.sarvam import sarvam_stt, sarvam_tts
 from app.services.whatsapp import (
     wa_download_media,
-    wa_mark_read,
+    wa_mark_read_and_typing,
     wa_send_interactive_buttons,
     wa_send_text,
     wa_send_voice_note,
@@ -100,23 +100,6 @@ def verify_webhook(
     raise HTTPException(status_code=403, detail="Invalid verify token")
 
 
-ACK_IMAGE_BY_LANG = {
-    "hi-IN": "📄 आपका दस्तावेज़ मिल गया है! हम विवरण पढ़कर जाँच रहे हैं (लगभग 8 सेकंड)...",
-    "kn-IN": "📄 ನಿಮ್ಮ ದಾಖಲೆ ಸಿಕ್ಕಿದೆ! ವಿವರಗಳನ್ನು ಓದಿ ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ (ಸುಮಾರು 8 ಸೆಕೆಂಡ್)...",
-    "gu-IN": "📄 તમારો દસ્તાવેજ મળી ગયો છે! વિગતો વાંચીને તપાસી રહ્યા છીએ (આશરે 8 સેકન્ડ)...",
-    "mr-IN": "📄 तुमचे कागदपत्र मिळाले आहे! तपशील वाचून तपासत आहोत (सुमारे 8 सेकंद)...",
-    "en-IN": "📄 Got your document! Reading the details (~8 seconds)...",
-}
-
-ACK_AUDIO_BY_LANG = {
-    "hi-IN": "🎙️ आपका वॉइस नोट सुन रहे हैं (लगभग 8 सेकंड)...",
-    "kn-IN": "🎙️ ನಿಮ್ಮ ಧ್ವನಿ ಸಂದೇಶವನ್ನು ಕೇಳುತ್ತಿದ್ದೇವೆ (ಸುಮಾರು 8 ಸೆಕೆಂಡ್)...",
-    "gu-IN": "🎙️ તમારો વોઇસ નોટ સાંભળી રહ્યા છીએ (આશરે 8 સેકન્ડ)...",
-    "mr-IN": "🎙️ तुमचा व्हॉइस नोट ऐकत आहोत (सुमारे 8 सेकंद)...",
-    "en-IN": "🎙️ Listening to your voice note (~8 seconds)...",
-}
-
-
 async def _send_reply_bundle(
     sender: str,
     result: Dict[str, Any],
@@ -149,20 +132,13 @@ async def process_whatsapp_message(msg: Dict[str, Any]) -> None:
     msg_type = msg.get("type", "")
     logger.info("Processing incoming WhatsApp %s message from %s", msg_type, sender)
 
-    await wa_mark_read(msg_id, s)
-    session_lang = store.get_session(sender).get("lang_code", "en-IN")
+    # Language-neutral native blue ticks + 'typing...' indicator (no interim status text)
+    if msg_id:
+        await wa_mark_read_and_typing(msg_id, s)
 
     try:
         if msg_type == "image":
             caption = (msg["image"].get("caption") or "").strip()
-            ack_lang = detect_script_language(caption)
-            if ack_lang not in ACK_IMAGE_BY_LANG:
-                ack_lang = session_lang
-            await wa_send_text(
-                sender,
-                ACK_IMAGE_BY_LANG.get(ack_lang, ACK_IMAGE_BY_LANG["en-IN"]),
-                s,
-            )
             img_bytes, mime = await wa_download_media(msg["image"]["id"], s)
             result = run_turn(
                 phone=sender,
@@ -177,11 +153,6 @@ async def process_whatsapp_message(msg: Dict[str, Any]) -> None:
             return
 
         if msg_type == "audio":
-            await wa_send_text(
-                sender,
-                ACK_AUDIO_BY_LANG.get(session_lang, ACK_AUDIO_BY_LANG["en-IN"]),
-                s,
-            )
             audio_bytes, _ = await wa_download_media(msg["audio"]["id"], s)
             transcript, detected_lang = await sarvam_stt(audio_bytes, s)
             logger.info("Transcribed (%s): %s", detected_lang, transcript[:140])

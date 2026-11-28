@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import logging
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import httpx
 
-from app.config import Settings
+from app.config import Settings, get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -16,23 +16,48 @@ def _auth_headers(settings: Settings) -> dict:
     return {"Authorization": f"Bearer {settings.wa_access_token}"}
 
 
-async def wa_mark_read(message_id: str, settings: Settings) -> None:
-    """Marks an incoming WhatsApp message as read (blue ticks) so the user knows we received it."""
-    if not message_id or not settings.wa_access_token or not settings.wa_phone_number_id:
-        return
+async def wa_mark_read_and_typing(
+    message_id: str,
+    settings: Optional[Settings] = None,
+) -> bool:
+    """Marks inbound WhatsApp message as read (blue ticks) and triggers native 'typing...' indicator.
+
+    Uses a short 3s timeout and never raises so transient errors never block the main reply pipeline.
+    """
+    s = settings or get_settings()
+    if not message_id or not s.wa_access_token or not s.wa_phone_number_id:
+        return False
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            await client.post(
-                f"{settings.wa_graph_base}/{settings.wa_phone_number_id}/messages",
-                headers=_auth_headers(settings),
+        async with httpx.AsyncClient(timeout=3.0) as client:
+            resp = await client.post(
+                f"{s.wa_graph_base}/{s.wa_phone_number_id}/messages",
+                headers=_auth_headers(s),
                 json={
                     "messaging_product": "whatsapp",
                     "status": "read",
                     "message_id": message_id,
+                    "typing_indicator": {
+                        "type": "text",
+                    },
                 },
             )
+            if resp.status_code >= 400:
+                logger.warning(
+                    "wa_mark_read_and_typing returned HTTP %s for %s: %s",
+                    resp.status_code,
+                    message_id,
+                    resp.text[:250],
+                )
+                return False
+            logger.info(
+                "Sent read receipt + typing indicator for %s (HTTP %s)",
+                message_id,
+                resp.status_code,
+            )
+            return True
     except Exception as exc:
-        logger.debug("Mark-read failed (non-fatal): %s", exc)
+        logger.warning("wa_mark_read_and_typing failed for %s (non-fatal): %s", message_id, exc)
+        return False
 
 
 async def wa_download_media(media_id: str, settings: Settings) -> Tuple[bytes, str]:

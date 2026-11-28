@@ -1,0 +1,190 @@
+{
+  "metadata": {
+    "dataset": "Jan Aushadhi (PMBJP) & NPPA Generic Medicine Benchmarks",
+    "source_url": "https://janaushadhi.gov.in/",
+    "last_verified_date": "2026-10-15",
+    "note": "Indicative Jan Aushadhi generic MRP vs typical private branded MRP in India. Always confirm exact salt & strength with a licensed pharmacist or doctor before switching brands."
+  },
+  "medicines": [
+    {
+      "generic_salt": "Atorvastatin 10mg",
+      "brand_aliases": ["atorva", "lipitor", "storvas", "tonact", "atorlip", "atorvastatin"],
+      "category": "Cholesterol / Heart",
+      "pack_size": "10 tablets",
+      "jan_aushadhi_inr": 11,
+      "typical_branded_inr": 75,
+      "plain_explanation": "Used to help lower bad cholesterol and support heart health."
+    },
+    {
+      "generic_salt": "Atorvastatin 20mg",
+      "brand_aliases": ["atorva 20", "storvas 20", "tonact 20", "atorvastatin 20"],
+      "category": "Cholesterol / Heart",
+      "pack_size": "10 tablets",
+      "jan_aushadhi_inr": 18,
+      "typical_branded_inr": 145,
+      "plain_explanation": "Higher-strength cholesterol-lowering medicine for heart protection."
+    },
+    {
+      "generic_salt": "Rosuvastatin 10mg",
+      "brand_aliases": ["rosuvas", "rozavel", "razel", "rosuvastatin", "crestor"],
+      "category": "Cholesterol / Heart",
+      "pack_size": "10 tablets",
+      "jan_aushadhi_inr": 18,
+      "typical_branded_inr": 165,
+      "plain_explanation": "Used to lower cholesterol and protect blood vessels."
+    },
+    {
+      "generic_salt": "Clopidogrel 75mg",
+      "brand_aliases": ["clopilet", "plavix", "deplatt", "clopitab", "clopidogrel"],
+      "category": "Blood Thinner / Heart",
+      "pack_size": "10 tablets",
+      "jan_aushadhi_inr": 18,
+      "typical_branded_inr": 95,
+      "plain_explanation": "Anti-platelet blood thinner often prescribed to prevent clots in heart vessels."
+    },
+    {
+      "generic_salt": "Aspirin 75mg",
+      "brand_aliases": ["ecosprin", "ecosprin 75", "loprin", "aspirin"],
+      "category": "Blood Thinner / Heart",
+      "pack_size": "14 tablets",
+      "jan_aushadhi_inr": 5,
+      "typical_branded_inr": 12,
+      "plain_explanation": "Low-dose blood thinner used to reduce the risk of blood clots."
+    },
+    {
+      "generic_salt": "Telmisartan 40mg",
+      "brand_aliases": ["telma", "telma 40", "telmikind", "tazloc", "cresar", "telmisartan"],
+      "category": "Blood Pressure",
+      "pack_size": "10 tablets",
+      "jan_aushadhi_inr": 14,
+      "typical_branded_inr": 115,
+      "plain_explanation": "Blood pressure medicine that helps relax blood vessels."
+    },
+    {
+      "generic_salt": "Amlodipine 5mg",
+      "brand_aliases": ["amlong", "amlokind", "stamlo", "amlopres", "amlodipine"],
+      "category": "Blood Pressure",
+      "pack_size": "10 tablets",
+      "jan_aushadhi_inr": 6,
+      "typical_branded_inr": 45,
+      "plain_explanation": "Common blood pressure medicine that widens blood vessels."
+    },
+    {
+      "generic_salt": "Metoprolol Succinate 50mg",
+      "brand_aliases": ["met xl", "betaloc", "prolomet", "metolar", "metoprolol"],
+      "category": "Heart Rate / Blood Pressure",
+      "pack_size": "10 tablets",
+      "jan_aushadhi_inr": 18,
+      "typical_branded_inr": 95,
+      "plain_explanation": "Beta-blocker medicine that helps steady heart rate and blood pressure."
+    },
+    {
+      "generic_salt": "Metformin 500mg",
+      "brand_aliases": ["glycomet", "glyciphage", "cetapin", "okamet", "metformin"],
+      "category": "Diabetes",
+      "pack_size": "10 tablets",
+      "jan_aushadhi_inr": 9,
+      "typical_branded_inr": 35,
+      "plain_explanation": "First-line medicine used to help control blood sugar levels."
+    },
+    {
+      "generic_salt": "Glimepiride 2mg + Metformin 500mg",
+      "brand_aliases": ["amaryl m", "glimer", "glycomet gp", "gemer", "glimepiride"],
+      "category": "Diabetes",
+      "pack_size": "10 tablets",
+      "jan_aushadhi_inr": 16,
+      "typical_branded_inr": 130,
+      "plain_explanation": "Combination diabetes tablet used to manage blood sugar."
+    },
+    {
+      "generic_salt": "Sitagliptin 50mg / 100mg",
+      "brand_aliases": ["januvia", "istavel", "zita", "sitagliptin"],
+      "category": "Diabetes",
+      "pack_size": "10 tablets",
+      "jan_aushadhi_inr": 45,
+      "typical_branded_inr": 260,
+      "plain_explanation": "Diabetes medicine that helps regulate blood sugar after meals."
+    },
+    {
+      "generic_salt": "Pantoprazole 40mg",
+      "brand_aliases": ["pan 40", "pan-d", "pantocid", "pantodac", "pantop", "pantoprazole"],
+      "category": "Acidity / Gastric",
+      "pack_size": "10 tablets",
+      "jan_aushadhi_inr": 12,
+      "typical_branded_inr": 155,
+      "plain_explanation": "Reduces excess stomach acid and protects the stomach lining."
+    },
+    {
+      "generic_salt": "Omeprazole 20mg",
+      "brand_aliases": ["omez", "ocid", "omeprazole"],
+      "category": "Acidity / Gastric",
+      "pack_size": "10 capsules",
+      "jan_aushadhi_inr": 10,
+      "typical_branded_inr": 65,
+      "plain_explanation": "Medicine used to reduce stomach acid and heartburn."
+    },
+    {
+      "generic_salt": "Amoxicillin + Clavulanic Acid 625mg",
+      "brand_aliases": ["augmentin", "moxikind cv", "clavam", "amoxyclav", "amoxicillin"],
+      "category": "Antibiotic",
+      "pack_size": "10 tablets",
+      "jan_aushadhi_inr": 58,
+      "typical_branded_inr": 220,
+      "plain_explanation": "Broad-spectrum antibiotic used to treat bacterial infections."
+    },
+    {
+      "generic_salt": "Azithromycin 500mg",
+      "brand_aliases": ["azee", "azithral", "azicip", "azithromycin"],
+      "category": "Antibiotic",
+      "pack_size": "5 tablets",
+      "jan_aushadhi_inr": 42,
+      "typical_branded_inr": 125,
+      "plain_explanation": "Antibiotic used for respiratory, throat, and other bacterial infections."
+    },
+    {
+      "generic_salt": "Paracetamol 650mg",
+      "brand_aliases": ["dolo", "dolo 650", "calpol", "crocin", "paracetamol"],
+      "category": "Fever / Pain",
+      "pack_size": "10 tablets",
+      "jan_aushadhi_inr": 11,
+      "typical_branded_inr": 33,
+      "plain_explanation": "Common medicine for fever and mild-to-moderate pain."
+    },
+    {
+      "generic_salt": "Montelukast 10mg + Levocetirizine 5mg",
+      "brand_aliases": ["montair lc", "montek lc", "telekast l", "montelukast"],
+      "category": "Allergy / Asthma",
+      "pack_size": "10 tablets",
+      "jan_aushadhi_inr": 22,
+      "typical_branded_inr": 210,
+      "plain_explanation": "Used to relieve allergy symptoms, sneezing, and airway inflammation."
+    },
+    {
+      "generic_salt": "Levothyroxine 50mcg",
+      "brand_aliases": ["thyronorm", "eltroxin", "thyrox", "levothyroxine"],
+      "category": "Thyroid",
+      "pack_size": "100 tablets",
+      "jan_aushadhi_inr": 45,
+      "typical_branded_inr": 175,
+      "plain_explanation": "Thyroid hormone replacement tablet for underactive thyroid."
+    },
+    {
+      "generic_salt": "Imatinib 400mg",
+      "brand_aliases": ["glivec", "veenat", "imalek", "imatinib"],
+      "category": "Oncology",
+      "pack_size": "10 tablets",
+      "jan_aushadhi_inr": 165,
+      "typical_branded_inr": 1200,
+      "plain_explanation": "Targeted cancer therapy medicine (high savings available at Jan Aushadhi & AMRIT Pharmacies)."
+    },
+    {
+      "generic_salt": "Gefitinib 250mg",
+      "brand_aliases": ["iressa", "geftinat", "gefitinib"],
+      "category": "Oncology",
+      "pack_size": "10 tablets",
+      "jan_aushadhi_inr": 450,
+      "typical_branded_inr": 2800,
+      "plain_explanation": "Targeted oncology medicine available at major discounts via Jan Aushadhi / AMRIT Pharmacies."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+*.db
+*.db-journal
+*.sqlite3
+*.ogg
+*.wav
+*.mp3
+.DS_Store
+logs/

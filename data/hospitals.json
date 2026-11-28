@@ -1,0 +1,181 @@
+{
+  "metadata": {
+    "dataset": "Curated PM-JAY & State Scheme Empanelled Hospitals (KA, MH, GJ Focus Districts)",
+    "source_url": "https://hospitals.pmjay.gov.in/",
+    "last_verified_date": "2026-10-20",
+    "note": "Representative empanelled public and private network hospitals for demo districts. Always confirm active specialty empanelment at the hospital's Ayushman Mitra desk or hospitals.pmjay.gov.in."
+  },
+  "hospitals": [
+    {
+      "name": "Karnataka Institute of Medical Sciences (KIMS)",
+      "type": "Public",
+      "state": "Karnataka",
+      "district": "Hubli-Dharwad",
+      "city_aliases": ["hubli", "hubballi", "dharwad", "हुबली", "ಹುಬ್ಬಳ್ಳಿ"],
+      "specialties": ["Cardiology", "General Surgery", "Orthopaedics", "Ophthalmology", "Nephrology", "Neurosurgery", "Obstetrics & Gynaecology"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)"]
+    },
+    {
+      "name": "SDM College of Medical Sciences & Hospital",
+      "type": "Private / Charitable",
+      "state": "Karnataka",
+      "district": "Hubli-Dharwad",
+      "city_aliases": ["hubli", "hubballi", "dharwad", "sattur", "ಹುಬ್ಬಳ್ಳಿ"],
+      "specialties": ["Cardiology", "Cardiothoracic Surgery", "Orthopaedics", "Oncology", "Nephrology", "Neurosurgery"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)"]
+    },
+    {
+      "name": "Sri Jayadeva Institute of Cardiovascular Sciences & Research",
+      "type": "Public",
+      "state": "Karnataka",
+      "district": "Bengaluru",
+      "city_aliases": ["bengaluru", "bangalore", "बेंगलुरु", "ಬೆಂಗಳೂರು"],
+      "specialties": ["Cardiology", "Cardiothoracic Surgery"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "Rashtriya Arogya Nidhi (RAN)"]
+    },
+    {
+      "name": "Kidwai Memorial Institute of Oncology",
+      "type": "Public",
+      "state": "Karnataka",
+      "district": "Bengaluru",
+      "city_aliases": ["bengaluru", "bangalore", "ಬೆಂಗಳೂರು"],
+      "specialties": ["Medical Oncology", "Radiation Oncology", "Surgical Oncology"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "Rashtriya Arogya Nidhi (RAN)"]
+    },
+    {
+      "name": "Victoria Hospital (BMCRI)",
+      "type": "Public",
+      "state": "Karnataka",
+      "district": "Bengaluru",
+      "city_aliases": ["bengaluru", "bangalore", "ಬೆಂಗಳೂರು"],
+      "specialties": ["General Surgery", "Orthopaedics", "Neurosurgery", "Urology", "Ophthalmology", "Nephrology"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)"]
+    },
+    {
+      "name": "K.R. Hospital (Mysore Medical College) & Sri Jayadeva Mysuru Unit",
+      "type": "Public",
+      "state": "Karnataka",
+      "district": "Mysuru",
+      "city_aliases": ["mysuru", "mysore", "ಮೈಸೂರು"],
+      "specialties": ["Cardiology", "General Surgery", "Orthopaedics", "Ophthalmology", "Nephrology"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)"]
+    },
+    {
+      "name": "KLE Dr. Prabhakar Kore Hospital (Belagavi)",
+      "type": "Private / Charitable",
+      "state": "Karnataka",
+      "district": "Belagavi",
+      "city_aliases": ["belagavi", "belgaum", "ಬೆಳಗಾವಿ"],
+      "specialties": ["Cardiology", "Cardiothoracic Surgery", "Oncology", "Nephrology", "Neurosurgery", "Orthopaedics"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)"]
+    },
+    {
+      "name": "Tata Memorial Hospital",
+      "type": "Public",
+      "state": "Maharashtra",
+      "district": "Mumbai",
+      "city_aliases": ["mumbai", "bombay", "parel", "मुंबई"],
+      "specialties": ["Medical Oncology", "Radiation Oncology", "Surgical Oncology"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "MJPJAY (Maharashtra)", "Rashtriya Arogya Nidhi (RAN)"]
+    },
+    {
+      "name": "King Edward Memorial (KEM) Hospital",
+      "type": "Public",
+      "state": "Maharashtra",
+      "district": "Mumbai",
+      "city_aliases": ["mumbai", "parel", "मुंबई"],
+      "specialties": ["Cardiology", "Cardiothoracic Surgery", "Neurosurgery", "Nephrology", "Orthopaedics", "General Surgery"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "MJPJAY (Maharashtra)", "Rashtriya Arogya Nidhi (RAN)"]
+    },
+    {
+      "name": "Sassoon General Hospital (BJGMC)",
+      "type": "Public",
+      "state": "Maharashtra",
+      "district": "Pune",
+      "city_aliases": ["pune", "poona", "पुणे"],
+      "specialties": ["Cardiology", "General Surgery", "Orthopaedics", "Nephrology", "Neurosurgery", "Ophthalmology", "Obstetrics & Gynaecology"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "MJPJAY (Maharashtra)"]
+    },
+    {
+      "name": "Deenanath Mangeshkar Hospital (Empanelled Specialties)",
+      "type": "Private / Charitable",
+      "state": "Maharashtra",
+      "district": "Pune",
+      "city_aliases": ["pune", "पुणे"],
+      "specialties": ["Cardiology", "Oncology", "Orthopaedics", "Nephrology", "Urology"],
+      "schemes": ["PM-JAY", "MJPJAY (Maharashtra)"]
+    },
+    {
+      "name": "Government Medical College & Super Speciality Hospital (Nagpur)",
+      "type": "Public",
+      "state": "Maharashtra",
+      "district": "Nagpur",
+      "city_aliases": ["nagpur", "नागपुर"],
+      "specialties": ["Cardiology", "Neurosurgery", "Nephrology", "Oncology", "Orthopaedics", "General Surgery"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "MJPJAY (Maharashtra)"]
+    },
+    {
+      "name": "District Civil Hospital Nashik",
+      "type": "Public",
+      "state": "Maharashtra",
+      "district": "Nashik",
+      "city_aliases": ["nashik", "nasik", "नाशिक"],
+      "specialties": ["General Surgery", "Orthopaedics", "Ophthalmology", "Nephrology", "Obstetrics & Gynaecology"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "MJPJAY (Maharashtra)"]
+    },
+    {
+      "name": "U.N. Mehta Institute of Cardiology & Research Centre (Civil Hospital Campus)",
+      "type": "Public",
+      "state": "Gujarat",
+      "district": "Ahmedabad",
+      "city_aliases": ["ahmedabad", "amdavad", "અમદાવાદ", "अहमदाबाद"],
+      "specialties": ["Cardiology", "Cardiothoracic Surgery"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "PMJAY-MA (Gujarat)", "Rashtriya Arogya Nidhi (RAN)"]
+    },
+    {
+      "name": "Gujarat Cancer & Research Institute (GCRI)",
+      "type": "Public",
+      "state": "Gujarat",
+      "district": "Ahmedabad",
+      "city_aliases": ["ahmedabad", "amdavad", "અમદાવાદ"],
+      "specialties": ["Medical Oncology", "Radiation Oncology", "Surgical Oncology"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "PMJAY-MA (Gujarat)", "Rashtriya Arogya Nidhi (RAN)"]
+    },
+    {
+      "name": "Institute of Kidney Diseases & Research Centre (IKDRC)",
+      "type": "Public",
+      "state": "Gujarat",
+      "district": "Ahmedabad",
+      "city_aliases": ["ahmedabad", "amdavad", "અમદાવાદ"],
+      "specialties": ["Nephrology", "Nephrology & Urology"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "PMJAY-MA (Gujarat)"]
+    },
+    {
+      "name": "New Civil Hospital & SMIMER Hospital",
+      "type": "Public",
+      "state": "Gujarat",
+      "district": "Surat",
+      "city_aliases": ["surat", "સુરત", "सूरत"],
+      "specialties": ["Cardiology", "General Surgery", "Orthopaedics", "Nephrology", "Ophthalmology", "Obstetrics & Gynaecology"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "PMJAY-MA (Gujarat)"]
+    },
+    {
+      "name": "SSG Hospital (Sir Sayajirao General Hospital)",
+      "type": "Public",
+      "state": "Gujarat",
+      "district": "Vadodara",
+      "city_aliases": ["vadodara", "baroda", "વડોદરા"],
+      "specialties": ["Cardiology", "General Surgery", "Orthopaedics", "Nephrology", "Neurosurgery", "Ophthalmology"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "PMJAY-MA (Gujarat)"]
+    },
+    {
+      "name": "PDU Civil Hospital Rajkot",
+      "type": "Public",
+      "state": "Gujarat",
+      "district": "Rajkot",
+      "city_aliases": ["rajkot", "રાજકોટ"],
+      "specialties": ["General Surgery", "Orthopaedics", "Cardiology", "Nephrology", "Ophthalmology"],
+      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "PMJAY-MA (Gujarat)"]
+    }
+  ]
+}

@@ -1,0 +1,314 @@
+{
+  "metadata": {
+    "dataset": "PM-JAY Health Benefit Package (HBP 2022) Reference Rates",
+    "source_url": "https://nha.gov.in/PM-JAY",
+    "last_verified_date": "2026-10-15",
+    "note": "Indicative government benchmark ranges under NHA PM-JAY HBP 2022. Actual approved package rates vary by hospital NABH tier, city category, and number of implants/stents."
+  },
+  "procedures": [
+    {
+      "id": "cardiac_ptca",
+      "name": "Coronary Angioplasty (PTCA with Stent)",
+      "specialty": "Cardiology",
+      "aliases": ["ptca", "angioplasty", "stent", "coronary stent", "heart blockage", "angiography with stent", "des stent", "dil ki nas", "hriday", "हार्ट ब्लॉकेज", "एंजियोप्लास्टी"],
+      "pmjay_min_inr": 50000,
+      "pmjay_max_inr": 120000,
+      "typical_private_range_inr": "1,80,000 - 3,50,000",
+      "plain_english_summary": "A minimally invasive heart procedure where a tiny balloon and mesh tube (stent) open a narrowed blood vessel supplying the heart.",
+      "covered_schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)"],
+      "doctor_questions": [
+        "Is this hospital empanelled under Ayushman Bharat / our state health card, and is PTCA covered cashlessly here?",
+        "Can you provide an itemized written estimate separating stent cost (NPPA-capped price), cath-lab charges, and ICU days?",
+        "How many stents are planned, and are NPPA-regulated drug-eluting stents being used?"
+      ]
+    },
+    {
+      "id": "cardiac_angiography",
+      "name": "Coronary Angiography (CAG)",
+      "specialty": "Cardiology",
+      "aliases": ["angiography", "cag", "coronary angiogram", "heart test", "एंजियोग्राफी"],
+      "pmjay_min_inr": 10000,
+      "pmjay_max_inr": 15000,
+      "typical_private_range_inr": "15,000 - 35,000",
+      "plain_english_summary": "A diagnostic X-ray imaging test using dye to see if blood vessels of the heart have blockages.",
+      "covered_schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)"],
+      "doctor_questions": [
+        "Is this a standalone angiography test, and will we be informed before any stent procedure is started?",
+        "Can we get the angiography report and CD/digital copy immediately after the test?",
+        "What is the total package cost including dye, room, and doctor fees?"
+      ]
+    },
+    {
+      "id": "cardiac_cabg",
+      "name": "Coronary Artery Bypass Grafting (CABG / Open Heart Bypass)",
+      "specialty": "Cardiothoracic Surgery",
+      "aliases": ["cabg", "bypass", "bypass surgery", "open heart", "heart bypass", "बायपास सर्जरी"],
+      "pmjay_min_inr": 110000,
+      "pmjay_max_inr": 160000,
+      "typical_private_range_inr": "2,50,000 - 5,50,000",
+      "plain_english_summary": "A major heart surgery that creates a new pathway around blocked heart arteries using a healthy blood vessel from another part of the body.",
+      "covered_schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)", "Rashtriya Arogya Nidhi (RAN)"],
+      "doctor_questions": [
+        "Is CABG covered cashlessly under Ayushman Bharat or our state card at this hospital?",
+        "Does the quoted package include ICU stay, blood products, and post-operative follow-up?",
+        "If not empanelled here, can you share all diagnostic reports so we can consult an empanelled cardiac centre?"
+      ]
+    },
+    {
+      "id": "cardiac_pacemaker",
+      "name": "Permanent Pacemaker Implantation",
+      "specialty": "Cardiology",
+      "aliases": ["pacemaker", "ppi", "single chamber pacemaker", "dual chamber pacemaker", "पेसमेकर"],
+      "pmjay_min_inr": 75000,
+      "pmjay_max_inr": 145000,
+      "typical_private_range_inr": "1,50,000 - 3,50,000",
+      "plain_english_summary": "Implanting a small battery-powered device under the collarbone to help regulate a slow or irregular heartbeat.",
+      "covered_schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)"],
+      "doctor_questions": [
+        "Is this a single-chamber or dual-chamber pacemaker, and what is the device MRP separate from surgery fees?",
+        "Is this procedure covered under Ayushman Bharat / Ayushman Vay Vandana?",
+        "Will we receive the device warranty card and manufacturer invoice?"
+      ]
+    },
+    {
+      "id": "ortho_tkr",
+      "name": "Total Knee Replacement (TKR)",
+      "specialty": "Orthopaedics",
+      "aliases": ["tkr", "knee replacement", "total knee", "ghutna", "ghutne ka operation", "घुटना प्रत्यारोपण"],
+      "pmjay_min_inr": 80000,
+      "pmjay_max_inr": 120000,
+      "typical_private_range_inr": "1,80,000 - 3,50,000 (per knee)",
+      "plain_english_summary": "A surgery that replaces damaged bone and cartilage surfaces of the knee joint with an artificial metal-and-plastic joint.",
+      "covered_schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)"],
+      "doctor_questions": [
+        "Is the quoted cost for one knee or both knees, and does it include the NPPA-capped implant cost?",
+        "Is this hospital empanelled for orthopaedic joint replacement under Ayushman Bharat / state health schemes?",
+        "Does the quote include post-surgery physiotherapy sessions and medicines?"
+      ]
+    },
+    {
+      "id": "ortho_thr",
+      "name": "Total Hip Replacement (THR)",
+      "specialty": "Orthopaedics",
+      "aliases": ["thr", "hip replacement", "total hip", "hemiarthroplasty", "femur neck fracture"],
+      "pmjay_min_inr": 75000,
+      "pmjay_max_inr": 115000,
+      "typical_private_range_inr": "2,00,000 - 4,00,000",
+      "plain_english_summary": "A surgery replacing a damaged or fractured hip joint with an artificial ball-and-socket implant.",
+      "covered_schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)"],
+      "doctor_questions": [
+        "Can you share an itemized breakdown showing the implant invoice cost separately from hospital fees?",
+        "Is this covered under Ayushman Bharat or Ayushman Vay Vandana (70+)?",
+        "How many days of hospital stay are included in this package estimate?"
+      ]
+    },
+    {
+      "id": "ophth_cataract",
+      "name": "Cataract Surgery (Phacoemulsification with IOL)",
+      "specialty": "Ophthalmology",
+      "aliases": ["cataract", "phaco", "motiyabind", "iol", "eye lens", "मोतियाबिंद", "ಕಣ್ಣಿನ ಪೊರೆ"],
+      "pmjay_min_inr": 7500,
+      "pmjay_max_inr": 15000,
+      "typical_private_range_inr": "20,000 - 65,000",
+      "plain_english_summary": "A short eye procedure that removes a cloudy natural eye lens and replaces it with a clear artificial lens (IOL).",
+      "covered_schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)"],
+      "doctor_questions": [
+        "Is standard phacoemulsification with foldable IOL covered cashlessly under Ayushman Bharat here?",
+        "What is the exact brand/type of lens included in this quote, and is a standard covered lens available?",
+        "Are post-surgery eye drops and follow-up visits included in this estimate?"
+      ]
+    },
+    {
+      "id": "nephro_dialysis",
+      "name": "Hemodialysis (Per Session)",
+      "specialty": "Nephrology",
+      "aliases": ["dialysis", "hemodialysis", "kidney dialysis", "haemodialysis", "डायलिसिस"],
+      "pmjay_min_inr": 1650,
+      "pmjay_max_inr": 2000,
+      "typical_private_range_inr": "2,500 - 5,000 per session",
+      "plain_english_summary": "A recurring treatment where a machine filters waste and extra fluid from the blood when kidneys are not working fully.",
+      "covered_schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)", "Pradhan Mantri National Dialysis Programme (PMNDP)"],
+      "doctor_questions": [
+        "Is this centre part of the Pradhan Mantri National Dialysis Programme or PM-JAY for cashless sessions?",
+        "Does the per-session quote include the dialyzer, tubing, and erythropoietin injections?",
+        "Can we get a monthly package rate or transfer to a district government dialysis unit?"
+      ]
+    },
+    {
+      "id": "nephro_kidney_transplant",
+      "name": "Kidney (Renal) Transplant",
+      "specialty": "Nephrology & Urology",
+      "aliases": ["kidney transplant", "renal transplant", "किडनी ट्रांसप्लांट"],
+      "pmjay_min_inr": 250000,
+      "pmjay_max_inr": 350000,
+      "typical_private_range_inr": "6,00,000 - 14,00,000",
+      "plain_english_summary": "A major surgery placing a healthy donor kidney into a patient with end-stage kidney failure.",
+      "covered_schemes": ["PM-JAY", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)", "Rashtriya Arogya Nidhi (RAN)", "Crowdfunding (Milaap/Ketto)"],
+      "doctor_questions": [
+        "Does the estimate cover both donor and recipient surgery, ICU stay, and initial immunosuppressant medicines?",
+        "Can PM-JAY / state scheme cover up to ₹5 lakh, and can the hospital issue a formal letterhead estimate for Rashtriya Arogya Nidhi or crowdfunding for the remaining amount?",
+        "Which government tertiary hospitals in our state perform transplants at subsidized rates?"
+      ]
+    },
+    {
+      "id": "onco_chemotherapy",
+      "name": "Chemotherapy (Per Cycle)",
+      "specialty": "Medical Oncology",
+      "aliases": ["chemotherapy", "chemo", "cancer chemo", "oncology cycle", "कीमोथेरेपी"],
+      "pmjay_min_inr": 5000,
+      "pmjay_max_inr": 25000,
+      "typical_private_range_inr": "15,000 - 80,000 per cycle",
+      "plain_english_summary": "Medicine-based cancer treatment given in scheduled cycles (often via IV drip or tablets) to target cancer cells.",
+      "covered_schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)", "Rashtriya Arogya Nidhi (RAN)"],
+      "doctor_questions": [
+        "Is this chemotherapy regimen listed under PM-JAY / state oncology packages?",
+        "Can generic/Jan Aushadhi or AMRIT Pharmacy oncology drugs be used to lower medicine cost?",
+        "How many total cycles are planned, and what is the estimated cumulative cost?"
+      ]
+    },
+    {
+      "id": "onco_radiation",
+      "name": "Radiation Therapy (IMRT / 3D-CRT Full Course)",
+      "specialty": "Radiation Oncology",
+      "aliases": ["radiation", "radiotherapy", "imrt", "3dcrt", "cancer radiation", "रेडिएशन"],
+      "pmjay_min_inr": 50000,
+      "pmjay_max_inr": 100000,
+      "typical_private_range_inr": "1,50,000 - 3,50,000",
+      "plain_english_summary": "Targeted high-energy beams used over multiple sessions to shrink or destroy cancer cells in a specific area.",
+      "covered_schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)"],
+      "doctor_questions": [
+        "Is this radiation course covered cashlessly under Ayushman Bharat or our state cancer scheme?",
+        "How many fractions (sessions) are included in the total quoted amount?",
+        "Are regional cancer centres like Kidwai (KA), Tata Memorial (MH), or GCRI (GJ) an option for subsidized treatment?"
+      ]
+    },
+    {
+      "id": "onco_major_surgery",
+      "name": "Major Oncology / Cancer Resection Surgery",
+      "specialty": "Surgical Oncology",
+      "aliases": ["cancer surgery", "tumor removal", "mastectomy", "radical surgery", "oncology surgery", "bone marrow transplant", "bmt", "liver transplant", "कैंसर सर्जरी"],
+      "pmjay_min_inr": 80000,
+      "pmjay_max_inr": 250000,
+      "typical_private_range_inr": "4,00,000 - 20,00,000",
+      "plain_english_summary": "A surgical operation to remove a cancerous tumour and surrounding tissue, sometimes combined with reconstruction or specialized therapy.",
+      "covered_schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)", "Rashtriya Arogya Nidhi (RAN)", "Crowdfunding (Milaap/Ketto)"],
+      "doctor_questions": [
+        "What portion of this treatment is covered under PM-JAY / state schemes (up to ₹5 lakh), and what would be out-of-pocket?",
+        "Can you provide a signed hospital letterhead estimate so we can apply for Rashtriya Arogya Nidhi, Chief Minister Relief Fund, or medical crowdfunding?",
+        "Can we get copies of the biopsy and scan reports to consult a government Regional Cancer Centre?"
+      ]
+    },
+    {
+      "id": "gen_gallbladder",
+      "name": "Laparoscopic Gallbladder Removal (Cholecystectomy)",
+      "specialty": "General Surgery",
+      "aliases": ["gallbladder", "cholecystectomy", "gallstone", "lap chole", "pitt ki thaili", "पित्त की थैली"],
+      "pmjay_min_inr": 22000,
+      "pmjay_max_inr": 30000,
+      "typical_private_range_inr": "50,000 - 1,20,000",
+      "plain_english_summary": "A keyhole (small-incision) surgery to remove the gallbladder, usually done when gallstones cause pain or infection.",
+      "covered_schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)"],
+      "doctor_questions": [
+        "Is laparoscopic cholecystectomy covered cashlessly under Ayushman Bharat or our state card here?",
+        "Does the quote include room rent, anaesthesia, consumables, and pathology testing?",
+        "What is the total all-inclusive package price for a standard 2-day stay?"
+      ]
+    },
+    {
+      "id": "gen_hernia",
+      "name": "Hernia Repair Surgery (Inguinal / Ventral)",
+      "specialty": "General Surgery",
+      "aliases": ["hernia", "inguinal hernia", "umbilical hernia", "mesh repair", "हर्निया"],
+      "pmjay_min_inr": 18000,
+      "pmjay_max_inr": 32000,
+      "typical_private_range_inr": "45,000 - 1,10,000",
+      "plain_english_summary": "A surgery to push bulging internal tissue back into place and strengthen the abdominal wall, often using a surgical mesh.",
+      "covered_schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)"],
+      "doctor_questions": [
+        "Is the surgical mesh cost included inside the quoted package, or billed extra?",
+        "Is hernia surgery covered under PM-JAY / our state health card at this hospital?",
+        "Can we receive an itemized estimate before admission?"
+      ]
+    },
+    {
+      "id": "gen_appendix",
+      "name": "Appendectomy (Appendix Removal)",
+      "specialty": "General Surgery",
+      "aliases": ["appendix", "appendectomy", "appendicitis", "अपेंडिक्स"],
+      "pmjay_min_inr": 15000,
+      "pmjay_max_inr": 25000,
+      "typical_private_range_inr": "40,000 - 95,000",
+      "plain_english_summary": "A common surgery to remove an inflamed appendix to prevent complications.",
+      "covered_schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)"],
+      "doctor_questions": [
+        "Is this quoted as open or laparoscopic surgery, and are all consumables included?",
+        "Can we avail cashless coverage under Ayushman Bharat / our state health scheme?",
+        "How many hospital stay days are covered in this estimate?"
+      ]
+    },
+    {
+      "id": "uro_kidney_stone",
+      "name": "Kidney Stone Removal (PCNL / URSL)",
+      "specialty": "Urology",
+      "aliases": ["kidney stone", "pcnl", "ursl", "rirs", "lithotripsy", "pathri", "पथरी"],
+      "pmjay_min_inr": 20000,
+      "pmjay_max_inr": 35000,
+      "typical_private_range_inr": "55,000 - 1,40,000",
+      "plain_english_summary": "A minimally invasive urology procedure to break and remove stones from the kidney or urinary tract.",
+      "covered_schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)"],
+      "doctor_questions": [
+        "Does the quote include DJ stent placement and later stent removal, or is removal billed separately?",
+        "Is PCNL/URSL covered cashlessly under PM-JAY / state schemes at this hospital?",
+        "Can you provide a written itemized estimate separating laser/consumable charges?"
+      ]
+    },
+    {
+      "id": "obgyn_csection",
+      "name": "Caesarean Delivery (C-Section / High-Risk Delivery)",
+      "specialty": "Obstetrics & Gynaecology",
+      "aliases": ["c-section", "caesarean", "cesarean", "lscs", "delivery", "सिजेरियन"],
+      "pmjay_min_inr": 11500,
+      "pmjay_max_inr": 18000,
+      "typical_private_range_inr": "45,000 - 1,20,000",
+      "plain_english_summary": "Surgical delivery of a baby through an incision in the mother's abdomen and uterus.",
+      "covered_schemes": ["PM-JAY", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)", "Janani Suraksha Yojana (JSY)"],
+      "doctor_questions": [
+        "Does the delivery package include paediatrician fees, newborn care, and medicines?",
+        "Is this hospital empanelled under PM-JAY or our state maternity scheme?",
+        "What extra charges could apply if NICU care is needed?"
+      ]
+    },
+    {
+      "id": "neuro_spine",
+      "name": "Spine / Disc Surgery (Discectomy / Spinal Decompression)",
+      "specialty": "Neurosurgery / Spine",
+      "aliases": ["spine surgery", "discectomy", "slip disc", "laminectomy", "spinal fusion", "रीढ़ की सर्जरी"],
+      "pmjay_min_inr": 45000,
+      "pmjay_max_inr": 95000,
+      "typical_private_range_inr": "1,50,000 - 4,00,000",
+      "plain_english_summary": "Surgery on the backbone to relieve pressure on spinal nerves or stabilize vertebrae.",
+      "covered_schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)"],
+      "doctor_questions": [
+        "Are spinal implants/screws included in this estimate, and can we see their itemized cost?",
+        "Is this spine procedure covered under Ayushman Bharat / our state scheme here?",
+        "Can we take the MRI films and report to an empanelled neurosurgery centre as well?"
+      ]
+    },
+    {
+      "id": "neuro_craniotomy",
+      "name": "Brain Surgery / Craniotomy (Stroke / Tumour / Trauma)",
+      "specialty": "Neurosurgery",
+      "aliases": ["craniotomy", "brain surgery", "brain tumor", "brain hemorrhage", "subdural hematoma", "दिमाग की सर्जरी"],
+      "pmjay_min_inr": 65000,
+      "pmjay_max_inr": 130000,
+      "typical_private_range_inr": "2,50,000 - 6,50,000",
+      "plain_english_summary": "A surgical procedure where neurosurgeons carefully access the brain to relieve bleeding, pressure, or remove an abnormal growth.",
+      "covered_schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "MJPJAY (Maharashtra)", "PMJAY-MA (Gujarat)", "Rashtriya Arogya Nidhi (RAN)"],
+      "doctor_questions": [
+        "Is neurosurgery covered cashlessly under PM-JAY / state emergency schemes at this hospital?",
+        "How many ICU and ventilator days are included in the quoted estimate?",
+        "Can the billing desk provide an itemized daily cost sheet?"
+      ]
+    }
+  ]
+}

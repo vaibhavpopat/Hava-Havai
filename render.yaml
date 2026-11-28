@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: swasthya-saathi-havai
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: WA_VERIFY_TOKEN
+        value: havai_hackathon_verify_2026
+      - key: WA_GRAPH_HOST
+        value: graph.facebook.com
+      - key: WA_API_VERSION
+        value: v21.0
+      - key: SARVAM_HOST
+        value: api.sarvam.ai
+      - key: SARVAM_STT_MODEL
+        value: saaras:v4
+      - key: SARVAM_VISION_MODEL
+        value: gemma4
+      - key: SARVAM_CHAT_MODEL
+        value: sarvam-105b-conversations
+      - key: SARVAM_TTS_MODEL
+        value: bulbul:v4-flash
+      - key: ENABLE_TTS
+        value: "true"
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: WA_ACCESS_TOKEN
+        sync: false
+      - key: WA_PHONE_NUMBER_ID
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false

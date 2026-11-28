@@ -7,15 +7,22 @@ from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Query, 
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.templating import Jinja2Templates
 
-from app.config import TEMPLATES_DIR, get_settings
+from app.config import BASE_DIR, TEMPLATES_DIR, get_settings
 from app.pipeline import run_turn
 from app.services.sarvam import sarvam_stt, sarvam_tts
 from app.services.whatsapp import wa_download_media, wa_mark_read, wa_send_text, wa_send_voice_note
 from app.storage.sessions import SessionStore
 
+LOGS_DIR = BASE_DIR / "logs"
+LOGS_DIR.mkdir(parents=True, exist_ok=True)
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    handlers=[
+        logging.StreamHandler(),
+        logging.FileHandler(LOGS_DIR / "server.log", encoding="utf-8"),
+    ],
 )
 logger = logging.getLogger("havai")
 

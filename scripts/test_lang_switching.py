@@ -14,7 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.config import get_settings
 from app.pipeline import run_turn
-from app.services.sarvam import detect_script_language, get_speaker_for_lang
+from app.services.llm_gemini import parse_request
+from app.services.sarvam import get_speaker_for_lang
 from app.storage.sessions import SessionStore
 
 
@@ -23,19 +24,27 @@ def count_script(text: str, start: str, end: str) -> int:
 
 
 def run_unit_checks() -> None:
-    print("=== Unit Checks: Script Detection & Speaker Mapping ===")
-    assert detect_script_language("माझ्या आजीला Angioplasty साठी ₹2.5 लाख खर्च सांगितला आहे") == "mr-IN"
-    assert detect_script_language("ನಮ್ಮ ತಂದೆಗೆ 72 ವರ್ಷ, ಹುಬ್ಬಳ್ಳಿಯಿಂದ") == "kn-IN"
-    assert detect_script_language("મારા પિતા 72 વર્ષના છે, અમદાવાદમાં") == "gu-IN"
-    assert detect_script_language("मेरे पिताजी 72 साल के हैं") == "deva-ambiguous"
-    assert detect_script_language("Is Rs 2.8 lakh normal for angioplasty?") is None
+    print("=== Parser Language Detection & Bulbul Speaker Mapping Checks ===")
+    settings = get_settings()
+    empty_sess = {"stage": "INTAKE", "pending_slot": None, "asked_slots": [], "has_doc": False, "previous_lang": "hi-IN", "known_slots": {}, "history": []}
+
+    cases = [
+        ("माझ्या आजीला Angioplasty साठी ₹2.5 लाख खर्च सांगितला आहे", "mr-IN"),
+        ("ನಮ್ಮ ತಂದೆಗೆ 72 ವರ್ಷ, ಹುಬ್ಬಳ್ಳಿಯಿಂದ", "kn-IN"),
+        ("મારા પિતા 72 વર્ષના છે, અમદાવાદમાં", "gu-IN"),
+        ("मेरे पिताजी 72 साल के हैं और हार्ट स्टेंट का खर्च जानना है", "hi-IN"),
+        ("Is Rs 2.8 lakh normal for angioplasty?", "en-IN"),
+    ]
+    for text, expected_lang in cases:
+        parsed = parse_request(user_text=text, session_summary=empty_sess, settings=settings)
+        assert parsed.language_code == expected_lang, f"For {text!r}: expected {expected_lang}, got {parsed.language_code}"
 
     assert get_speaker_for_lang("mr-IN") == "ishita_mr_conversational"
     assert get_speaker_for_lang("kn-IN") == "chaitra_kn_conversation"
     assert get_speaker_for_lang("gu-IN") == "pooja_gu_conversational"
     assert get_speaker_for_lang("hi-IN") == "ritu_hi_medical"
     assert get_speaker_for_lang("en-IN") == "ritu_en_medical"
-    print("[PASS] Script detection and Bulbul speaker mapping")
+    print("[PASS] Gemini parse_request language detection (5 languages) and Bulbul speaker mapping")
 
 
 def run_live_session_switch_test() -> None:

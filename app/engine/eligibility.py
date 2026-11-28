@@ -2,91 +2,90 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 from app.config import DATA_DIR
 
-SCHEMES_DB = json.loads((DATA_DIR / "schemes.json").read_text(encoding="utf-8"))
-HOSPITALS_DB = json.loads((DATA_DIR / "hospitals.json").read_text(encoding="utf-8"))
+SCHEMES_DB: Dict[str, Any] = json.loads((DATA_DIR / "schemes.json").read_text(encoding="utf-8"))
+HOSPITALS_DB: Dict[str, Any] = json.loads((DATA_DIR / "hospitals.json").read_text(encoding="utf-8"))
 
-STATE_ALIASES = {
-    "karnataka": "Karnataka",
-    "ka": "Karnataka",
-    "hubli": "Karnataka",
-    "hubballi": "Karnataka",
-    "dharwad": "Karnataka",
-    "bengaluru": "Karnataka",
-    "bangalore": "Karnataka",
-    "mysuru": "Karnataka",
-    "mysore": "Karnataka",
-    "belagavi": "Karnataka",
-    "belgaum": "Karnataka",
-    "कर्नाटक": "Karnataka",
-    "ಕರ್ನಾಟಕ": "Karnataka",
-    "maharashtra": "Maharashtra",
-    "mh": "Maharashtra",
-    "mumbai": "Maharashtra",
-    "pune": "Maharashtra",
-    "nagpur": "Maharashtra",
-    "nashik": "Maharashtra",
-    "महाराष्ट्र": "Maharashtra",
-    "gujarat": "Gujarat",
-    "gj": "Gujarat",
-    "ahmedabad": "Gujarat",
-    "amdavad": "Gujarat",
-    "surat": "Gujarat",
-    "vadodara": "Gujarat",
-    "baroda": "Gujarat",
-    "rajkot": "Gujarat",
-    "गुजरात": "Gujarat",
-    "ગુજરાત": "Gujarat",
-}
+# True deterministic statutory / financial eligibility thresholds (KEEP_IN_CONFIG)
+SENIOR_UNIVERSAL_AGE_MIN = 70
+SENIOR_AGE_TOKENS = {"70+", "70_plus", "above_70", "senior_70+"}
+HIGH_COST_RELIEF_THRESHOLD_INR = 400000
 
 
-def infer_state_from_location(location_text: Optional[str]) -> Optional[str]:
-    if not location_text:
-        return None
-    lower = location_text.lower()
-    for alias, state in STATE_ALIASES.items():
-        if alias in lower:
-            return state
+def get_focus_states() -> Set[str]:
+    """Derives focus states declaratively from state-level schemes in data/schemes.json."""
+    return {
+        st
+        for s in SCHEMES_DB["schemes"]
+        if s.get("scope") == "State"
+        for st in s.get("states", [])
+        if st and st != "ALL"
+    }
+
+
+def get_standard_cap_inr() -> int:
+    return int(SCHEMES_DB["metadata"].get("standard_cap_inr", 500000))
+
+
+def get_default_fallback_scheme() -> Optional[Dict[str, Any]]:
+    for scheme in SCHEMES_DB["schemes"]:
+        if scheme.get("is_default_fallback"):
+            return scheme
+    return SCHEMES_DB["schemes"][0] if SCHEMES_DB["schemes"] else None
+
+
+def get_high_cost_relief_scheme() -> Optional[Dict[str, Any]]:
+    for scheme in SCHEMES_DB["schemes"]:
+        if scheme.get("role") == "high_cost_relief":
+            return scheme
     return None
 
 
-def extract_slots_heuristically(text: str) -> Dict[str, Any]:
-    """Fast deterministic fallback to extract age, city/state, and card hints from user text."""
-    slots: Dict[str, Any] = {}
-    if not text:
-        return slots
-    lower = text.lower()
+def get_crowdfunding_scheme() -> Dict[str, Any]:
+    for scheme in SCHEMES_DB["schemes"]:
+        if scheme.get("role") == "crowdfunding":
+            return scheme
+    return {}
 
-    # Age patterns: "72 years", "age 72", "72 saal", "72 varsh"
-    age_match = re.search(
-        r"(?:age\s*(?:is\s*)?|aged\s*)(\d{1,3})\b|\b(\d{1,3})\s*(?:yr|yrs|year|years|saal|sal|varsh|वर्ष|साल|ವರ್ಷ|વર્ષ)",
-        lower,
+
+def get_crowdfunding_platforms() -> List[Dict[str, str]]:
+    cf_scheme = get_crowdfunding_scheme()
+    return [
+        {"name": p["name"], "url": p["url"]}
+        for p in cf_scheme.get("platforms", [])
+    ]
+
+
+def get_crowdfunding_platform_names(limit: Optional[int] = None) -> List[str]:
+    cf_scheme = get_crowdfunding_scheme()
+    names = [p.get("short_name") or p["name"] for p in cf_scheme.get("platforms", [])]
+    return names[:limit] if limit is not None else names
+
+
+def get_trusted_gov_domains() -> List[str]:
+    return list(SCHEMES_DB["metadata"].get("trusted_gov_domains", ["gov.in", "nic.in"]))
+
+
+def get_live_search_disclaimer() -> str:
+    return str(
+        SCHEMES_DB["metadata"].get(
+            "live_search_disclaimer",
+            "Pulled from a recent official government web search.",
+        )
     )
-    if age_match:
-        age_val = int(age_match.group(1) or age_match.group(2))
-        if 0 < age_val <= 115:
-            slots["patient_age"] = age_val
 
-    # State / city detection
-    inferred_state = infer_state_from_location(lower)
-    if inferred_state:
-        slots["state"] = inferred_state
-    for hosp in HOSPITALS_DB["hospitals"]:
-        for alias in hosp.get("city_aliases", []):
-            if alias.lower() in lower:
-                slots["district"] = hosp["district"]
-                slots["state"] = hosp["state"]
-                break
 
-    if any(k in lower for k in ["have bpl", "bpl card", "antyodaya", "have ration", "ration card hai", "राशन कार्ड है"]):
-        slots["has_ration_card"] = True
-    if any(k in lower for k in ["have ayushman", "i have pmjay", "ayushman card hai", "आयुष्मान कार्ड है"]):
-        slots["has_ayushman_card"] = True
-
-    return slots
+def get_handoff_links() -> Dict[str, str]:
+    meta = SCHEMES_DB["metadata"]
+    return {
+        "beneficiary_portal": meta["beneficiary_portal"],
+        "ayushman_sarathi_whatsapp": meta["ayushman_sarathi_whatsapp"],
+        "hospitals_directory": HOSPITALS_DB["metadata"]["source_url"],
+        "myscheme_portal": meta["myscheme_health_portal"],
+    }
 
 
 def find_empanelled_hospitals(
@@ -107,7 +106,11 @@ def find_empanelled_hospitals(
         h_dist = hosp["district"].lower()
         aliases = [a.lower() for a in hosp.get("city_aliases", [])]
 
-        if district_norm and (district_norm in h_dist or any(district_norm in a or a in district_norm for a in aliases)):
+        if district_norm and (
+            district_norm in h_dist
+            or h_dist in district_norm
+            or any(district_norm in a or a in district_norm for a in aliases)
+        ):
             score += 20
         elif state_norm and state_norm == h_state:
             score += 8
@@ -126,74 +129,117 @@ def find_empanelled_hospitals(
     return [h for _, h in scored[:limit]]
 
 
+def _is_age_70_plus(age: Any, min_age: int = SENIOR_UNIVERSAL_AGE_MIN) -> bool:
+    if isinstance(age, (int, float)):
+        return age >= min_age
+    if isinstance(age, str):
+        val = age.strip().lower()
+        if min_age <= SENIOR_UNIVERSAL_AGE_MIN and val in SENIOR_AGE_TOKENS:
+            return True
+        m = re.search(r"(\d{2,3})", val)
+        if m and int(m.group(1)) >= min_age:
+            return True
+    return False
+
+
 def evaluate_eligibility(
     slots: Dict[str, Any],
     audit_result: Dict[str, Any],
     doc_data: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Deterministically evaluates central + state scheme eligibility and nearby hospitals."""
-    age = slots.get("patient_age")
-    state = slots.get("state") or infer_state_from_location((doc_data or {}).get("hospital_or_city"))
-    district = slots.get("district") or (doc_data or {}).get("hospital_or_city")
-    has_ration = slots.get("has_ration_card")
+    """Declaratively evaluates central + state scheme eligibility from data/schemes.json and nearby hospitals."""
+    doc = doc_data or {}
+    age = slots.get("age") if slots.get("age") is not None else slots.get("patient_age")
+    state = slots.get("state") or doc.get("state")
+    district = slots.get("district") or doc.get("district") or doc.get("hospital_or_city")
+    has_ration = (
+        slots.get("ration_card")
+        if slots.get("ration_card") is not None
+        else slots.get("has_ration_card")
+    )
     has_ayushman = slots.get("has_ayushman_card")
     quoted_amount = audit_result.get("quoted_amount_inr")
     exceeds_5l = bool(audit_result.get("exceeds_5l_cap"))
     specialty = (audit_result.get("matched_procedure") or {}).get("specialty")
+    is_senior_70 = _is_age_70_plus(age)
+
+    state_norm = (state or "").strip().lower()
+    beneficiary_portal = SCHEMES_DB["metadata"]["beneficiary_portal"].replace("https://", "").rstrip("/")
+    platforms_inline = "/".join(get_crowdfunding_platform_names(limit=2))
+
+    crowdfunding_recommended = exceeds_5l or (
+        quoted_amount is not None and quoted_amount >= HIGH_COST_RELIEF_THRESHOLD_INR
+    )
 
     eligible_schemes: List[Dict[str, Any]] = []
-    schemes_by_id = {s["id"]: s for s in SCHEMES_DB["schemes"]}
-
-    # 1. Universal Senior Citizens 70+ Hook
-    if isinstance(age, int) and age >= 70:
-        s = dict(schemes_by_id["ayushman_vay_vandana"])
-        s["status"] = "ELIGIBLE_UNIVERSAL"
-        s["match_reason"] = f"Patient age is {age} (70+ qualifies universally regardless of income or ration card)."
-        eligible_schemes.append(s)
-
-    # 2. State-specific converged schemes (KA, MH, GJ)
-    state_scheme_map = {
-        "Karnataka": "ab_ark_karnataka",
-        "Maharashtra": "mjpjay_maharashtra",
-        "Gujarat": "pmjay_ma_gujarat",
+    # Declarative evaluation order: universal_senior -> state_converged -> national_default -> high_cost_relief -> crowdfunding
+    role_order = {
+        "universal_senior": 1,
+        "state_converged": 2,
+        "national_default": 3,
+        "high_cost_relief": 4,
+        "crowdfunding": 5,
     }
-    if state in state_scheme_map:
-        s = dict(schemes_by_id[state_scheme_map[state]])
-        s["status"] = "LIKELY_ELIGIBLE"
-        s["match_reason"] = f"Active state-level healthcare safety net in {state}."
-        eligible_schemes.append(s)
+    ordered_schemes = sorted(
+        SCHEMES_DB["schemes"],
+        key=lambda item: role_order.get(item.get("role", ""), 99),
+    )
 
-    # 3. Central PM-JAY
-    pmjay = dict(schemes_by_id["pmjay"])
-    if has_ayushman or has_ration:
-        pmjay["status"] = "LIKELY_ELIGIBLE"
-        pmjay["match_reason"] = "Patient has Ration/Ayushman card — verify active eKYC on beneficiary.nha.gov.in."
-    else:
-        pmjay["status"] = "CHECK_ELIGIBILITY"
-        pmjay["match_reason"] = "Check SECC/BPL/Ration Card eligibility via Aadhaar on beneficiary.nha.gov.in."
-    eligible_schemes.append(pmjay)
+    for scheme in ordered_schemes:
+        role = scheme.get("role", "")
 
-    # 4. High-cost (> ₹5L) safety nets: RAN + Crowdfunding
-    crowdfunding_recommended = exceeds_5l or (quoted_amount is not None and quoted_amount >= 400000)
-    if crowdfunding_recommended:
-        ran = dict(schemes_by_id["ran_central"])
-        ran["status"] = "HIGH_COST_RELIEF"
-        ran["match_reason"] = "Recommended for BPL families when major treatment exceeds ₹5L at government super-specialty hospitals."
-        eligible_schemes.append(ran)
+        if role == "universal_senior":
+            min_age = int(scheme.get("min_age", SENIOR_UNIVERSAL_AGE_MIN))
+            if _is_age_70_plus(age, min_age=min_age):
+                s = dict(scheme)
+                s["status"] = "ELIGIBLE_UNIVERSAL"
+                s["match_reason"] = str(scheme.get("match_reason_template", "")).format(age=age)
+                eligible_schemes.append(s)
 
-        cf = dict(schemes_by_id["crowdfunding"])
-        cf["status"] = "RECOMMENDED"
-        cf["match_reason"] = "Cost approaches or exceeds government scheme limits — we can auto-draft an English Milaap/Ketto fundraiser kit."
-        eligible_schemes.append(cf)
+        elif role == "state_converged":
+            scheme_states = {st.strip().lower() for st in scheme.get("states", [])}
+            if state_norm and state_norm in scheme_states:
+                s = dict(scheme)
+                s["status"] = "LIKELY_ELIGIBLE"
+                s["match_reason"] = str(scheme.get("match_reason_template", "")).format(state=state)
+                eligible_schemes.append(s)
 
-    # Determine missing follow-up slots (ask max 1-2 naturally)
+        elif role == "national_default":
+            s = dict(scheme)
+            if has_ayushman or has_ration:
+                s["status"] = "LIKELY_ELIGIBLE"
+                tmpl = scheme.get("match_reason_verified", "")
+            else:
+                s["status"] = "CHECK_ELIGIBILITY"
+                tmpl = scheme.get("match_reason_check", "")
+            s["match_reason"] = str(tmpl).format(beneficiary_portal=beneficiary_portal)
+            eligible_schemes.append(s)
+
+        elif role == "high_cost_relief":
+            min_bill = int(scheme.get("min_bill_inr", HIGH_COST_RELIEF_THRESHOLD_INR))
+            if exceeds_5l or (quoted_amount is not None and quoted_amount >= min_bill):
+                s = dict(scheme)
+                s["status"] = "HIGH_COST_RELIEF"
+                s["match_reason"] = str(scheme.get("match_reason_template", ""))
+                eligible_schemes.append(s)
+
+        elif role == "crowdfunding":
+            min_bill = int(scheme.get("min_bill_inr", HIGH_COST_RELIEF_THRESHOLD_INR))
+            if exceeds_5l or (quoted_amount is not None and quoted_amount >= min_bill):
+                s = dict(scheme)
+                s["status"] = "RECOMMENDED"
+                s["match_reason"] = str(scheme.get("match_reason_template", "")).format(
+                    platforms_inline=platforms_inline
+                )
+                eligible_schemes.append(s)
+
     missing_slots: List[str] = []
     if age is None:
-        missing_slots.append("patient_age (if 70+, Ayushman Vay Vandana gives universal free ₹5L cover)")
+        missing_slots.append("age")
     if not state and not district:
-        missing_slots.append("city_or_state (to check Karnataka/Maharashtra/Gujarat state schemes & nearby empanelled hospitals)")
-    if has_ration is None and has_ayushman is None and not (isinstance(age, int) and age >= 70):
-        missing_slots.append("ration_or_ayushman_card (BPL/NFSA/Yellow/Orange Ration Card or Ayushman card)")
+        missing_slots.append("state")
+    if has_ration is None and has_ayushman is None and not is_senior_70:
+        missing_slots.append("ration_card")
 
     nearby_hospitals = find_empanelled_hospitals(
         state=state,
@@ -204,6 +250,7 @@ def evaluate_eligibility(
 
     return {
         "resolved_profile": {
+            "age": age,
             "patient_age": age,
             "state": state,
             "district": district,
@@ -214,11 +261,6 @@ def evaluate_eligibility(
         "nearby_hospitals": nearby_hospitals,
         "missing_slots": missing_slots[:2],
         "crowdfunding_recommended": crowdfunding_recommended,
-        "handoff_links": {
-            "beneficiary_portal": SCHEMES_DB["metadata"]["beneficiary_portal"],
-            "ayushman_sarathi_whatsapp": SCHEMES_DB["metadata"]["ayushman_sarathi_whatsapp"],
-            "hospitals_directory": HOSPITALS_DB["metadata"]["source_url"],
-            "myscheme_portal": SCHEMES_DB["metadata"]["myscheme_health_portal"],
-        },
+        "handoff_links": get_handoff_links(),
         "last_verified_date": SCHEMES_DB["metadata"]["last_verified_date"],
     }

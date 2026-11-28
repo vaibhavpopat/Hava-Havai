@@ -24,24 +24,26 @@ async def main() -> None:
         return
 
     client = genai.Client(api_key=s.gemini_api_key)
-    print(f"Testing Gemini model: {s.gemini_model} ...")
-    try:
-        resp = client.models.generate_content(
-            model=s.gemini_model,
-            contents=(
-                "Explain coronary angioplasty in 1 warm, simple Hindi sentence (Devanagari script) "
-                "without giving any medical advice."
-            ),
-        )
-        reply_text = (resp.text or "").strip()
-        print(f"[OK] Gemini reply: {reply_text}")
-    except Exception as exc:
-        print(f"[FAIL] Gemini model '{s.gemini_model}' failed: {exc}")
-        print("Listing available Flash models for your API key...")
-        for m in client.models.list():
-            name = getattr(m, "name", "")
-            if "flash" in name.lower():
-                print("  -", name)
+    reply_text = ""
+    last_exc = None
+    for model_name in dict.fromkeys([s.gemini_model, s.gemini_fallback_model]):
+        print(f"Testing Gemini model: {model_name} ...")
+        try:
+            resp = client.models.generate_content(
+                model=model_name,
+                contents=(
+                    "Explain coronary angioplasty in 1 warm, simple Hindi sentence (Devanagari script) "
+                    "without giving any medical advice."
+                ),
+            )
+            reply_text = (resp.text or "").strip()
+            print(f"[OK] Gemini reply ({model_name}): {reply_text}")
+            break
+        except Exception as exc:
+            last_exc = exc
+            print(f"[WARN] Gemini model '{model_name}' failed: {exc}")
+    if not reply_text:
+        print(f"[FAIL] All Gemini models failed: {last_exc}")
         return
 
     # 2. Sarvam TTS check

@@ -1,12 +1,13 @@
 """Sarvam AI Indic Voice Service (Hybrid Architecture: strictly STT + TTS).
 
-- STT: saaras:v4 (mode='codemix', language_code='unknown', medical/scheme keyterms)
+- STT: saaras:v4 (mode='codemix', language_code='unknown', dynamic keyterms from data/*.json)
 - TTS: bulbul:v4-flash (16000 Hz opus, per-turn native speaker selection)
 """
 from __future__ import annotations
 
 import asyncio
 import base64
+import json
 import logging
 import re
 import shutil
@@ -17,47 +18,76 @@ from typing import Dict, List, Optional, Tuple
 
 from sarvamai import SarvamAI
 
-from app.config import Settings
+from app.config import DATA_DIR, Settings
 
 logger = logging.getLogger(__name__)
 
 SUPPORTED_LANGS = {"hi-IN", "kn-IN", "gu-IN", "mr-IN", "en-IN"}
+SARVAM_MAX_KEYTERMS = 50
 
-# Up to 50 medical & Indian govt health scheme keyterms (saaras:v4)
-MEDICAL_KEYTERMS: List[str] = [
-    "Ayushman Bharat",
-    "PM-JAY",
-    "Ayushman Vay Vandana",
-    "MJPJAY",
-    "AB-ArK",
-    "PMJAY-MA",
-    "Yeshasvini",
-    "Jan Aushadhi",
-    "Rashtriya Arogya Nidhi",
-    "Angioplasty",
-    "PTCA",
-    "Angiography",
-    "Stent",
-    "CABG",
-    "Bypass",
-    "Dialysis",
-    "Cataract",
-    "Chemotherapy",
-    "Radiotherapy",
-    "Atorva",
-    "Clopilet",
-    "Ecosprin",
-    "Telma",
-    "Milaap",
-    "Ketto",
-    "ImpactGuru",
-    "Hubli",
-    "Bengaluru",
-    "Ahmedabad",
-    "Pune",
-    "Mumbai",
-    "Nagpur",
-]
+
+def _build_medical_keyterms(max_terms: int = SARVAM_MAX_KEYTERMS) -> List[str]:
+    """Dynamically builds up to 50 STT keyterms from data/*.json (zero hardcoded domain lists)."""
+    terms: List[str] = []
+    seen: set[str] = set()
+
+    def _add(term: Optional[str]) -> None:
+        if len(terms) >= max_terms or not term:
+            return
+        clean = str(term).strip()
+        if not clean or len(clean) > 40:
+            return
+        key = clean.lower()
+        if key not in seen:
+            seen.add(key)
+            terms.append(clean)
+
+    def _load(name: str) -> dict:
+        return json.loads((DATA_DIR / name).read_text(encoding="utf-8"))
+
+    schemes_db = _load("schemes.json")
+    procs_db = _load("procedures_pmjay.json")
+    meds_db = _load("medicines_nppa.json")
+    hosps_db = _load("hospitals.json")
+
+    # 1. Schemes & crowdfunding platforms
+    for s in schemes_db.get("schemes", []):
+        _add(s.get("short_code"))
+        # Add clean prefix before parenthesis (e.g., "Ayushman Bharat")
+        base_name = str(s.get("name", "")).split("(")[0].strip()
+        _add(base_name)
+        for p in s.get("platforms", []):
+            _add(p.get("short_name"))
+
+    # 2. Procedures (concise English names & top 2 ASCII aliases per procedure)
+    for proc in procs_db.get("procedures", []):
+        base_name = str(proc.get("name", "")).split("(")[0].strip()
+        _add(base_name)
+        added_alias = 0
+        for alias in proc.get("aliases", []):
+            if added_alias >= 1:
+                break
+            a = str(alias).strip()
+            if a.isascii() and len(a) >= 3:
+                _add(a.upper() if len(a) <= 4 else a.title())
+                added_alias += 1
+
+    # 3. Top medicine brands from medicines_nppa.json
+    for med in meds_db.get("medicines", []):
+        aliases = med.get("brand_aliases", [])
+        if aliases:
+            first = str(aliases[0]).strip()
+            if first.isascii():
+                _add(first.title())
+
+    # 4. Unique districts from hospitals.json
+    for hosp in hosps_db.get("hospitals", []):
+        _add(hosp.get("district"))
+
+    return terms[:max_terms]
+
+
+MEDICAL_KEYTERMS: List[str] = _build_medical_keyterms()
 
 # Native medical/conversational Bulbul v4 Flash voices per target language
 SPEAKERS_BY_LANG: Dict[str, str] = {
@@ -76,36 +106,6 @@ LANGUAGE_DISPLAY_NAMES: Dict[str, str] = {
     "en-IN": "Indian English (Latin script ONLY)",
 }
 
-# Distinct Marathi words & character ('ळ') to disambiguate Marathi from Hindi in Devanagari
-MARATHI_MARKERS = (
-    "ळ",
-    "आहे",
-    "आहेत",
-    "नाही",
-    "माझे",
-    "माझ्या",
-    "तुमचे",
-    "आमचे",
-    "मध्ये",
-    "साठी",
-    "सांगितला",
-    "सांगितले",
-    "बरोबर",
-    "आजी",
-    "वडील",
-    "मिळेल",
-    "येईल",
-    "काय",
-    "कुठे",
-    "रुग्णालय",
-    "वर्षांचे",
-    "वर्षांची",
-    "खर्च",
-    "आम्ही",
-    "पुण्यात",
-    "नागपूरमध्ये",
-)
-
 
 def _get_client(settings: Settings) -> SarvamAI:
     if not settings.sarvam_api_key:
@@ -123,29 +123,22 @@ def get_speaker_for_lang(lang_code: str, settings: Optional[Settings] = None) ->
     return "ritu_hi_medical"
 
 
-def detect_script_language(text: str) -> Optional[str]:
-    """Fast deterministic Unicode script detection for text, captions, and button payloads."""
-    if not text or not text.strip():
-        return None
-    kn_count = sum(1 for ch in text if "\u0C80" <= ch <= "\u0CFF")
-    gu_count = sum(1 for ch in text if "\u0A80" <= ch <= "\u0AFF")
-    deva_count = sum(1 for ch in text if "\u0900" <= ch <= "\u097F")
-
-    if kn_count >= 2 and kn_count >= gu_count and kn_count >= deva_count:
-        return "kn-IN"
-    if gu_count >= 2 and gu_count >= kn_count and gu_count >= deva_count:
-        return "gu-IN"
-    if deva_count >= 2:
-        if "ळ" in text or sum(1 for m in MARATHI_MARKERS if m in text) >= 1:
-            return "mr-IN"
-        return "deva-ambiguous"
-    return None
+EMOJI_RE = re.compile(
+    "["
+    "\U0001F300-\U0001FAFF"
+    "\U00002600-\U000027BF"
+    "\U0000FE00-\U0000FE0F"
+    "\U0001F1E6-\U0001F1FF"
+    "]+",
+    flags=re.UNICODE,
+)
 
 
-def clean_spoken_for_tts(text: str, max_chars: int = 400) -> str:
-    """Strips markdown/URLs and enforces crisp <400 char TTS playback without cutting mid-sentence."""
+def clean_spoken_for_tts(text: str, max_chars: int = 345) -> str:
+    """Strips URLs, markdown, emojis and hard-truncates cleanly at a sentence boundary under 350 chars."""
     cleaned = re.sub(r"https?://\S+", "", text or "")
-    cleaned = re.sub(r"[*_`#•]+", " ", cleaned)
+    cleaned = EMOJI_RE.sub(" ", cleaned)
+    cleaned = re.sub(r"[*_`#•\-–—|>\[\]()]+", " ", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     if len(cleaned) <= max_chars:
         return cleaned
@@ -157,7 +150,7 @@ def clean_spoken_for_tts(text: str, max_chars: int = 400) -> str:
     return clipped.rsplit(" ", 1)[0].strip()
 
 
-# ---------- 1. STT: saaras:v4 (codemix + auto language detect + medical keyterms) ----------
+# ---------- 1. STT: saaras:v4 (codemix + auto language detect + dynamic data/*.json keyterms) ----------
 
 
 def sarvam_stt_sync(
@@ -166,7 +159,7 @@ def sarvam_stt_sync(
     filename: str = "voice.ogg",
     mime_type: str = "audio/ogg",
 ) -> Tuple[str, str]:
-    """Transcribes audio via Sarvam Saaras v4 in codemix mode with medical/scheme keyterms."""
+    """Transcribes audio via Sarvam Saaras v4 in codemix mode with dynamic medical/scheme keyterms."""
     client = _get_client(settings)
     resp = client.speech_to_text.transcribe(
         file=(filename, audio_bytes, mime_type),
@@ -199,21 +192,27 @@ def sarvam_tts_sync(
     settings: Settings,
     speaker_override: Optional[str] = None,
 ) -> Optional[bytes]:
-    """Synthesizes speech via Sarvam Bulbul v4 Flash at 16 kHz Opus."""
+    """Synthesizes speech via Sarvam Bulbul v4 Flash at 16 kHz Opus with hard <350-char truncation."""
     if not settings.enable_tts:
-        logger.info("ENABLE_TTS is false; skipping Sarvam TTS to save credits.")
+        logger.info("ENABLE_TTS is false; skipping Sarvam TTS.")
         return None
     if not settings.sarvam_api_key:
-        logger.warning("SARVAM_API_KEY not set; skipping TTS.")
+        logger.error("SARVAM_API_KEY is not set; cannot synthesize voice note!")
         return None
 
-    clean_text = (text or "").strip()[:2400]
+    clean_text = clean_spoken_for_tts(text, max_chars=345)
     if not clean_text:
+        logger.warning("clean_spoken_for_tts produced empty text from input: %r", (text or "")[:120])
         return None
 
     target_lang = lang_code if lang_code in SUPPORTED_LANGS else "hi-IN"
     speaker = speaker_override or get_speaker_for_lang(target_lang, settings)
-    logger.info("Synthesizing Bulbul TTS: lang=%s speaker=%s chars=%d", target_lang, speaker, len(clean_text))
+    logger.info(
+        "Synthesizing Bulbul TTS: lang=%s speaker=%s chars=%d",
+        target_lang,
+        speaker,
+        len(clean_text),
+    )
 
     client = _get_client(settings)
     try:
@@ -227,16 +226,28 @@ def sarvam_tts_sync(
             enable_preprocessing=True,
         )
     except Exception as exc:
-        if "402" in str(exc):
-            logger.warning("Sarvam credits exhausted (402). Falling back to text reply.")
-            return None
-        raise
+        logger.exception(
+            "Sarvam Bulbul TTS FAILED (lang=%s speaker=%s chars=%d text=%r): %s",
+            target_lang,
+            speaker,
+            len(clean_text),
+            clean_text[:120],
+            exc,
+        )
+        return None
 
     audios = getattr(resp, "audios", None) or []
     if not audios:
+        logger.error("Sarvam Bulbul TTS returned empty audios list (lang=%s speaker=%s)", target_lang, speaker)
         return None
     raw_audio = base64.b64decode(audios[0])
-    return ensure_ogg_opus_mono(raw_audio)
+    ogg_bytes = ensure_ogg_opus_mono(raw_audio)
+    logger.info(
+        "Bulbul TTS succeeded: %d bytes (OggS=%s)",
+        len(ogg_bytes),
+        ogg_bytes[:4] == b"OggS",
+    )
+    return ogg_bytes
 
 
 async def sarvam_tts(

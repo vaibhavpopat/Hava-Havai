@@ -5,9 +5,20 @@ import json
 import zlib
 from typing import Any, Dict, List, Optional
 
-from app.engine.audit import MEDICINES_DB, PROCEDURES_DB
+from app.engine.audit import (
+    MEDICINES_DB,
+    PROCEDURES_DB,
+    build_cost_summary,
+    get_default_doctor_questions,
+    get_jan_aushadhi_doctor_question,
+)
 from app.engine.crowdfunding import build_crowdfunding_fallback_draft
-from app.engine.eligibility import HOSPITALS_DB, SCHEMES_DB
+from app.engine.eligibility import (
+    HOSPITALS_DB,
+    SCHEMES_DB,
+    get_default_fallback_scheme,
+    get_handoff_links,
+)
 
 TOKEN_PREFIX = "v1."
 MAX_DECOMPRESSED_BYTES = 32768
@@ -16,12 +27,6 @@ _PROCS_BY_ID = {p["id"]: p for p in PROCEDURES_DB["procedures"]}
 _MEDS_BY_SALT = {m["generic_salt"]: m for m in MEDICINES_DB["medicines"]}
 _SCHEMES_BY_ID = {s["id"]: s for s in SCHEMES_DB["schemes"]}
 _HOSPITALS_BY_NAME = {h["name"]: h for h in HOSPITALS_DB["hospitals"]}
-
-DEFAULT_DOCTOR_QUESTIONS = [
-    "Can you give us an itemized written cost estimate separating room, doctor fees, tests, and consumables?",
-    "Is this procedure covered cashlessly under Ayushman Bharat (PM-JAY) or our state health card here?",
-    "Can we get copies of all diagnostic reports so we can check empanelled government/charitable hospital options too?",
-]
 
 
 def _pack_minimal(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -90,37 +95,16 @@ def _hydrate_minimal(packed: Dict[str, Any]) -> Dict[str, Any]:
     quoted_amount = packed.get("q")
     verdict = packed.get("v") or "NO_QUOTE_PROVIDED"
 
-    # Recompute cost summary deterministically from quoted_amount + proc
-    cost_summary = None
     ratio = None
-    if quoted_amount is not None and proc:
-        pm_min = proc["pmjay_min_inr"]
-        pm_max = proc["pmjay_max_inr"]
-        ratio = round(quoted_amount / pm_max, 2) if pm_max else None
-        if verdict == "EXCEEDS_5L_CAP":
-            cost_summary = (
-                f"Quoted ₹{int(quoted_amount):,} exceeds the ₹5,00,000 standard PM-JAY cap "
-                f"(PM-JAY package reference: ₹{pm_min:,}–₹{pm_max:,}). Check state top-ups, RAN, and crowdfunding."
-            )
-        elif verdict == "WITHIN_BENCHMARK":
-            cost_summary = (
-                f"Quoted ₹{int(quoted_amount):,} is close to the indicative PM-JAY HBP benchmark "
-                f"(₹{pm_min:,}–₹{pm_max:,})."
-            )
-        elif verdict == "ELEVATED":
-            cost_summary = (
-                f"Quoted ₹{int(quoted_amount):,} is noticeably above the indicative PM-JAY package range "
-                f"(₹{pm_min:,}–₹{pm_max:,}). Ask for an itemized estimate and check cashless empanelled options."
-            )
-        elif verdict == "SIGNIFICANTLY_HIGH":
-            cost_summary = (
-                f"Quoted ₹{int(quoted_amount):,} is {ratio}x the upper PM-JAY government package rate "
-                f"(₹{pm_min:,}–₹{pm_max:,}). Strongly advise requesting an itemized bill breakdown and checking an empanelled hospital."
-            )
-    elif quoted_amount is not None:
-        cost_summary = (
-            f"Quoted ₹{int(quoted_amount):,}. Ask the billing desk for the exact PM-JAY package code and an itemized written estimate."
-        )
+    if quoted_amount is not None and proc and proc.get("pmjay_max_inr"):
+        ratio = round(quoted_amount / proc["pmjay_max_inr"], 2)
+
+    cost_summary = build_cost_summary(
+        quoted_amount=quoted_amount,
+        matched_proc=proc,
+        cost_verdict=verdict,
+        ratio_to_pmjay_max=ratio,
+    )
 
     matched_meds: List[Dict[str, Any]] = []
     for salt in packed.get("m") or []:
@@ -133,11 +117,12 @@ def _hydrate_minimal(packed: Dict[str, Any]) -> Dict[str, Any]:
             )
             matched_meds.append({**med, "estimated_savings_pct": max(savings_pct, 0)})
 
-    doctor_questions = list(proc.get("doctor_questions", DEFAULT_DOCTOR_QUESTIONS)) if proc else list(DEFAULT_DOCTOR_QUESTIONS)
+    default_qs = get_default_doctor_questions()
+    doctor_questions = list(proc.get("doctor_questions", default_qs)) if proc else list(default_qs)
     if matched_meds:
-        doctor_questions.append(
-            "Can the pharmacist dispense the exact same generic salt from a Jan Aushadhi Kendra to reduce medicine costs?"
-        )
+        ja_q = get_jan_aushadhi_doctor_question()
+        if ja_q:
+            doctor_questions.append(ja_q)
 
     eligible_schemes: List[Dict[str, Any]] = []
     for pair in packed.get("s") or []:
@@ -145,10 +130,12 @@ def _hydrate_minimal(packed: Dict[str, Any]) -> Dict[str, Any]:
             s_obj = dict(_SCHEMES_BY_ID[pair[0]])
             s_obj["status"] = pair[1]
             eligible_schemes.append(s_obj)
-    if not eligible_schemes and "pmjay" in _SCHEMES_BY_ID:
-        s_obj = dict(_SCHEMES_BY_ID["pmjay"])
-        s_obj["status"] = "CHECK_ELIGIBILITY"
-        eligible_schemes.append(s_obj)
+    if not eligible_schemes:
+        default_scheme = get_default_fallback_scheme()
+        if default_scheme:
+            s_obj = dict(default_scheme)
+            s_obj["status"] = "CHECK_ELIGIBILITY"
+            eligible_schemes.append(s_obj)
 
     nearby_hospitals = [
         _HOSPITALS_BY_NAME[name]
@@ -188,12 +175,7 @@ def _hydrate_minimal(packed: Dict[str, Any]) -> Dict[str, Any]:
             "last_verified_date": SCHEMES_DB["metadata"]["last_verified_date"],
             "eligible_schemes": eligible_schemes,
             "nearby_hospitals": nearby_hospitals,
-            "handoff_links": {
-                "beneficiary_portal": SCHEMES_DB["metadata"]["beneficiary_portal"],
-                "ayushman_sarathi_whatsapp": SCHEMES_DB["metadata"]["ayushman_sarathi_whatsapp"],
-                "hospitals_directory": HOSPITALS_DB["metadata"]["source_url"],
-                "myscheme_portal": SCHEMES_DB["metadata"]["myscheme_health_portal"],
-            },
+            "handoff_links": get_handoff_links(),
         },
         "crowdfunding_kit": crowdfunding_kit,
     }
@@ -223,7 +205,6 @@ def decode_card_token(token: str) -> Optional[Dict[str, Any]]:
         data = json.loads(raw.decode("utf-8"))
         if not isinstance(data, dict):
             return None
-        # Support both full and minimal v1 encodings cleanly
         if "audit" in data and "eligibility" in data:
             return data
         return _hydrate_minimal(data)

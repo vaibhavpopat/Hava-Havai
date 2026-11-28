@@ -1,37 +1,24 @@
 from __future__ import annotations
 
-import re
 from typing import Any, Dict, Optional
 
-CROWDFUND_TRIGGER_PATTERNS = [
-    r"\bcrowdfund",
-    r"\bmilaap\b",
-    r"\bketto\b",
-    r"\bimpactguru\b",
-    r"\bfundrais",
-    r"\bdonation\b",
-    r"\bpaise nahi\b",
-    r"\bno money\b",
-    r"\bcannot afford\b",
-    r"\bcan't afford\b",
-    r"\bmadad chahiye\b",
-    r"\bngo\b",
-    r"\bमदद\b",
-    r"\bपैसे नहीं\b",
-    r"\bದೇಣಿಗೆ\b",
-    r"\bફંડ\b",
-]
+from app.engine.eligibility import (
+    get_crowdfunding_platform_names,
+    get_crowdfunding_platforms,
+    get_crowdfunding_scheme,
+)
+from app.engine.ui_copy import get_crowdfunding_fallback_templates
 
 
 def should_generate_crowdfunding_kit(
-    user_query: str,
-    audit_result: Dict[str, Any],
-    eligibility_result: Dict[str, Any],
+    wants_crowdfunding: bool = False,
+    audit_result: Optional[Dict[str, Any]] = None,
+    eligibility_result: Optional[Dict[str, Any]] = None,
 ) -> bool:
-    lower = (user_query or "").lower()
-    if any(re.search(p, lower) for p in CROWDFUND_TRIGGER_PATTERNS):
+    """Triggers crowdfunding kit via Gemini's structured wants_crowdfunding flag or deterministic >₹5L cap."""
+    if wants_crowdfunding:
         return True
-    if audit_result.get("exceeds_5l_cap"):
+    if (audit_result or {}).get("exceeds_5l_cap"):
         return True
     return False
 
@@ -41,46 +28,40 @@ def build_crowdfunding_fallback_draft(
     slots: Dict[str, Any],
     audit_result: Dict[str, Any],
 ) -> Dict[str, Any]:
-    """Deterministic fallback crowdfunding kit in case LLM generation fails."""
+    """Deterministic fallback crowdfunding kit backed by data/schemes.json & data/ui_copy.json."""
     doc = doc_data or {}
+    templates = get_crowdfunding_fallback_templates()
+    cf_scheme = get_crowdfunding_scheme()
+    platforms_inline = " / ".join(get_crowdfunding_platform_names(limit=2))
+
     proc = (
         (audit_result.get("matched_procedure") or {}).get("name")
         or doc.get("diagnosis_or_procedure")
-        or "urgent medical treatment"
+        or templates["default_procedure"]
     )
     amount = audit_result.get("quoted_amount_inr")
-    amount_str = f"₹{amount:,}" if amount else "the hospital-estimated treatment cost"
-    city = slots.get("district") or slots.get("state") or doc.get("hospital_or_city") or "India"
-    age = slots.get("patient_age")
+    amount_str = f"₹{amount:,}" if amount else templates["default_amount"]
+    city = (
+        slots.get("district")
+        or slots.get("state")
+        or doc.get("hospital_or_city")
+        or templates["default_city"]
+    )
+    # Fixed: read canonical "age" slot (not legacy "patient_age")
+    age = slots.get("age")
     age_part = f" ({age} years old)" if age else ""
 
-    title = f"Urgent Support Needed for {proc} in {city}"
-    story = (
-        f"Our family member{age_part} from {city} has been advised {proc}. "
-        f"The hospital estimate is {amount_str}, which is beyond our family's savings. "
-        "We are simultaneously checking all eligible government health schemes, and every contribution "
-        "or share will directly help cover the verified hospital treatment costs. "
-        "Hospital estimate and medical records are available for platform verification."
-    )
-    whatsapp_share = (
-        f"🙏 *Urgent Medical Appeal*\n"
-        f"Our family member{age_part} in {city} urgently needs *{proc}* (Est. {amount_str}).\n"
-        f"Every small donation or forward helps save a life.\n"
-        f"Campaign link: [Paste your Milaap / Ketto link here]"
-    )
+    fmt = {
+        "proc": proc,
+        "city": city,
+        "age_part": age_part,
+        "amount_str": amount_str,
+        "platforms": platforms_inline,
+    }
     return {
-        "campaign_title": title,
-        "english_story": story,
-        "whatsapp_share_text": whatsapp_share,
-        "recommended_platforms": [
-            {"name": "Milaap (0% platform fee)", "url": "https://milaap.org/"},
-            {"name": "Ketto", "url": "https://www.ketto.org/"},
-            {"name": "ImpactGuru", "url": "https://www.impactguru.com/"},
-        ],
-        "verification_checklist": [
-            "Hospital Cost Estimate on official hospital letterhead (signed & stamped)",
-            "Doctor's diagnosis summary / admission note",
-            "Patient & family campaigner Aadhaar card",
-            "Hospital bank details (enables faster direct transfer verification)",
-        ],
+        "campaign_title": templates["campaign_title"].format(**fmt),
+        "english_story": templates["english_story"].format(**fmt),
+        "whatsapp_share_text": templates["whatsapp_share_text"].format(**fmt),
+        "recommended_platforms": get_crowdfunding_platforms(),
+        "verification_checklist": list(cf_scheme.get("verification_checklist", [])),
     }

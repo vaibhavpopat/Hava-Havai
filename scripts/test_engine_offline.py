@@ -1,4 +1,5 @@
-"""Offline unit test for deterministic audit, eligibility, guardrails, SQLite sessions, and HTML card rendering."""
+"""Offline unit test for deterministic two-step audit, declarative eligibility, crowdfunding,
+stateless card codec, dynamic STT keyterms, ui_copy.json, and SQLite sessions."""
 from __future__ import annotations
 
 import sys
@@ -7,38 +8,80 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.engine.audit import audit_medical_context
+from app.engine.audit import audit_medical_context, match_medicines, match_procedure
 from app.engine.crowdfunding import (
     build_crowdfunding_fallback_draft,
     should_generate_crowdfunding_kit,
 )
-from app.engine.eligibility import evaluate_eligibility, extract_slots_heuristically
-from app.engine.guardrails import detect_medical_advice_request
+from app.engine.eligibility import evaluate_eligibility, get_focus_states
+from app.engine.ui_copy import get_fallback_text, get_reset_copy, get_slot_buttons
+from app.services.sarvam import MEDICAL_KEYTERMS
+from app.storage.card_codec import decode_card_token, encode_card_token
 from app.storage.sessions import SessionStore
 
 
 def run_tests() -> None:
-    print("=== Havai Offline Deterministic Engine Tests ===")
+    print("=== Raahat Offline Deterministic Engine Tests ===")
 
-    # Test 1: 72-year-old father in Hubli with ₹2.8L Angioplasty quote
+    # Test 0: Declarative config & dynamic data/*.json loading
+    focus_states = get_focus_states()
+    assert focus_states == {"Karnataka", "Maharashtra", "Gujarat"}, focus_states
+    assert 10 < len(MEDICAL_KEYTERMS) <= 50, f"Unexpected keyterm count: {len(MEDICAL_KEYTERMS)}"
+    assert get_slot_buttons("state", "mr-IN")[0]["id"].startswith("slot:state:")
+    assert get_fallback_text("stt_empty", "hi-IN") != get_fallback_text("stt_empty", "en-IN")
+    assert get_reset_copy("kn-IN")["voice_script"]
+    print(f"[PASS] Scenario 0: Declarative FOCUS_STATES, ui_copy.json, dynamic MEDICAL_KEYTERMS ({len(MEDICAL_KEYTERMS)} <= 50)")
+
+    # Test 1: 72-year-old father in Hubli with ₹2.8L Angioplasty quote (Gemini-parsed structured slots)
     doc1 = {
         "document_type": "quotation",
+        "procedure_id": "cardiac_ptca",
         "diagnosis_or_procedure": "Coronary Angioplasty (PTCA) with DES Stent",
         "procedures": ["PTCA"],
         "quoted_amount_inr": 280000,
         "medicines": ["Atorva 20", "Clopilet 75", "Pan 40"],
         "hospital_or_city": "Private Heart Care, Hubli",
+        "state": "Karnataka",
+        "district": "Hubli-Dharwad",
     }
-    query1 = "My father is 72 years old in Hubli. Doctor quoted 2.8 lakh, is this rate normal?"
-    slots1 = extract_slots_heuristically(query1)
-    assert slots1["patient_age"] == 72, f"Expected age 72, got {slots1}"
-    assert slots1["state"] == "Karnataka", f"Expected Karnataka, got {slots1}"
-    assert slots1["district"] == "Hubli-Dharwad", f"Expected Hubli-Dharwad, got {slots1}"
+    slots1 = {
+        "procedure_id": "cardiac_ptca",
+        "procedure": "Coronary Angioplasty",
+        "quote_inr": 280000,
+        "age": 72,
+        "state": "Karnataka",
+        "district": "Hubli-Dharwad",
+        "medicines": [
+            {"brand": "Atorva", "generic_salt": "Atorvastatin", "dose": "20mg"},
+            {"brand": "Clopilet", "generic_salt": "Clopidogrel", "dose": "75mg"},
+            {"brand": "Pan 40", "generic_salt": "Pantoprazole", "dose": "40mg"},
+        ],
+    }
 
-    audit1 = audit_medical_context(doc1, query1)
+    # Verify two-step procedure lookup: Step 1 exact procedure_id & Step 2 fallback normalized_procedure
+    assert match_procedure(procedure_id="cardiac_ptca")["id"] == "cardiac_ptca"
+    assert match_procedure(procedure_id=None, normalized_procedure="Coronary Angioplasty")["id"] == "cardiac_ptca"
+    assert match_procedure(procedure_id="unknown_id", normalized_procedure="Cataract Surgery")["id"] == "ophth_cataract"
+
+    # Verify strict dosage guard (Atorvastatin 20mg MUST match 20mg, NOT 10mg; Levothyroxine 50mcg MUST match 50mcg)
+    meds_strict = match_medicines([
+        {"brand": "Atorva", "generic_salt": "Atorvastatin", "dose": "20mg"},
+        {"brand": "Thyronorm", "generic_salt": "Levothyroxine", "dose": "50mcg"},
+    ])
+    salts_strict = [m["generic_salt"] for m in meds_strict]
+    assert "Atorvastatin 20mg" in salts_strict and "Atorvastatin 10mg" not in salts_strict, salts_strict
+    assert "Levothyroxine 50mcg" in salts_strict, salts_strict
+
+    audit1 = audit_medical_context(
+        doc1,
+        procedure_id=slots1["procedure_id"],
+        normalized_procedure=slots1["procedure"],
+        quoted_amount_inr=slots1["quote_inr"],
+        medicines=slots1["medicines"],
+    )
     assert audit1["matched_procedure"]["id"] == "cardiac_ptca"
     assert audit1["cost_verdict"] == "SIGNIFICANTLY_HIGH", audit1["cost_verdict"]
-    assert len(audit1["matched_medicines"]) >= 3, audit1["matched_medicines"]
+    assert len(audit1["matched_medicines"]) == 3, [m["generic_salt"] for m in audit1["matched_medicines"]]
     assert len(audit1["doctor_questions"]) >= 3
 
     elig1 = evaluate_eligibility(slots1, audit1, doc1)
@@ -46,35 +89,62 @@ def run_tests() -> None:
     assert "ayushman_vay_vandana" in scheme_ids, scheme_ids
     assert "ab_ark_karnataka" in scheme_ids, scheme_ids
     assert any("KIMS" in h["name"] for h in elig1["nearby_hospitals"]), elig1["nearby_hospitals"]
-    print("[PASS] Scenario 1: Hubli 72yo ₹2.8L Angioplasty → PM-JAY audit + Vay Vandana 70+ + AB-ArK + KIMS Hubli + 3 Jan Aushadhi drugs")
+    print("[PASS] Scenario 1: Two-step lookup + strict dose guard + Hubli 72yo ₹2.8L Angioplasty + Vay Vandana + AB-ArK + KIMS")
 
-    # Test 2: ₹18L Cancer Surgery in Ahmedabad → Exceeds 5L cap + PMJAY-MA (10L) + RAN + Crowdfunding
+    # Test 2: ₹18L Cancer Surgery in Ahmedabad -> Exceeds 5L cap + PMJAY-MA (10L) + RAN + Crowdfunding (with canonical 'age')
     doc2 = {
         "document_type": "quotation",
         "diagnosis_or_procedure": "Cancer Resection Surgery",
         "quoted_amount_inr": 1800000,
         "medicines": ["Glivec"],
         "hospital_or_city": "Ahmedabad",
+        "state": "Gujarat",
+        "district": "Ahmedabad",
     }
-    query2 = "We are in Ahmedabad, estimate is 18 lakh, we cannot afford this."
-    slots2 = extract_slots_heuristically(query2)
-    audit2 = audit_medical_context(doc2, query2)
+    slots2 = {
+        "procedure_id": "onco_major_surgery",
+        "procedure": "Cancer Resection Surgery",
+        "quote_inr": 1800000,
+        "age": 58,
+        "state": "Gujarat",
+        "district": "Ahmedabad",
+    }
+    audit2 = audit_medical_context(
+        doc2,
+        procedure_id=slots2["procedure_id"],
+        normalized_procedure=slots2["procedure"],
+        quoted_amount_inr=slots2["quote_inr"],
+    )
     assert audit2["cost_verdict"] == "EXCEEDS_5L_CAP", audit2["cost_verdict"]
     elig2 = evaluate_eligibility(slots2, audit2, doc2)
     assert any(s["id"] == "pmjay_ma_gujarat" for s in elig2["eligible_schemes"])
     assert any("GCRI" in h["name"] for h in elig2["nearby_hospitals"])
-    assert should_generate_crowdfunding_kit(query2, audit2, elig2)
+    assert should_generate_crowdfunding_kit(wants_crowdfunding=False, audit_result=audit2, eligibility_result=elig2)
+    assert should_generate_crowdfunding_kit(wants_crowdfunding=True, audit_result=audit1, eligibility_result=elig1)
+    assert not should_generate_crowdfunding_kit(wants_crowdfunding=False, audit_result=audit1, eligibility_result=elig1)
     cf2 = build_crowdfunding_fallback_draft(doc2, slots2, audit2)
     assert "1,800,000" in cf2["english_story"]
-    print("[PASS] Scenario 2: Ahmedabad ₹18L Oncology → Exceeds ₹5L cap + PMJAY-MA + GCRI + Crowdfunding kit")
+    assert "(58 years old)" in cf2["english_story"], f"Expected canonical age in story: {cf2['english_story']}"
+    assert len(cf2["recommended_platforms"]) == 3
+    assert len(cf2["verification_checklist"]) >= 4
+    print("[PASS] Scenario 2: Ahmedabad ₹18L Oncology + PMJAY-MA + GCRI + Crowdfunding kit (canonical 'age' verified)")
 
-    # Test 3: Strict Medical Advice Guardrail Detector
-    assert detect_medical_advice_request("Should I stop taking my blood pressure tablets?")
-    assert detect_medical_advice_request("Doctor bola surgery karo, is this surgery necessary?")
-    assert not detect_medical_advice_request("Is ₹2.5 lakh normal for angioplasty?")
-    print("[PASS] Scenario 3: Medical advice guardrail trigger detection")
+    # Test 3: Stateless card codec round-trip (uses centralized cost_summary & default doctor questions)
+    token_v1 = encode_card_token({
+        "lang_code": "kn-IN",
+        "document": doc1,
+        "audit": audit1,
+        "eligibility": elig1,
+        "crowdfunding_kit": None,
+    })
+    hydrated = decode_card_token(token_v1)
+    assert hydrated is not None
+    assert hydrated["audit"]["cost_summary"] == audit1["cost_summary"]
+    assert hydrated["audit"]["matched_procedure"]["id"] == "cardiac_ptca"
+    assert len(hydrated["eligibility"]["eligible_schemes"]) >= 2
+    print("[PASS] Scenario 3: Stateless v1 card codec round-trip & centralized data helpers")
 
-    # Test 4: SQLite session linking & deduplication
+    # Test 4: SQLite session linking, structured medicine merge & deduplication
     with tempfile.NamedTemporaryFile(suffix=".db") as tmp:
         store = SessionStore(tmp.name)
         assert store.mark_message_processed("wamid.abc123") is True
@@ -83,10 +153,24 @@ def run_tests() -> None:
         loaded = store.get_session("919876543210")
         assert loaded["lang_code"] == "kn-IN"
         assert loaded["doc"]["quoted_amount_inr"] == 280000
-        assert loaded["slots"]["patient_age"] == 72
+        assert loaded["slots"]["age"] == 72
+        assert loaded["slots"]["procedure_id"] == "cardiac_ptca"
+        assert len(loaded["slots"]["medicines"]) == 3
+        # Verify non-destructive merge never overwrites age or duplicates structured medicines
+        store.save_session(
+            "919876543210",
+            slots={
+                "age": None,
+                "procedure": "Coronary Angioplasty",
+                "medicines": [{"brand": "Atorva", "generic_salt": "Atorvastatin", "dose": "20mg"}],
+            },
+        )
+        loaded2 = store.get_session("919876543210")
+        assert loaded2["slots"]["age"] == 72 and loaded2["slots"]["procedure"] == "Coronary Angioplasty"
+        assert len(loaded2["slots"]["medicines"]) == 3, loaded2["slots"]["medicines"]
         token = store.save_audit_card("919876543210", {"audit": audit1, "eligibility": elig1})
         assert store.get_audit_card(token)["audit"]["cost_verdict"] == "SIGNIFICANTLY_HIGH"
-    print("[PASS] Scenario 4: SQLite session linking, dedup, and audit card persistence")
+    print("[PASS] Scenario 4: SQLite session linking, dedup, structured medicine merge & audit card persistence")
 
     print("\nALL OFFLINE DETERMINISTIC TESTS PASSED!")
 

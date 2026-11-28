@@ -3,9 +3,22 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence, Union
 
 from app.config import DATA_DIR
+from app.engine.eligibility import (
+    get_default_fallback_scheme,
+    get_high_cost_relief_scheme,
+    get_standard_cap_inr,
+)
+
+# Deterministic financial ratio thresholds (KEEP_IN_CONFIG)
+WITHIN_BENCHMARK_MULTIPLIER = 1.25
+ELEVATED_MULTIPLIER = 2.0
+
+# Strict dosage guard regex (KEEP_IN_CONFIG) — preserves explicit `|` in (?:mg|mcg)
+DOSE_RE = re.compile(r"\b(\d+(?:\.\d+)?\s*(?:mg|mcg))\b", re.IGNORECASE)
+BARE_STRENGTH_RE = re.compile(r"\b(\d+(?:\.\d+)?)\b")
 
 
 def _load_json(filename: str) -> Dict[str, Any]:
@@ -13,108 +26,242 @@ def _load_json(filename: str) -> Dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-PROCEDURES_DB = _load_json("procedures_pmjay.json")
-MEDICINES_DB = _load_json("medicines_nppa.json")
+PROCEDURES_DB: Dict[str, Any] = _load_json("procedures_pmjay.json")
+MEDICINES_DB: Dict[str, Any] = _load_json("medicines_nppa.json")
+
+_PROCS_BY_ID: Dict[str, Dict[str, Any]] = {
+    p["id"].strip().lower(): p for p in PROCEDURES_DB["procedures"]
+}
 
 
-def _normalize(text: str) -> str:
+def _normalize(text: Optional[str]) -> str:
     return re.sub(r"\s+", " ", (text or "").strip().lower())
 
 
-def match_procedure(query_text: str) -> Optional[Dict[str, Any]]:
-    """Deterministically matches a diagnosis/procedure string against PM-JAY HBP 2022 benchmarks."""
-    haystack = _normalize(query_text)
-    if not haystack:
+def get_default_doctor_questions() -> List[str]:
+    return list(PROCEDURES_DB["metadata"].get("default_doctor_questions", []))
+
+
+def get_jan_aushadhi_doctor_question() -> str:
+    return str(PROCEDURES_DB["metadata"].get("jan_aushadhi_doctor_question", ""))
+
+
+def build_cost_summary(
+    quoted_amount: Optional[float],
+    matched_proc: Optional[Dict[str, Any]],
+    cost_verdict: str,
+    ratio_to_pmjay_max: Optional[float] = None,
+) -> Optional[str]:
+    """Renders deterministic cost summary text using templates from data/procedures_pmjay.json."""
+    if quoted_amount is None:
+        return None
+    templates = PROCEDURES_DB["metadata"].get("cost_summary_templates", {})
+    default_scheme_obj = get_default_fallback_scheme() or {}
+    high_cost_obj = get_high_cost_relief_scheme() or {}
+    default_scheme = default_scheme_obj.get("short_code") or default_scheme_obj.get("name") or "PM-JAY"
+    high_cost_scheme = high_cost_obj.get("short_code") or high_cost_obj.get("name") or "RAN"
+    cap = get_standard_cap_inr()
+
+    template_key = cost_verdict
+    if cost_verdict == "EXCEEDS_5L_CAP" and not matched_proc:
+        template_key = "EXCEEDS_5L_CAP_UNMATCHED"
+
+    template = templates.get(template_key) or templates.get("UNMATCHED_PROCEDURE_QUOTE")
+    if not template:
         return None
 
-    best_match: Optional[Dict[str, Any]] = None
-    best_score = 0
+    pm_min = matched_proc["pmjay_min_inr"] if matched_proc else 0
+    pm_max = matched_proc["pmjay_max_inr"] if matched_proc else 0
+    return str(template).format(
+        quoted=int(quoted_amount),
+        cap=int(cap),
+        pm_min=int(pm_min),
+        pm_max=int(pm_max),
+        ratio=ratio_to_pmjay_max if ratio_to_pmjay_max is not None else "",
+        default_scheme=default_scheme,
+        high_cost_scheme=high_cost_scheme,
+    )
 
+
+def match_procedure(
+    procedure_id: Optional[str] = None,
+    normalized_procedure: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """Two-step deterministic lookup:
+    1. Exact canonical `procedure_id` match against data/procedures_pmjay.json.
+    2. Fallback simple case-insensitive exact/substring match on Gemini's `normalized_procedure`.
+    """
+    if procedure_id:
+        pid = _normalize(procedure_id)
+        if pid in _PROCS_BY_ID:
+            return _PROCS_BY_ID[pid]
+
+    query = _normalize(normalized_procedure)
+    if not query:
+        return None
+
+    # Step 2a: exact match on id, name, or alias
     for proc in PROCEDURES_DB["procedures"]:
-        score = 0
-        name_norm = _normalize(proc["name"])
-        if name_norm in haystack:
-            score += 10
+        if query == _normalize(proc["id"]) or query == _normalize(proc["name"]):
+            return proc
         for alias in proc.get("aliases", []):
-            alias_norm = _normalize(alias)
-            if not alias_norm:
+            if query == _normalize(alias):
+                return proc
+
+    # Step 2b: simple case-insensitive substring match (prefer longest matching candidate)
+    best_proc: Optional[Dict[str, Any]] = None
+    best_len = 0
+    for proc in PROCEDURES_DB["procedures"]:
+        candidates = [_normalize(proc["name"])] + [_normalize(a) for a in proc.get("aliases", [])]
+        for cand in candidates:
+            if not cand or len(cand) < 3:
                 continue
-            if re.search(rf"(?<!\w){re.escape(alias_norm)}(?!\w)", haystack):
-                score += 6 + min(len(alias_norm), 10)
-            elif len(alias_norm) >= 4 and alias_norm in haystack:
-                score += 4
-        if score > best_score:
-            best_score = score
-            best_match = proc
+            if cand in query or query in cand:
+                match_len = min(len(cand), len(query))
+                if match_len > best_len:
+                    best_len = match_len
+                    best_proc = proc
 
-    return best_match if best_score > 0 else None
+    return best_proc
 
 
-def match_medicines(medicine_names: List[str], extra_text: str = "") -> List[Dict[str, Any]]:
-    """Matches extracted or mentioned medicines against Jan Aushadhi / NPPA reference rates."""
-    combined_items = [_normalize(m) for m in (medicine_names or []) if m]
-    extra_norm = _normalize(extra_text)
+def _extract_dose_str(text: str) -> Optional[str]:
+    m = DOSE_RE.search(text)
+    return re.sub(r"\s+", "", m.group(1).lower()) if m else None
 
+
+def _extract_dose_number(text: str) -> Optional[str]:
+    m = DOSE_RE.search(text)
+    if m:
+        num = BARE_STRENGTH_RE.search(m.group(1))
+        return num.group(1) if num else None
+    nums = BARE_STRENGTH_RE.findall(text)
+    return nums[-1] if nums else None
+
+
+def _parse_medicine_input(item: Union[str, Dict[str, Any]]) -> Dict[str, str]:
+    if isinstance(item, dict):
+        brand = _normalize(item.get("brand"))
+        salt = _normalize(item.get("generic_salt"))
+        dose = _normalize(item.get("dose"))
+        combined = " ".join(filter(None, [salt, brand, dose]))
+        return {"brand": brand, "generic_salt": salt, "dose": dose, "combined": combined}
+    raw = _normalize(str(item))
+    return {"brand": raw, "generic_salt": raw, "dose": "", "combined": raw}
+
+
+def match_medicines(
+    medicines: Sequence[Union[str, Dict[str, Any]]],
+) -> List[Dict[str, Any]]:
+    """Matches Gemini-normalized medicine entries ({brand, generic_salt, dose} or string)
+    against data/medicines_nppa.json with strict dosage guard."""
     matched: List[Dict[str, Any]] = []
     seen_salts: set[str] = set()
 
-    for med in MEDICINES_DB["medicines"]:
-        salt = med["generic_salt"]
-        if salt in seen_salts:
+    for raw_item in medicines or []:
+        parsed = _parse_medicine_input(raw_item)
+        if not parsed["combined"]:
             continue
-        salt_dose = re.search(r"\b(\d+\s*(?:mg|mcg))\b", salt.lower())
-        salt_dose_val = salt_dose.group(1).replace(" ", "") if salt_dose else None
-        aliases = [_normalize(a) for a in med.get("brand_aliases", [])] + [_normalize(salt)]
-        hit = False
-        for item in combined_items:
-            item_dose = re.search(r"\b(\d+\s*(?:mg|mcg))\b", item)
-            item_dose_val = item_dose.group(1).replace(" ", "") if item_dose else None
-            if item_dose_val and salt_dose_val and item_dose_val != salt_dose_val:
+
+        item_unit_dose = _extract_dose_str(parsed["dose"] or parsed["combined"])
+        item_num_dose = _extract_dose_number(parsed["dose"] or parsed["combined"])
+        item_salt_base = DOSE_RE.sub("", parsed["generic_salt"]).strip()
+        item_brand_base = DOSE_RE.sub("", parsed["brand"]).strip()
+
+        best_med: Optional[Dict[str, Any]] = None
+        best_priority = 0
+
+        for med in MEDICINES_DB["medicines"]:
+            salt_full = med["generic_salt"]
+            salt_norm = _normalize(salt_full)
+            salt_unit_dose = _extract_dose_str(salt_norm)
+            salt_num_dose = _extract_dose_number(salt_norm)
+            salt_base = DOSE_RE.sub("", salt_norm).strip()
+            aliases = [_normalize(a) for a in med.get("brand_aliases", []) if a]
+
+            # Strict unit-dose guard: never mismatch explicit strengths (e.g. 20mg vs 10mg, 50mcg vs 100mcg)
+            if item_unit_dose and salt_unit_dose and item_unit_dose != salt_unit_dose:
                 continue
-            if any(a and (a in item or item in a) for a in aliases):
-                hit = True
-                break
-        if not hit and extra_norm:
-            if any(a and len(a) >= 4 and re.search(rf"(?<!\w){re.escape(a)}(?!\w)", extra_norm) for a in aliases):
-                hit = True
-        if hit:
-            seen_salts.add(salt)
+            # Bare numeric dose guard when input specifies a strength number (e.g. "Atorva 20" vs "Atorvastatin 10mg")
+            if not item_unit_dose and item_num_dose and salt_num_dose and item_num_dose != salt_num_dose:
+                continue
+
+            priority = 0
+            # Step 1: Normalized generic salt match
+            if parsed["generic_salt"] and (
+                parsed["generic_salt"] == salt_norm
+                or (item_salt_base and (item_salt_base == salt_base or item_salt_base in salt_base or salt_base in item_salt_base))
+            ):
+                priority = 30 if (item_unit_dose and item_unit_dose == salt_unit_dose) else 20
+                if item_num_dose and item_num_dose == salt_num_dose:
+                    priority += 5
+
+            # Step 2: Brand alias exact/substring match
+            if priority == 0 and parsed["brand"]:
+                for alias in aliases:
+                    if parsed["brand"] == alias or parsed["combined"] == alias:
+                        priority = 25
+                        break
+                    if (
+                        (len(alias) >= 3 and alias in parsed["brand"])
+                        or (item_brand_base and len(item_brand_base) >= 3 and item_brand_base in alias)
+                    ):
+                        priority = max(priority, 15)
+                if priority > 0 and item_num_dose and item_num_dose == salt_num_dose:
+                    priority += 5
+
+            if priority > best_priority:
+                best_priority = priority
+                best_med = med
+
+        if best_med and best_med["generic_salt"] not in seen_salts:
+            seen_salts.add(best_med["generic_salt"])
             savings_pct = 0
-            if med["typical_branded_inr"] > 0:
+            if best_med["typical_branded_inr"] > 0:
                 savings_pct = round(
-                    (1 - (med["jan_aushadhi_inr"] / med["typical_branded_inr"])) * 100
+                    (1 - (best_med["jan_aushadhi_inr"] / best_med["typical_branded_inr"])) * 100
                 )
-            matched.append({**med, "estimated_savings_pct": max(savings_pct, 0)})
+            matched.append({**best_med, "estimated_savings_pct": max(savings_pct, 0)})
 
     return matched
 
 
 def audit_medical_context(
     doc_data: Optional[Dict[str, Any]],
-    user_query: str = "",
+    *,
+    procedure_id: Optional[str] = None,
+    normalized_procedure: Optional[str] = None,
+    quoted_amount_inr: Optional[float] = None,
+    medicines: Optional[Sequence[Union[str, Dict[str, Any]]]] = None,
 ) -> Dict[str, Any]:
-    """Runs deterministic cost audit on uploaded document and/or user voice query."""
+    """Runs deterministic cost audit on Gemini-parsed slots and/or Vision OCR document data."""
     doc = doc_data or {}
-    proc_candidates = " ".join(
-        filter(
-            None,
-            [
-                str(doc.get("diagnosis_or_procedure") or ""),
-                " ".join(doc.get("procedures") or []),
-                user_query,
-            ],
-        )
-    )
-    matched_proc = match_procedure(proc_candidates)
 
-    quoted_amount = doc.get("quoted_amount_inr")
-    if quoted_amount is None:
-        quoted_amount = _extract_amount_from_text(user_query)
+    resolved_proc_id = procedure_id or doc.get("procedure_id")
+    proc_candidates = [
+        normalized_procedure,
+        doc.get("diagnosis_or_procedure"),
+        *(doc.get("procedures") or []),
+    ]
+    matched_proc = match_procedure(procedure_id=resolved_proc_id)
+    if matched_proc is None:
+        for cand in proc_candidates:
+            if cand:
+                matched_proc = match_procedure(normalized_procedure=str(cand))
+                if matched_proc:
+                    break
+
+    quoted_amount = (
+        quoted_amount_inr
+        if quoted_amount_inr is not None
+        else doc.get("quoted_amount_inr")
+    )
 
     cost_verdict = "NO_QUOTE_PROVIDED"
     cost_summary = None
     exceeds_5l_cap = False
     ratio_to_pmjay_max: Optional[float] = None
+    standard_cap = get_standard_cap_inr()
 
     if quoted_amount is not None:
         try:
@@ -123,65 +270,46 @@ def audit_medical_context(
             quoted_amount = None
 
     if quoted_amount is not None:
-        exceeds_5l_cap = quoted_amount > 500000
+        exceeds_5l_cap = quoted_amount > standard_cap
         if matched_proc:
-            pm_min = matched_proc["pmjay_min_inr"]
             pm_max = matched_proc["pmjay_max_inr"]
             ratio_to_pmjay_max = round(quoted_amount / pm_max, 2) if pm_max else None
             if exceeds_5l_cap:
                 cost_verdict = "EXCEEDS_5L_CAP"
-                cost_summary = (
-                    f"Quoted ₹{int(quoted_amount):,} exceeds the ₹5,00,000 standard PM-JAY cap "
-                    f"(PM-JAY package reference: ₹{pm_min:,}–₹{pm_max:,}). Check state top-ups (e.g., ₹10L in Gujarat), RAN, and crowdfunding."
-                )
-            elif quoted_amount <= pm_max * 1.25:
+            elif quoted_amount <= pm_max * WITHIN_BENCHMARK_MULTIPLIER:
                 cost_verdict = "WITHIN_BENCHMARK"
-                cost_summary = (
-                    f"Quoted ₹{int(quoted_amount):,} is close to the indicative PM-JAY HBP benchmark "
-                    f"(₹{pm_min:,}–₹{pm_max:,})."
-                )
-            elif quoted_amount <= pm_max * 2.0:
+            elif quoted_amount <= pm_max * ELEVATED_MULTIPLIER:
                 cost_verdict = "ELEVATED"
-                cost_summary = (
-                    f"Quoted ₹{int(quoted_amount):,} is noticeably above the indicative PM-JAY package range "
-                    f"(₹{pm_min:,}–₹{pm_max:,}). Ask for an itemized estimate and check cashless empanelled options."
-                )
             else:
                 cost_verdict = "SIGNIFICANTLY_HIGH"
-                cost_summary = (
-                    f"Quoted ₹{int(quoted_amount):,} is {ratio_to_pmjay_max}x the upper PM-JAY government package rate "
-                    f"(₹{pm_min:,}–₹{pm_max:,}). Strongly advise requesting an itemized bill breakdown and checking an empanelled hospital."
-                )
         elif exceeds_5l_cap:
             cost_verdict = "EXCEEDS_5L_CAP"
-            cost_summary = (
-                f"Quoted ₹{int(quoted_amount):,} exceeds the ₹5,00,000 PM-JAY ceiling. "
-                "Explore state top-up schemes, Rashtriya Arogya Nidhi, and verified medical crowdfunding."
-            )
         else:
             cost_verdict = "UNMATCHED_PROCEDURE_QUOTE"
-            cost_summary = (
-                f"Quoted ₹{int(quoted_amount):,}. This procedure was not matched in our local PM-JAY table; "
-                "ask the billing desk for the exact PM-JAY package code and an itemized estimate."
-            )
 
-    matched_meds = match_medicines(doc.get("medicines") or [], extra_text=user_query)
+        cost_summary = build_cost_summary(
+            quoted_amount=quoted_amount,
+            matched_proc=matched_proc,
+            cost_verdict=cost_verdict,
+            ratio_to_pmjay_max=ratio_to_pmjay_max,
+        )
+
+    med_inputs: List[Union[str, Dict[str, Any]]] = []
+    if medicines:
+        med_inputs.extend(medicines)
+    if doc.get("medicines"):
+        med_inputs.extend(doc["medicines"])
+    matched_meds = match_medicines(med_inputs)
 
     doctor_questions: List[str] = []
     if matched_proc:
         doctor_questions.extend(matched_proc.get("doctor_questions", []))
     else:
-        doctor_questions.extend(
-            [
-                "Can you give us an itemized written cost estimate separating room, doctor fees, tests, and consumables?",
-                "Is this procedure covered cashlessly under Ayushman Bharat (PM-JAY) or our state health card here?",
-                "Can we get copies of all diagnostic reports so we can check empanelled government/charitable hospital options too?",
-            ]
-        )
+        doctor_questions.extend(get_default_doctor_questions())
     if matched_meds:
-        doctor_questions.append(
-            "Can the pharmacist dispense the exact same generic salt from a Jan Aushadhi Kendra to reduce medicine costs?"
-        )
+        ja_q = get_jan_aushadhi_doctor_question()
+        if ja_q:
+            doctor_questions.append(ja_q)
 
     return {
         "matched_procedure": matched_proc,
@@ -199,23 +327,3 @@ def audit_medical_context(
             "medicines_verified": MEDICINES_DB["metadata"]["last_verified_date"],
         },
     }
-
-
-def _extract_amount_from_text(text: str) -> Optional[float]:
-    """Best-effort extraction of INR amounts like '2.8 lakh', '2,50,000', '18 lakhs', '₹3L'."""
-    if not text:
-        return None
-    lower = text.lower().replace(",", "")
-    # Match lakhs: e.g., 2.8 lakh / 2.5L / 18 lakhs
-    m = re.search(r"(\d+(?:\.\d+)?)\s*(?:lakh|lakhs|lac|lacs|l\b|लाख|ಲಕ್ಷ|લાખ)", lower)
-    if m:
-        return float(m.group(1)) * 100000
-    # Match crores
-    m = re.search(r"(\d+(?:\.\d+)?)\s*(?:crore|crores|cr\b)", lower)
-    if m:
-        return float(m.group(1)) * 10000000
-    # Match explicit rupee amounts >= 1000
-    m = re.search(r"(?:rs\.?|inr|₹)\s*(\d{4,8})", lower)
-    if m:
-        return float(m.group(1))
-    return None

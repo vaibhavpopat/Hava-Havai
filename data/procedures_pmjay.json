@@ -3,7 +3,21 @@
     "dataset": "PM-JAY Health Benefit Package (HBP 2022) Reference Rates",
     "source_url": "https://nha.gov.in/PM-JAY",
     "last_verified_date": "2026-10-15",
-    "note": "Indicative government benchmark ranges under NHA PM-JAY HBP 2022. Actual approved package rates vary by hospital NABH tier, city category, and number of implants/stents."
+    "note": "Indicative government benchmark ranges under NHA PM-JAY HBP 2022. Actual approved package rates vary by hospital NABH tier, city category, and number of implants/stents.",
+    "default_doctor_questions": [
+      "Can you give us an itemized written cost estimate separating room, doctor fees, tests, and consumables?",
+      "Is this procedure covered cashlessly under Ayushman Bharat (PM-JAY) or our state health card here?",
+      "Can we get copies of all diagnostic reports so we can check empanelled government/charitable hospital options too?"
+    ],
+    "jan_aushadhi_doctor_question": "Can the pharmacist dispense the exact same generic salt from a Jan Aushadhi Kendra to reduce medicine costs?",
+    "cost_summary_templates": {
+      "EXCEEDS_5L_CAP": "Quoted ₹{quoted:,} exceeds the ₹{cap:,} standard {default_scheme} cap ({default_scheme} package reference: ₹{pm_min:,}–₹{pm_max:,}). Check state top-ups, {high_cost_scheme}, and crowdfunding.",
+      "EXCEEDS_5L_CAP_UNMATCHED": "Quoted ₹{quoted:,} exceeds the ₹{cap:,} {default_scheme} ceiling. Explore state top-up schemes, {high_cost_scheme}, and verified medical crowdfunding.",
+      "WITHIN_BENCHMARK": "Quoted ₹{quoted:,} is close to the indicative {default_scheme} HBP benchmark (₹{pm_min:,}–₹{pm_max:,}).",
+      "ELEVATED": "Quoted ₹{quoted:,} is noticeably above the indicative {default_scheme} package range (₹{pm_min:,}–₹{pm_max:,}). Ask for an itemized estimate and check cashless empanelled options.",
+      "SIGNIFICANTLY_HIGH": "Quoted ₹{quoted:,} is {ratio}x the upper {default_scheme} government package rate (₹{pm_min:,}–₹{pm_max:,}). Strongly advise requesting an itemized bill breakdown and checking an empanelled hospital.",
+      "UNMATCHED_PROCEDURE_QUOTE": "Quoted ₹{quoted:,}. This procedure was not matched in our local {default_scheme} table; ask the billing desk for the exact package code and an itemized written estimate."
+    }
   },
   "procedures": [
     {

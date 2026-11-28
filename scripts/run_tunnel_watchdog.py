@@ -20,7 +20,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.config import BASE_DIR, get_settings
 
-WABA_ID = "1836844270525686"
 ENV_PATH = BASE_DIR / ".env"
 LOG_PATH = BASE_DIR / "logs" / "tunnel.log"
 URL_RE = re.compile(r"Forwarding HTTP traffic from (https://[a-zA-Z0-9.-]+\.(?:serveousercontent\.com|lhr\.life))")
@@ -52,13 +51,13 @@ def update_env_public_url(url: str) -> None:
 
 def register_meta_webhook(url: str) -> None:
     s = get_settings()
-    if not s.wa_access_token:
-        log("WA_ACCESS_TOKEN not set; skipping Meta webhook auto-registration.")
+    if not s.wa_access_token or not s.wa_waba_id:
+        log("WA_ACCESS_TOKEN or WA_WABA_ID not set in .env; skipping Meta webhook auto-registration.")
         return
     cb = f"{url}/webhook"
     try:
         resp = httpx.post(
-            f"{s.wa_graph_base}/{WABA_ID}/subscribed_apps",
+            f"{s.wa_graph_base}/{s.wa_waba_id}/subscribed_apps",
             headers={"Authorization": f"Bearer {s.wa_access_token}"},
             json={"override_callback_uri": cb, "verify_token": s.wa_verify_token},
             timeout=20.0,

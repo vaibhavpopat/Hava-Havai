@@ -25,6 +25,7 @@ class Settings:
     wa_verify_token: str = os.getenv("WA_VERIFY_TOKEN", "havai_hackathon_verify_2026")
     wa_access_token: str = os.getenv("WA_ACCESS_TOKEN", "")
     wa_phone_number_id: str = os.getenv("WA_PHONE_NUMBER_ID", "")
+    wa_waba_id: str = os.getenv("WA_WABA_ID", "")
     wa_graph_host: str = os.getenv("WA_GRAPH_HOST", "graph.facebook.com")
     wa_api_version: str = os.getenv("WA_API_VERSION", "v21.0")
 
@@ -60,6 +61,7 @@ def get_settings() -> Settings:
         wa_verify_token=os.getenv("WA_VERIFY_TOKEN", "havai_hackathon_verify_2026"),
         wa_access_token=os.getenv("WA_ACCESS_TOKEN", ""),
         wa_phone_number_id=os.getenv("WA_PHONE_NUMBER_ID", ""),
+        wa_waba_id=os.getenv("WA_WABA_ID", ""),
         wa_graph_host=os.getenv("WA_GRAPH_HOST", "graph.facebook.com"),
         wa_api_version=os.getenv("WA_API_VERSION", "v21.0"),
         sarvam_api_key=os.getenv("SARVAM_API_KEY", ""),

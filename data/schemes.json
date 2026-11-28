@@ -1,19 +1,31 @@
 {
   "metadata": {
     "last_verified_date": "2026-10-20",
+    "standard_cap_inr": 500000,
     "ayushman_sarathi_whatsapp": "+91 72908 23838",
     "beneficiary_portal": "https://beneficiary.nha.gov.in/",
-    "myscheme_health_portal": "https://www.myscheme.gov.in/search/category/Health%20&%20Wellness"
+    "myscheme_health_portal": "https://www.myscheme.gov.in/search/category/Health%20&%20Wellness",
+    "trusted_gov_domains": [
+      "gov.in",
+      "nic.in",
+      "myscheme.gov.in",
+      "nha.gov.in",
+      "pib.gov.in"
+    ],
+    "live_search_disclaimer": "Pulled from a recent official government web search (not yet in our pre-verified local DB)."
   },
   "schemes": [
     {
       "id": "ayushman_vay_vandana",
+      "short_code": "Ayushman Vay Vandana",
+      "role": "universal_senior",
       "name": "Ayushman Vay Vandana Card (Senior Citizens 70+)",
       "scope": "Central",
       "states": ["ALL"],
       "min_age": 70,
       "income_or_ration_required": false,
       "coverage_cap_inr": 500000,
+      "match_reason_template": "Patient age is {age} (70+ qualifies universally regardless of income or ration card).",
       "eligibility_summary": "ALL Indian citizens aged 70 years and above qualify regardless of income or ration card status.",
       "benefit_summary": "Exclusive ₹5 lakh/year cashless hospitalisation cover across 36,000+ empanelled public & private hospitals (top-up over existing family PM-JAY cover if applicable).",
       "required_documents": ["Aadhaar Card (for age verification and instant eKYC)"],
@@ -23,12 +35,17 @@
     },
     {
       "id": "pmjay",
+      "short_code": "PM-JAY",
+      "role": "national_default",
+      "is_default_fallback": true,
       "name": "Ayushman Bharat (PM-JAY)",
       "scope": "Central",
       "states": ["ALL"],
       "min_age": 0,
       "income_or_ration_required": true,
       "coverage_cap_inr": 500000,
+      "match_reason_verified": "Patient has Ration/Ayushman card — verify active eKYC on {beneficiary_portal}.",
+      "match_reason_check": "Check SECC/BPL/Ration Card eligibility via Aadhaar on {beneficiary_portal}.",
       "eligibility_summary": "Eligible SECC-2011, BPL, Antyodaya (AAY), and eligible Ration Card families across India.",
       "benefit_summary": "Up to ₹5 lakh per family per year cashless inpatient care covering 1,949+ secondary & tertiary procedures at empanelled hospitals.",
       "required_documents": ["Aadhaar Card", "Ration Card (BPL / Antyodaya / PHH) or PM-JAY Family Letter"],
@@ -38,12 +55,15 @@
     },
     {
       "id": "ab_ark_karnataka",
+      "short_code": "AB-ArK",
+      "role": "state_converged",
       "name": "AB-ArK (Ayushman Bharat - Arogya Karnataka) & Yeshasvini",
       "scope": "State",
       "states": ["Karnataka"],
       "min_age": 0,
       "income_or_ration_required": false,
       "coverage_cap_inr": 500000,
+      "match_reason_template": "Active state-level healthcare safety net in {state}.",
       "eligibility_summary": "BPL/Antyodaya residents of Karnataka get ₹5 lakh cashless cover; APL Karnataka families also get 30% co-pay government subsidy (up to ₹1.5 lakh/year) upon referral from a public hospital. Cooperative society members also qualify for Yeshasvini.",
       "benefit_summary": "Up to ₹5 lakh/year free for BPL families; subsidized tertiary care for APL families through Suvarna Arogya Suraksha Trust (SAST).",
       "required_documents": ["Aadhaar Card", "Karnataka BPL/APL Ration Card", "Public hospital referral (if visiting a private empanelled hospital under AB-ArK)"],
@@ -53,12 +73,15 @@
     },
     {
       "id": "mjpjay_maharashtra",
+      "short_code": "MJPJAY",
+      "role": "state_converged",
       "name": "MJPJAY (Mahatma Jyotirao Phule Jan Arogya Yojana — Converged with PM-JAY)",
       "scope": "State",
       "states": ["Maharashtra"],
       "min_age": 0,
       "income_or_ration_required": false,
       "coverage_cap_inr": 500000,
+      "match_reason_template": "Active state-level healthcare safety net in {state}.",
       "eligibility_summary": "Expanded to cover all Maharashtra residents with Yellow, Orange, or White Ration Cards / Maharashtra domicile (including farmers in distress-prone districts).",
       "benefit_summary": "Up to ₹5 lakh per family per year cashless cover across 1,356+ surgical & medical procedures at empanelled network hospitals.",
       "required_documents": ["Aadhaar Card", "Maharashtra Ration Card (Yellow / Orange / White) or Domicile Proof"],
@@ -68,12 +91,15 @@
     },
     {
       "id": "pmjay_ma_gujarat",
+      "short_code": "PMJAY-MA",
+      "role": "state_converged",
       "name": "PMJAY-MA (Ayushman Bharat - Mukhyamantri Amrutam Yojana)",
       "scope": "State",
       "states": ["Gujarat"],
       "min_age": 0,
       "income_or_ration_required": true,
       "coverage_cap_inr": 1000000,
+      "match_reason_template": "Active state-level healthcare safety net in {state} with up to ₹10 lakh/year combined cover.",
       "eligibility_summary": "Gujarat BPL families and lower-middle-income families (NFSA Ration Card holders / annual family income up to ₹4 lakh; seniors in eligible categories) receive expanded state coverage.",
       "benefit_summary": "Up to ₹10 lakh per family per year cashless hospitalisation cover in Gujarat (₹5L PM-JAY + ₹5L Gujarat state top-up) for major cardiac, cancer, kidney, and trauma care.",
       "required_documents": ["Aadhaar Card", "NFSA / Gujarat Ration Card", "Income Certificate (if applying under MA Vatsalya criteria)"],
@@ -83,12 +109,16 @@
     },
     {
       "id": "ran_central",
+      "short_code": "Rashtriya Arogya Nidhi",
+      "role": "high_cost_relief",
       "name": "Rashtriya Arogya Nidhi (RAN) & Chief Minister Relief Fund (CMRF)",
       "scope": "Central",
       "states": ["ALL"],
       "min_age": 0,
+      "min_bill_inr": 400000,
       "income_or_ration_required": true,
       "coverage_cap_inr": 1500000,
+      "match_reason_template": "Recommended for BPL families when major treatment approaches or exceeds the standard ₹5L cap at government super-specialty hospitals.",
       "eligibility_summary": "BPL patients suffering from major life-threatening diseases (advanced cancer, organ transplants, complex heart/neuro procedures) treated at government super-specialty hospitals.",
       "benefit_summary": "One-time financial assistance grant (up to ₹15 lakh under RAN, plus state CMRF grants) paid directly to the treating government hospital.",
       "required_documents": ["BPL / Income Certificate", "Aadhaar & Ration Card", "Treating Government Hospital Medical Superintendent signed cost estimate"],
@@ -98,12 +128,39 @@
     },
     {
       "id": "crowdfunding",
+      "short_code": "Crowdfunding",
+      "role": "crowdfunding",
       "name": "Verified Medical Crowdfunding (Milaap / Ketto / ImpactGuru)",
       "scope": "NGO / Platform",
       "states": ["ALL"],
       "min_age": 0,
+      "min_bill_inr": 400000,
       "income_or_ration_required": false,
       "coverage_cap_inr": 5000000,
+      "match_reason_template": "Cost approaches or exceeds government scheme limits — we can auto-draft an English fundraiser kit for {platforms_inline}.",
+      "platforms": [
+        {
+          "name": "Milaap (0% platform fee)",
+          "short_name": "Milaap",
+          "url": "https://milaap.org/"
+        },
+        {
+          "name": "Ketto",
+          "short_name": "Ketto",
+          "url": "https://www.ketto.org/"
+        },
+        {
+          "name": "ImpactGuru",
+          "short_name": "ImpactGuru",
+          "url": "https://www.impactguru.com/"
+        }
+      ],
+      "verification_checklist": [
+        "Hospital Cost Estimate on official hospital letterhead (signed & stamped)",
+        "Doctor's diagnosis summary / admission note",
+        "Patient & family campaigner Aadhaar card",
+        "Hospital bank details (enables faster direct transfer verification)"
+      ],
       "eligibility_summary": "Available to any family when treatment costs exceed the ₹5L–₹10L government scheme limit or when treatment is not covered by existing cards.",
       "benefit_summary": "Raise public donations quickly; Milaap offers 0% platform fee for medical fundraisers and transfers verified funds directly to the hospital/family.",
       "required_documents": ["Signed Hospital Cost Estimate on official letterhead", "Doctor's Diagnosis Summary / Admission Note", "Patient & Campaigner Aadhaar/ID", "Hospital Bank Account Details (for faster verification)"],

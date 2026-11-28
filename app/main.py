@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.config import BASE_DIR, STATIC_DIR, TEMPLATES_DIR, get_settings
+from app.engine.ui_copy import get_fallback_text
 from app.pipeline import run_turn
 from app.services.sarvam import sarvam_stt, sarvam_tts
 from app.services.whatsapp import (
@@ -41,6 +42,14 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 app = FastAPI(title="Raahat — Hybrid Sarvam Voice + Gemini Healthcare Navigator")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+def _session_lang_or_default(sender: str, fallback: str = "en-IN") -> str:
+    try:
+        sess = store.get_session(sender)
+        return sess.get("lang") or sess.get("lang_code") or fallback
+    except Exception:
+        return fallback
 
 
 @app.get("/health")
@@ -104,18 +113,46 @@ async def _send_reply_bundle(
     sender: str,
     result: Dict[str, Any],
     *,
-    include_voice: bool,
     settings_obj,
 ) -> None:
-    """Delivers optional TTS voice note, main WhatsApp text, and optional Interactive MCQ buttons."""
-    if include_voice and result.get("spoken_reply"):
-        voice_bytes = await sarvam_tts(result["spoken_reply"], result["lang_code"], settings_obj)
-        if voice_bytes:
-            await wa_send_voice_note(sender, voice_bytes, settings_obj)
-
-    await wa_send_text(sender, result["whatsapp_text"], settings_obj)
+    """Delivers Bulbul voice note on EVERY turn + crisp WhatsApp text / Interactive MCQ buttons."""
+    voice_text = result.get("voice_script") or result.get("spoken_reply") or ""
+    if voice_text:
+        try:
+            voice_bytes = await sarvam_tts(voice_text, result["lang_code"], settings_obj)
+            if voice_bytes:
+                await wa_send_voice_note(sender, voice_bytes, settings_obj)
+            else:
+                logger.error(
+                    "Voice note was NOT sent for %s (stage=%s lang=%s): sarvam_tts returned None",
+                    sender,
+                    result.get("stage"),
+                    result.get("lang_code"),
+                )
+        except Exception as exc:
+            logger.exception(
+                "Voice note synthesis/upload FAILED for %s (stage=%s lang=%s): %s",
+                sender,
+                result.get("stage"),
+                result.get("lang_code"),
+                exc,
+            )
 
     mcq = result.get("interactive_mcq")
+    wa_text = result["whatsapp_text"]
+
+    # During INTAKE (no card URL, short question), send a single clean interactive bubble with buttons
+    if mcq and mcq.get("buttons") and mcq.get("embed_body") and len(wa_text) <= 950:
+        await wa_send_interactive_buttons(
+            sender,
+            wa_text,
+            mcq["buttons"],
+            settings_obj,
+        )
+        return
+
+    await wa_send_text(sender, wa_text, settings_obj)
+
     if mcq and mcq.get("buttons"):
         await wa_send_interactive_buttons(
             sender,
@@ -149,7 +186,7 @@ async def process_whatsapp_message(msg: Dict[str, Any]) -> None:
                 image_bytes=img_bytes,
                 image_mime=mime,
             )
-            await _send_reply_bundle(sender, result, include_voice=True, settings_obj=s)
+            await _send_reply_bundle(sender, result, settings_obj=s)
             return
 
         if msg_type == "audio":
@@ -157,9 +194,10 @@ async def process_whatsapp_message(msg: Dict[str, Any]) -> None:
             transcript, detected_lang = await sarvam_stt(audio_bytes, s)
             logger.info("Transcribed (%s): %s", detected_lang, transcript[:140])
             if not transcript:
+                fallback_lang = detected_lang or _session_lang_or_default(sender)
                 await wa_send_text(
                     sender,
-                    "I couldn't hear that clearly. Please try recording a short voice note again in a quieter place (under 30 seconds).",
+                    get_fallback_text("stt_empty", fallback_lang),
                     s,
                 )
                 return
@@ -171,7 +209,7 @@ async def process_whatsapp_message(msg: Dict[str, Any]) -> None:
                 store=store,
                 settings=s,
             )
-            await _send_reply_bundle(sender, result, include_voice=True, settings_obj=s)
+            await _send_reply_bundle(sender, result, settings_obj=s)
             return
 
         if msg_type == "text":
@@ -183,7 +221,7 @@ async def process_whatsapp_message(msg: Dict[str, Any]) -> None:
                 store=store,
                 settings=s,
             )
-            await _send_reply_bundle(sender, result, include_voice=False, settings_obj=s)
+            await _send_reply_bundle(sender, result, settings_obj=s)
             return
 
         if msg_type == "interactive":
@@ -199,12 +237,12 @@ async def process_whatsapp_message(msg: Dict[str, Any]) -> None:
                 settings=s,
                 button_id=btn_id,
             )
-            await _send_reply_bundle(sender, result, include_voice=False, settings_obj=s)
+            await _send_reply_bundle(sender, result, settings_obj=s)
             return
 
         await wa_send_text(
             sender,
-            "Please send a photo of a prescription or hospital bill, a short voice note (under 30 seconds), or a text question.",
+            get_fallback_text("unsupported_media", _session_lang_or_default(sender)),
             s,
         )
 
@@ -213,7 +251,7 @@ async def process_whatsapp_message(msg: Dict[str, Any]) -> None:
         try:
             await wa_send_text(
                 sender,
-                "Sorry, I hit a temporary snag processing your message. Please try sending it again in a moment.",
+                get_fallback_text("temporary_error", _session_lang_or_default(sender)),
                 s,
             )
         except Exception:

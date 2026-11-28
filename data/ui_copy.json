@@ -1,0 +1,179 @@
+{
+  "metadata": {
+    "description": "Localized UI copy, WhatsApp MCQ button labels/prompts, terminology glossaries, fallback messages, and templates for Raahat."
+  },
+  "glossary_by_lang": {
+    "kn-IN": "- \"cashless\" -> ALWAYS write \"ನಗದು ರಹಿತ\" (NEVER \"ನಗದು\" alone, which means cash!)\n- \"empanelled hospital\" -> \"ನೋಂದಾಯಿತ (empanelled) ಆಸ್ಪತ್ರೆ\"\n- \"itemized estimate\" -> \"ವಿವರವಾದ ಬಿಲ್ ಅಂದಾಜು\"",
+    "hi-IN": "- \"cashless\" -> \"कैशलेस\" or \"मुफ्त कैशलेस\"\n- \"empanelled hospital\" -> \"पंजीकृत (empanelled) अस्पताल\"\n- \"itemized estimate\" -> \"विस्तृत बिल एस्टिमेट\"",
+    "mr-IN": "- \"cashless\" -> \"कॅशलेस\" or \"रोखरहित\"\n- \"empanelled hospital\" -> \"नोंदणीकृत (empanelled) रुग्णालय\"\n- \"itemized estimate\" -> \"तपशीलवार खर्चाचा अंदाज\"",
+    "gu-IN": "- \"cashless\" -> \"કેશલેસ\"\n- \"empanelled hospital\" -> \"નોંધાયેલ (empanelled) હોસ્પિટલ\"\n- \"itemized estimate\" -> \"વિગતવાર ખર્ચનો અંદાજ\"",
+    "en-IN": "- Use clean, plain Indian English ONLY (do NOT mix Devanagari, Kannada, or Gujarati scripts).\n- Keep terms simple: \"cashless treatment\", \"empanelled hospital\", \"itemized written estimate\"."
+  },
+  "buttons": {
+    "state": {
+      "hi-IN": [
+        {"id": "slot:state:Maharashtra", "title": "महाराष्ट्र"},
+        {"id": "slot:state:Karnataka", "title": "कर्नाटक"},
+        {"id": "slot:state:Gujarat", "title": "गुजरात"}
+      ],
+      "mr-IN": [
+        {"id": "slot:state:Maharashtra", "title": "महाराष्ट्र"},
+        {"id": "slot:state:Karnataka", "title": "कर्नाटक"},
+        {"id": "slot:state:Gujarat", "title": "गुजरात"}
+      ],
+      "kn-IN": [
+        {"id": "slot:state:Karnataka", "title": "ಕರ್ನಾಟಕ"},
+        {"id": "slot:state:Maharashtra", "title": "ಮಹಾರಾಷ್ಟ್ರ"},
+        {"id": "slot:state:Gujarat", "title": "ಗುಜರಾತ್"}
+      ],
+      "gu-IN": [
+        {"id": "slot:state:Gujarat", "title": "ગુજરાત"},
+        {"id": "slot:state:Maharashtra", "title": "મહારાષ્ટ્ર"},
+        {"id": "slot:state:Karnataka", "title": "કર્ણાટક"}
+      ],
+      "en-IN": [
+        {"id": "slot:state:Maharashtra", "title": "Maharashtra"},
+        {"id": "slot:state:Karnataka", "title": "Karnataka"},
+        {"id": "slot:state:Gujarat", "title": "Gujarat"}
+      ]
+    },
+    "age": {
+      "hi-IN": [
+        {"id": "slot:age:under_60", "title": "60 वर्ष से कम"},
+        {"id": "slot:age:60_69", "title": "60–69 वर्ष"},
+        {"id": "slot:age:70+", "title": "70+ वर्ष"}
+      ],
+      "mr-IN": [
+        {"id": "slot:age:under_60", "title": "60 वर्षांखालील"},
+        {"id": "slot:age:60_69", "title": "60–69 वर्षे"},
+        {"id": "slot:age:70+", "title": "70+ वर्षे"}
+      ],
+      "kn-IN": [
+        {"id": "slot:age:under_60", "title": "60 ವರ್ಷದೊಳಗೆ"},
+        {"id": "slot:age:60_69", "title": "60–69 ವರ್ಷ"},
+        {"id": "slot:age:70+", "title": "70+ ವರ್ಷ"}
+      ],
+      "gu-IN": [
+        {"id": "slot:age:under_60", "title": "60 વર્ષથી ઓછી"},
+        {"id": "slot:age:60_69", "title": "60–69 વર્ષ"},
+        {"id": "slot:age:70+", "title": "70+ વર્ષ"}
+      ],
+      "en-IN": [
+        {"id": "slot:age:under_60", "title": "Under 60"},
+        {"id": "slot:age:60_69", "title": "60–69 yrs"},
+        {"id": "slot:age:70+", "title": "70+ yrs"}
+      ]
+    },
+    "action": {
+      "hi-IN": {
+        "prompt": "आगे क्या देखना चाहते हैं? नीचे चुनें:",
+        "buttons": [
+          {"id": "action:hospitals", "title": "नज़दीकी अस्पताल"},
+          {"id": "action:doctor_questions", "title": "डॉक्टर से प्रश्न"},
+          {"id": "action:medicines", "title": "दवा की कीमतें"}
+        ]
+      },
+      "mr-IN": {
+        "prompt": "पुढे काय पाहायचे आहे? खाली निवडा:",
+        "buttons": [
+          {"id": "action:hospitals", "title": "जवळची रुग्णालये"},
+          {"id": "action:doctor_questions", "title": "डॉक्टरांना प्रश्न"},
+          {"id": "action:medicines", "title": "औषधांचे दर"}
+        ]
+      },
+      "kn-IN": {
+        "prompt": "ಮುಂದೆ ಏನು ನೋಡಲು ಬಯಸುತ್ತೀರಿ?",
+        "buttons": [
+          {"id": "action:hospitals", "title": "ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆ"},
+          {"id": "action:doctor_questions", "title": "ಡಾಕ್ಟರ್ ಪ್ರಶ್ನೆ"},
+          {"id": "action:medicines", "title": "ಔಷಧಿ ದರ"}
+        ]
+      },
+      "gu-IN": {
+        "prompt": "આગળ શું જાણવું છે? નીચે પસંદ કરો:",
+        "buttons": [
+          {"id": "action:hospitals", "title": "નજીકની હોસ્પિટલ"},
+          {"id": "action:doctor_questions", "title": "ડૉક્ટરને પ્રશ્નો"},
+          {"id": "action:medicines", "title": "દવાના ભાવ"}
+        ]
+      },
+      "en-IN": {
+        "prompt": "What would you like to check next?",
+        "buttons": [
+          {"id": "action:hospitals", "title": "Nearby Hospitals"},
+          {"id": "action:doctor_questions", "title": "Doctor Questions"},
+          {"id": "action:medicines", "title": "Check Medicines"}
+        ]
+      }
+    }
+  },
+  "fallbacks": {
+    "stt_empty": {
+      "hi-IN": "आपकी आवाज़ साफ़ सुनाई नहीं दी। कृपया शांत जगह से 30 सेकंड के अंदर छोटा वॉइस नोट दोबारा भेजें।",
+      "mr-IN": "तुमचा आवाज स्पष्ट ऐकू आला नाही. कृपया शांत ठिकाणाहून 30 सेकंदांच्या आत छोटा व्हॉइस नोट पुन्हा पाठवा.",
+      "kn-IN": "ನಿಮ್ಮ ಧ್ವನಿ ಸ್ಪಷ್ಟವಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಶಾಂತವಾದ ಸ್ಥಳದಿಂದ 30 ಸೆಕೆಂಡ್‌ಗಳೊಳಗಿನ ಚಿಕ್ಕ ವಾಯ್ಸ್ ನೋಟ್ ಮತ್ತೆ ಕಳುಹಿಸಿ.",
+      "gu-IN": "તમારો અવાજ સ્પષ્ટ સંભળાયો નહીં. કૃપા કરીને શાંત જગ્યાએથી 30 સેકન્ડની અંદર નાનો વૉઇસ નોટ ફરી મોકલો.",
+      "en-IN": "I couldn't hear that clearly. Please try recording a short voice note again in a quieter place (under 30 seconds)."
+    },
+    "unsupported_media": {
+      "hi-IN": "कृपया प्रिस्क्रिप्शन या अस्पताल के बिल की फ़ोटो, छोटा वॉइस नोट (30 सेकंड से कम), या टेक्स्ट संदेश भेजें।",
+      "mr-IN": "कृपया प्रिस्क्रिप्शन किंवा रुग्णालयाच्या बिलाचा फोटो, छोटा व्हॉइस नोट (30 सेकंदांपेक्षा कमी), किंवा मजकूर संदेश पाठवा.",
+      "kn-IN": "ದಯವಿಟ್ಟು ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಅಥವಾ ಆಸ್ಪತ್ರೆಯ ಬಿಲ್ ಫೋಟೋ, ಚಿಕ್ಕ ವಾಯ್ಸ್ ನೋಟ್ (30 ಸೆಕೆಂಡ್‌ಗಿಂತ ಕಡಿಮೆ), ಅಥವಾ ಟೆಕ್ಸ್ಟ್ ಪ್ರಶ್ನೆ ಕಳುಹಿಸಿ.",
+      "gu-IN": "કૃપા કરીને પ્રિસ્ક્રિપ્શન કે હોસ્પિટલ બિલનો ફોટો, નાનો વૉઇસ નોટ (30 સેકન્ડથી ઓછો), અથવા ટેક્સ્ટ સંદેશ મોકલો.",
+      "en-IN": "Please send a photo of a prescription or hospital bill, a short voice note (under 30 seconds), or a text question."
+    },
+    "temporary_error": {
+      "hi-IN": "क्षमा करें, आपका संदेश प्रोसेस करने में अस्थायी तकनीकी दिक्कत आई। कृपया थोड़ी देर बाद दोबारा भेजें।",
+      "mr-IN": "क्षमस्व, तुमचा संदेश प्रक्रिया करताना तात्पुरती अडचण आली. कृपया थोड्या वेळाने पुन्हा पाठवा.",
+      "kn-IN": "ಕ್ಷಮಿಸಿ, ನಿಮ್ಮ ಸಂದೇಶವನ್ನು ಪ್ರಕ್ರಿಯೆಗೊಳಿಸುವಾಗ ತಾತ್ಕಾಲಿಕ ತೊಂದರೆ ಉಂಟಾಗಿದೆ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+      "gu-IN": "માફ કરશો, તમારો સંદેશ પ્રોસેસ કરવામાં અસ્થાયી સમસ્યા આવી છે. કૃપા કરીને થોડી વાર પછી ફરી પ્રયાસ કરો.",
+      "en-IN": "Sorry, I hit a temporary snag processing your message. Please try sending it again in a moment."
+    }
+  },
+  "reset_confirmation": {
+    "hi-IN": {
+      "voice_script": "पिछली बातचीत साफ़ कर दी गई है। शुरू करने के लिए प्रिस्क्रिप्शन या अस्पताल के बिल की फ़ोटो भेजें, या अपना सवाल पूछें।",
+      "whatsapp_text": "🔄 *सेशन साफ़ हो गया!* नई शुरुआत के लिए प्रिस्क्रिप्शन/अस्पताल बिल की फ़ोटो या वॉइस नोट भेजें।"
+    },
+    "mr-IN": {
+      "voice_script": "मागील संभाषण साफ केले आहे. सुरू करण्यासाठी प्रिस्क्रिप्शन किंवा रुग्णालयाच्या खर्चाचा फोटो पाठवा, किंवा तुमचा प्रश्न विचारा.",
+      "whatsapp_text": "🔄 *सेशन साफ झाले!* नवीन सुरुवातीसाठी प्रिस्क्रिप्शन/रुग्णालयाच्या बिलाचा फोटो किंवा व्हॉइस नोट पाठवा."
+    },
+    "kn-IN": {
+      "voice_script": "ಹಿಂದಿನ ಮಾಹಿತಿಯನ್ನು ತೆರವುಗೊಳಿಸಲಾಗಿದೆ. ಪ್ರಾರಂಭಿಸಲು ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಅಥವಾ ಆಸ್ಪತ್ರೆ ಬಿಲ್ ಫೋಟೋ ಕಳುಹಿಸಿ, ಅಥವಾ ನಿಮ್ಮ ಪ್ರಶ್ನೆ ಕೇಳಿ.",
+      "whatsapp_text": "🔄 *ಸೆಷನ್ ತೆರವುಗೊಳಿಸಲಾಗಿದೆ!* ಹೊಸದಾಗಿ ಪ್ರಾರಂಭಿಸಲು ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್/ಆಸ್ಪತ್ರೆ ಬಿಲ್ ಫೋಟೋ ಅಥವಾ ವಾಯ್ಸ್ ನೋಟ್ ಕಳುಹಿಸಿ."
+    },
+    "gu-IN": {
+      "voice_script": "અગાઉની વાતચીત સાફ કરી દેવામાં આવી છે. શરૂ કરવા માટે પ્રિસ્ક્રિપ્શન કે હોસ્પિટલ બિલનો ફોટો મોકલો, અથવા તમારો પ્રશ્ન પૂછો.",
+      "whatsapp_text": "🔄 *સેશન સાફ થયું!* નવી શરૂઆત માટે પ્રિસ્ક્રિપ્શન/હોસ્પિટલ બિલનો ફોટો અથવા વૉઇસ નોટ મોકલો."
+    },
+    "en-IN": {
+      "voice_script": "Session cleared. Send a prescription or hospital estimate photo, or ask your question to begin.",
+      "whatsapp_text": "🔄 *Session cleared!* Send a prescription/hospital bill photo or a voice note in Hindi, Kannada, Gujarati, Marathi, or English to start fresh."
+    }
+  },
+  "section_headers": {
+    "fundraiser_draft": {
+      "hi-IN": "🤝 *अंग्रेज़ी फंडरेज़र ड्राफ्ट ({platforms}):*",
+      "mr-IN": "🤝 *इंग्रजी फंडरेझर मसुदा ({platforms}):*",
+      "kn-IN": "🤝 *ಇಂಗ್ಲಿಷ್ ಫಂಡ್‌ರೈಸರ್ ಕರಡು ({platforms}):*",
+      "gu-IN": "🤝 *અંગ્રેજી ફંડરેઝર ડ્રાફ્ટ ({platforms}):*",
+      "en-IN": "🤝 *English Fundraiser Draft ({platforms}):*"
+    },
+    "audit_card": {
+      "hi-IN": "📊 *पूरा खर्च ऑडिट और एक्शन कार्ड:*",
+      "mr-IN": "📊 *संपूर्ण खर्च ऑडिट आणि ॲक्शन कार्ड:*",
+      "kn-IN": "📊 *ಸಂಪೂರ್ಣ ವೆಚ್ಚ ಆಡಿಟ್ ಮತ್ತು ಆಕ್ಷನ್ ಕಾರ್ಡ್:*",
+      "gu-IN": "📊 *સંપૂર્ણ ખર્ચ ઑડિટ અને ઍક્શન કાર્ડ:*",
+      "en-IN": "📊 *Full Cost Audit & Action Card:*"
+    }
+  },
+  "crowdfunding_fallback_templates": {
+    "default_procedure": "urgent medical treatment",
+    "default_amount": "the hospital-estimated treatment cost",
+    "default_city": "India",
+    "campaign_title": "Urgent Support Needed for {proc} in {city}",
+    "english_story": "Our family member{age_part} from {city} has been advised {proc}. The hospital estimate is {amount_str}, which is beyond our family's savings. We are simultaneously checking all eligible government health schemes, and every contribution or share will directly help cover the verified hospital treatment costs. Hospital estimate and medical records are available for platform verification.",
+    "whatsapp_share_text": "🙏 *Urgent Medical Appeal*\nOur family member{age_part} in {city} urgently needs *{proc}* (Est. {amount_str}).\nEvery small donation or forward helps save a life.\nCampaign link: [Paste your {platforms} link here]"
+  }
+}

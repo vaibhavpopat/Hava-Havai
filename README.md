@@ -1,4 +1,4 @@
-# Swasthya Saathi (`havai`) — All-Sarvam Photo + Voice Healthcare Navigator
+# Rahat (`havai`) — All-Sarvam Photo + Voice Healthcare Navigator
 
 Built for the **Scaler × Wispr Flow ("India Runs on Voice")** hackathon.  
 Helps Tier 2, Tier 3, and rural Indian families understand prescriptions/hospital quotations in their own language (**Hindi, Kannada, Gujarati, Marathi, English**), benchmark costs against official **PM-JAY HBP 2022** & **Jan Aushadhi** rates, check government health scheme eligibility (including universal 70+ **Ayushman Vay Vandana**), find nearby empanelled hospitals, and draft English **Milaap / Ketto** crowdfunding campaigns—all over **WhatsApp** with a strict **zero medical advice** guardrail.

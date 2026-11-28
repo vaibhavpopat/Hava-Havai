@@ -36,10 +36,21 @@ class SessionStore:
                     slots_json TEXT NOT NULL DEFAULT '{}',
                     history_json TEXT NOT NULL DEFAULT '[]',
                     last_card_token TEXT,
+                    disclaimer_shown INTEGER NOT NULL DEFAULT 0,
                     updated_at REAL NOT NULL
                 )
                 """
             )
+            # Safe schema migration for existing local SQLite databases
+            cols = {
+                row["name"]
+                for row in conn.execute("PRAGMA table_info(sessions)").fetchall()
+            }
+            if "disclaimer_shown" not in cols:
+                conn.execute(
+                    "ALTER TABLE sessions ADD COLUMN disclaimer_shown INTEGER NOT NULL DEFAULT 0"
+                )
+
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS processed_messages (
@@ -79,27 +90,34 @@ class SessionStore:
                 now = time.time()
                 conn.execute(
                     """
-                    INSERT INTO sessions (phone, lang_code, doc_json, slots_json, history_json, updated_at)
-                    VALUES (?, 'hi-IN', NULL, '{}', '[]', ?)
+                    INSERT INTO sessions (
+                        phone, lang_code, doc_json, slots_json, history_json,
+                        disclaimer_shown, updated_at
+                    )
+                    VALUES (?, 'hi-IN', NULL, '{}', '[]', 0, ?)
                     """,
                     (phone, now),
                 )
                 return {
                     "phone": phone,
+                    "lang": "hi-IN",
                     "lang_code": "hi-IN",
                     "doc": None,
                     "slots": {},
                     "history": [],
                     "last_card_token": None,
+                    "disclaimer_shown": False,
                     "updated_at": now,
                 }
             return {
                 "phone": row["phone"],
+                "lang": row["lang_code"],
                 "lang_code": row["lang_code"],
                 "doc": json.loads(row["doc_json"]) if row["doc_json"] else None,
                 "slots": json.loads(row["slots_json"]) if row["slots_json"] else {},
                 "history": json.loads(row["history_json"]) if row["history_json"] else [],
                 "last_card_token": row["last_card_token"],
+                "disclaimer_shown": bool(row["disclaimer_shown"]),
                 "updated_at": row["updated_at"],
             }
 
@@ -113,6 +131,7 @@ class SessionStore:
         slots: Optional[Dict[str, Any]] = None,
         history: Optional[List[Dict[str, str]]] = None,
         last_card_token: Optional[str] = None,
+        disclaimer_shown: Optional[bool] = None,
     ) -> Dict[str, Any]:
         current = self.get_session(phone)
         new_lang = lang_code or current["lang_code"]
@@ -124,6 +143,11 @@ class SessionStore:
                     new_slots[k] = v
         new_history = history[-8:] if history is not None else current["history"]
         new_token = last_card_token or current["last_card_token"]
+        new_disclaimer = (
+            bool(disclaimer_shown)
+            if disclaimer_shown is not None
+            else bool(current["disclaimer_shown"])
+        )
         now = time.time()
 
         with self._connect() as conn:
@@ -131,7 +155,7 @@ class SessionStore:
                 """
                 UPDATE sessions
                 SET lang_code = ?, doc_json = ?, slots_json = ?, history_json = ?,
-                    last_card_token = ?, updated_at = ?
+                    last_card_token = ?, disclaimer_shown = ?, updated_at = ?
                 WHERE phone = ?
                 """,
                 (
@@ -140,17 +164,20 @@ class SessionStore:
                     json.dumps(new_slots, ensure_ascii=False),
                     json.dumps(new_history, ensure_ascii=False),
                     new_token,
+                    1 if new_disclaimer else 0,
                     now,
                     phone,
                 ),
             )
         return {
             "phone": phone,
+            "lang": new_lang,
             "lang_code": new_lang,
             "doc": new_doc,
             "slots": new_slots,
             "history": new_history,
             "last_card_token": new_token,
+            "disclaimer_shown": new_disclaimer,
             "updated_at": now,
         }
 

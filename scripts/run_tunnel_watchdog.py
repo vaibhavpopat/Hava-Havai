@@ -23,7 +23,7 @@ from app.config import BASE_DIR, get_settings
 WABA_ID = "1836844270525686"
 ENV_PATH = BASE_DIR / ".env"
 LOG_PATH = BASE_DIR / "logs" / "tunnel.log"
-URL_RE = re.compile(r"https://[a-zA-Z0-9.-]+\.(?:serveousercontent\.com|serveo\.net|lhr\.life)")
+URL_RE = re.compile(r"Forwarding HTTP traffic from (https://[a-zA-Z0-9.-]+\.(?:serveousercontent\.com|lhr\.life))")
 
 
 def log(msg: str) -> None:
@@ -98,17 +98,21 @@ def main() -> None:
             clean = line.strip()
             if clean:
                 log(f"ssh: {clean}")
+            if "expired" in clean.lower():
+                log("Detected tunnel expiry notice — immediately recycling SSH tunnel (avoiding 2-min dead window)...")
+                proc.terminate()
+                break
             match = URL_RE.search(clean)
             if match:
-                url = match.group(0).rstrip("/")
+                url = match.group(1).rstrip("/")
                 if url != current_url:
                     current_url = url
                     update_env_public_url(url)
                     time.sleep(1.0)
                     register_meta_webhook(url)
         rc = proc.wait()
-        log(f"Tunnel exited (code={rc}); reconnecting in 2s...")
-        time.sleep(2.0)
+        log(f"Tunnel exited (code={rc}); reconnecting in 1s...")
+        time.sleep(1.0)
 
 
 if __name__ == "__main__":

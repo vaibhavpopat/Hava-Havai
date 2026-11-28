@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Tuple
+from typing import Dict, List, Tuple
 
 import httpx
 
@@ -48,7 +48,7 @@ async def wa_download_media(media_id: str, settings: Settings) -> Tuple[bytes, s
 
 
 async def wa_send_text(to: str, body: str, settings: Settings) -> None:
-    """Sends a WhatsApp text message (splits if unexpectedly > 4000 chars)."""
+    """Sends a WhatsApp text message."""
     headers = _auth_headers(settings)
     payload = {
         "messaging_product": "whatsapp",
@@ -65,6 +65,50 @@ async def wa_send_text(to: str, body: str, settings: Settings) -> None:
         if resp.status_code >= 400:
             logger.error("WhatsApp send_text error %s: %s", resp.status_code, resp.text[:400])
             resp.raise_for_status()
+
+
+async def wa_send_interactive_buttons(
+    to: str,
+    body_text: str,
+    buttons: List[Dict[str, str]],
+    settings: Settings,
+) -> None:
+    """Sends WhatsApp Interactive MCQ quick-reply buttons (max 3 buttons, <=20 char titles)."""
+    if not buttons:
+        return
+    headers = _auth_headers(settings)
+    formatted_buttons = [
+        {
+            "type": "reply",
+            "reply": {
+                "id": str(btn["id"])[:200],
+                "title": str(btn["title"])[:20],
+            },
+        }
+        for btn in buttons[:3]
+    ]
+    payload = {
+        "messaging_product": "whatsapp",
+        "to": to,
+        "type": "interactive",
+        "interactive": {
+            "type": "button",
+            "body": {"text": body_text[:1024]},
+            "action": {"buttons": formatted_buttons},
+        },
+    }
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        resp = await client.post(
+            f"{settings.wa_graph_base}/{settings.wa_phone_number_id}/messages",
+            headers=headers,
+            json=payload,
+        )
+        if resp.status_code >= 400:
+            logger.warning(
+                "WhatsApp interactive buttons failed (%s): %s",
+                resp.status_code,
+                resp.text[:300],
+            )
 
 
 async def wa_send_voice_note(to: str, ogg_bytes: bytes, settings: Settings) -> None:

@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 TEMPLATES_DIR = BASE_DIR / "templates"
+STATIC_DIR = BASE_DIR / "static"
 
 load_dotenv(BASE_DIR / ".env")
 
@@ -27,19 +28,18 @@ class Settings:
     wa_graph_host: str = os.getenv("WA_GRAPH_HOST", "graph.facebook.com")
     wa_api_version: str = os.getenv("WA_API_VERSION", "v21.0")
 
-    # Primary All-Sarvam AI Stack
+    # Hybrid Architecture — Sarvam strictly for Indic STT & TTS
     sarvam_api_key: str = os.getenv("SARVAM_API_KEY", "")
     sarvam_host: str = os.getenv("SARVAM_HOST", "api.sarvam.ai")
     sarvam_stt_model: str = os.getenv("SARVAM_STT_MODEL", "saaras:v4")
-    sarvam_vision_model: str = os.getenv("SARVAM_VISION_MODEL", "gemma4")
-    sarvam_chat_model: str = os.getenv("SARVAM_CHAT_MODEL", "sarvam-105b-conversations")
     sarvam_tts_model: str = os.getenv("SARVAM_TTS_MODEL", "bulbul:v4-flash")
-    # Leave empty to automatically pick the best native medical/conversational speaker per language
     sarvam_tts_speaker: str = os.getenv("SARVAM_TTS_SPEAKER", "")
 
-    # Optional Gemini key (only needed if enabling live .gov.in Google Search grounding)
+    # Hybrid Architecture — Gemini for First-Pass Parser, Vision OCR & Grounded Replies
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
-    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    gemini_parser_model: str = os.getenv("GEMINI_PARSER_MODEL", "gemini-3.5-flash-lite")
+    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
+    gemini_fallback_model: str = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite")
 
     enable_tts: bool = _env_bool("ENABLE_TTS", True)
     public_base_url: str = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
@@ -65,12 +65,12 @@ def get_settings() -> Settings:
         sarvam_api_key=os.getenv("SARVAM_API_KEY", ""),
         sarvam_host=os.getenv("SARVAM_HOST", "api.sarvam.ai"),
         sarvam_stt_model=os.getenv("SARVAM_STT_MODEL", "saaras:v4"),
-        sarvam_vision_model=os.getenv("SARVAM_VISION_MODEL", "gemma4"),
-        sarvam_chat_model=os.getenv("SARVAM_CHAT_MODEL", "sarvam-105b-conversations"),
         sarvam_tts_model=os.getenv("SARVAM_TTS_MODEL", "bulbul:v4-flash"),
         sarvam_tts_speaker=os.getenv("SARVAM_TTS_SPEAKER", ""),
         gemini_api_key=os.getenv("GEMINI_API_KEY", ""),
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+        gemini_parser_model=os.getenv("GEMINI_PARSER_MODEL", "gemini-3.5-flash-lite"),
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-4-hydrogen"),
+        gemini_fallback_model=os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite"),
         enable_tts=_env_bool("ENABLE_TTS", True),
         public_base_url=os.getenv("PUBLIC_BASE_URL", "").rstrip("/"),
         sqlite_db_path=os.getenv("SQLITE_DB_PATH", str(BASE_DIR / "havai_state.db")),

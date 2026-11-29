@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Raahat — Cost Audit &amp; Scheme Action Card</title>
+  <title>Raahat — Cost Audit &amp; Scheme Desk Sheet</title>
 
   <!-- Favicon & WhatsApp / Open Graph Share Preview -->
   <link rel="icon" type="image/jpeg" href="/static/raahat_whatsapp_dp_blue_green.jpg" />
   <link rel="apple-touch-icon" href="/static/raahat_whatsapp_dp_blue_green.jpg" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Raahat — Hospital Cost Audit &amp; Govt Scheme Card" />
-  <meta property="og:description" content="Verified PM-JAY package benchmarks, Jan Aushadhi generic savings, government health scheme eligibility, and questions to ask your doctor." />
+  <meta property="og:title" content="Raahat — Hospital Cost Audit &amp; Govt Scheme Sheet" />
+  <meta property="og:description" content="Verified PM-JAY package benchmarks, Jan Aushadhi generic savings, tap-to-navigate hospitals, helplines, and doctor questions." />
   <meta property="og:image" content="{{ og_image_url }}" />
   <meta property="og:url" content="{{ card_url }}" />
   <meta name="twitter:card" content="summary" />
@@ -34,6 +34,52 @@
       }
     }
   </script>
+  <style>
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
+      body {
+        background: #FFFFFF !important;
+        color: #012D56 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        font-size: 11px !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      header {
+        position: static !important;
+        box-shadow: none !important;
+        border-bottom: 1.5px solid #013766 !important;
+      }
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin-top: 8px !important;
+      }
+      section {
+        box-shadow: none !important;
+        border: 1px solid #CBD5E1 !important;
+        border-radius: 8px !important;
+        padding: 10px 12px !important;
+        margin-bottom: 8px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-compact-logo {
+        height: 36px !important;
+      }
+      textarea {
+        border: 1px solid #CBD5E1 !important;
+        height: auto !important;
+      }
+    }
+  </style>
 </head>
 <body class="bg-[#F4F8FB] text-[#012D56] min-h-screen pb-12 antialiased">
   <!-- Clean White Top Bar with Raahat Full Logo -->
@@ -43,11 +89,11 @@
         <img
           src="/static/raahat_full_logo_blue_green.jpg"
           alt="Raahat"
-          class="h-14 w-auto object-contain shrink-0"
+          class="h-14 w-auto object-contain shrink-0 print-compact-logo"
           onerror="this.style.display='none'; document.getElementById('raahatTextFallback').style.display='flex';"
         />
         <div class="hidden sm:block leading-tight">
-          <span class="block text-xs font-extrabold text-[#013766]">Cost &amp; Scheme Navigator</span>
+          <span class="block text-xs font-extrabold text-[#013766]">Desk-Ready Cost &amp; Scheme Sheet</span>
           <span class="block text-[11px] font-medium text-[#00ACA9]">Verified Govt Rates · Zero Medical Advice</span>
         </div>
         <div id="raahatTextFallback" style="display:none;" class="items-center gap-2">
@@ -58,16 +104,61 @@
 
       <span class="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-[#32A826]/10 text-[#32A826] border border-[#32A826]/25">
         <span class="w-1.5 h-1.5 rounded-full bg-[#32A826]"></span>
-        Verified {{ card.eligibility.last_verified_date }}
+        Verified {{ card.freshness.oldest_verified_date }}
       </span>
     </div>
   </header>
 
-  <main class="max-w-xl mx-auto px-4 mt-5 space-y-5">
+  <main class="max-w-xl mx-auto px-4 mt-4 space-y-4">
+    <!-- Quick Mobile Desk Actions Bar (Share With Family Group + Save/Print 1-Page Desk Sheet) -->
+    <div class="no-print grid grid-cols-2 gap-2.5">
+      <a
+        href="{{ share_wa_url }}"
+        target="_blank"
+        rel="noopener"
+        class="flex items-center justify-center gap-1.5 bg-[#32A826] hover:bg-[#298d1f] text-white text-xs font-extrabold py-3 px-3 rounded-xl shadow-xs transition"
+      >
+        <span>📲</span>
+        <span>Share With Family Group</span>
+      </a>
+      <button
+        type="button"
+        onclick="window.print()"
+        class="flex items-center justify-center gap-1.5 bg-[#013766] hover:bg-[#012D56] text-white text-xs font-extrabold py-3 px-3 rounded-xl shadow-xs transition cursor-pointer"
+      >
+        <span>🖨️</span>
+        <span>Save / Print Desk Sheet</span>
+      </button>
+    </div>
+
+    <!-- Tap-to-Call Official Helplines Strip -->
+    {% if card.helplines %}
+    <section class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] p-4">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div>
+          <p class="text-[10px] uppercase tracking-wider text-[#00ACA9] font-bold">Instant Desk Support</p>
+          <h2 class="text-sm font-extrabold text-[#012D56]">Tap-to-Call Official Helplines</h2>
+        </div>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#013766]/10 text-[#013766]">24×7 Toll-Free</span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        {% for hl in card.helplines %}
+        <a
+          href="{{ hl.tel_href }}"
+          class="inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-2 rounded-xl border transition {% if hl.primary %}bg-[#013766] text-white border-[#013766] hover:bg-[#012D56]{% else %}bg-[#F4F8FB] text-[#013766] border-[#DCE7F0] hover:bg-[#DCE7F0]/50{% endif %}"
+        >
+          <span>📞</span>
+          <span>{{ hl.label }}: {{ hl.display }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
     <!-- Guardrail Notice (Clean Marigold Accent) -->
-    <div class="bg-white border border-[#DCE7F0] border-l-4 border-l-[#FEC802] rounded-xl p-3.5 text-xs text-[#012D56] shadow-sm">
+    <div class="bg-white border border-[#DCE7F0] border-l-4 border-l-[#FEC802] rounded-xl p-3 text-xs text-[#012D56] shadow-sm">
       <strong class="text-[#013766]">Information &amp; Financial Navigation Only:</strong>
-      Raahat explains medical terms, official government benchmarks, and scheme eligibility.
+      Raahat explains official government benchmarks, generic medicine rates, and scheme eligibility.
       It is <strong>not medical advice</strong>—always consult a qualified doctor for clinical decisions.
     </div>
 
@@ -97,6 +188,10 @@
         {% elif audit.cost_verdict == "WITHIN_BENCHMARK" %}
           <span class="shrink-0 text-xs font-bold px-3 py-1 rounded-full bg-[#32A826]/12 text-[#32A826] border border-[#32A826]/30">
             ✓ Near Benchmark
+          </span>
+        {% elif card.is_opd_only %}
+          <span class="shrink-0 text-xs font-bold px-3 py-1 rounded-full bg-[#00ACA9]/12 text-[#00ACA9] border border-[#00ACA9]/30">
+            OPD Prescription
           </span>
         {% endif %}
       </div>
@@ -150,19 +245,33 @@
       {% if audit.matched_medicines %}
       <div class="mt-5">
         <div class="flex items-center justify-between mb-2.5">
-          <h3 class="text-sm font-extrabold text-[#013766]">Jan Aushadhi Generic Savings</h3>
-          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#32A826]/10 text-[#32A826]">PMBJP Verified</span>
+          <h3 class="text-sm font-extrabold text-[#013766]">Medicine &amp; Implant Savings</h3>
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#32A826]/10 text-[#32A826]">Jan Aushadhi · AMRIT · NPPA</span>
         </div>
         <div class="space-y-2">
           {% for med in audit.matched_medicines %}
           <div class="flex items-center justify-between bg-[#32A826]/[0.05] border border-[#32A826]/20 rounded-xl px-3.5 py-2.5 text-xs">
             <div class="pr-2">
-              <div class="font-bold text-[#012D56]">{{ med.generic_salt }}</div>
+              <div class="font-bold text-[#012D56]">{{ med.display_salt or med.generic_salt }}</div>
               <div class="text-[#012D56]/70 mt-0.5">{{ med.plain_explanation }}</div>
+              <div class="mt-1 flex flex-wrap gap-1">
+                {% if med.best_channel %}
+                  <span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#00ACA9]/12 text-[#00ACA9]">{{ med.best_channel }}</span>
+                {% endif %}
+                {% if med.amrit_eligible %}
+                  <span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#013766]/10 text-[#013766]">AMRIT Eligible</span>
+                {% endif %}
+              </div>
             </div>
             <div class="text-right shrink-0">
-              <div class="font-extrabold text-[#32A826] text-sm">₹{{ med.jan_aushadhi_inr }}</div>
-              <div class="text-[#012D56]/45 line-through text-[11px]">~₹{{ med.typical_branded_inr }}</div>
+              {% if med.jan_aushadhi_mrp_inr is not none %}
+                <div class="font-extrabold text-[#32A826] text-sm">₹{{ "{:,}".format(med.jan_aushadhi_mrp_inr) }}</div>
+              {% elif med.nppa_ceiling_inr is not none %}
+                <div class="font-extrabold text-[#32A826] text-sm">₹{{ "{:,}".format(med.nppa_ceiling_inr) }}</div>
+              {% elif med.best_price_inr %}
+                <div class="font-extrabold text-[#32A826] text-sm">~₹{{ "{:,}".format(med.best_price_inr) }}</div>
+              {% endif %}
+              <div class="text-[#012D56]/45 line-through text-[11px]">~₹{{ "{:,}".format(med.branded_mrp_approx_inr or med.typical_branded_inr) }}</div>
               {% if med.estimated_savings_pct %}
                 <span class="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#32A826] text-white">
                   Save {{ med.estimated_savings_pct }}%
@@ -175,6 +284,108 @@
       </div>
       {% endif %}
     </section>
+
+    <!-- Feature 1: Funding Waterfall Stacked Horizontal Bar (Quote > ₹5L) -->
+    {% if card.eligibility.funding_waterfall %}
+    {% set wf = card.eligibility.funding_waterfall %}
+    <section id="fundingWaterfallSection" class="bg-white rounded-2xl shadow-sm border border-[#013766]/25 border-t-4 border-t-[#013766] p-5">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-[#00ACA9] font-bold">High-Cost Funding Waterfall</p>
+          <h2 class="text-base font-extrabold text-[#012D56] mt-0.5">How to Bridge a ₹{{ "{:,}".format(wf.total_estimated_bill_inr) }} Estimate</h2>
+        </div>
+        <span class="shrink-0 text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-[#FEC802]/30 text-[#012D56] border border-[#FEC802]">
+          3-Layer Plan
+        </span>
+      </div>
+
+      <!-- CSS Stacked Horizontal Bar -->
+      <div class="mt-4">
+        <div class="w-full h-5 rounded-full overflow-hidden flex border border-[#DCE7F0] bg-[#F4F8FB]" role="img" aria-label="Funding waterfall stacked bar">
+          {% if wf.primary_pct > 0 %}
+          <div
+            class="h-full bg-[#32A826] flex items-center justify-center text-[10px] font-extrabold text-white"
+            style="width: {{ wf.primary_pct }}%"
+            title="Primary Scheme Cover: ₹{{ '{:,}'.format(wf.primary_scheme_inr) }}"
+          >
+            {% if wf.primary_pct >= 14 %}{{ wf.primary_pct | round | int }}%{% endif %}
+          </div>
+          {% endif %}
+          {% if wf.govt_gap_pct > 0 %}
+          <div
+            class="h-full bg-[#00ACA9] flex items-center justify-center text-[10px] font-extrabold text-white"
+            style="width: {{ wf.govt_gap_pct }}%"
+            title="Govt Gap Relief (RAN/CMRF): up to ₹{{ '{:,}'.format(wf.govt_gap_bar_inr) }}"
+          >
+            {% if wf.govt_gap_pct >= 14 %}{{ wf.govt_gap_pct | round | int }}%{% endif %}
+          </div>
+          {% endif %}
+          {% if wf.remaining_pct > 0 %}
+          <div
+            class="h-full bg-[#FEC802] flex items-center justify-center text-[10px] font-extrabold text-[#012D56]"
+            style="width: {{ wf.remaining_pct }}%"
+            title="Remaining Crowdfunding / Trust Gap: ₹{{ '{:,}'.format(wf.crowdfunding_gap_inr) }}"
+          >
+            {% if wf.remaining_pct >= 14 %}{{ wf.remaining_pct | round | int }}%{% endif %}
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Stacked Bar Legend & Breakdown -->
+        <div class="mt-3.5 space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-2 bg-[#32A826]/[0.06] border border-[#32A826]/20 rounded-xl px-3 py-2">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-[#32A826] shrink-0"></span>
+              <span class="font-bold text-[#012D56]">1. Primary Scheme Cover ({{ wf.primary_scheme_name }})</span>
+            </div>
+            <span class="font-extrabold text-[#32A826] shrink-0">₹{{ "{:,}".format(wf.primary_scheme_inr) }}</span>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 bg-[#00ACA9]/[0.07] border border-[#00ACA9]/25 rounded-xl px-3 py-2">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-[#00ACA9] shrink-0"></span>
+              <div>
+                <span class="font-bold text-[#012D56]">2. Govt Gap Relief (RAN / CMRF)</span>
+                <p class="text-[11px] text-[#012D56]/70 mt-0.5">{{ wf.govt_gap_relief.summary }}</p>
+              </div>
+            </div>
+            <span class="font-extrabold text-[#00ACA9] shrink-0">Up to ₹{{ "{:,}".format(wf.govt_gap_bar_inr) }}</span>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 bg-[#FEC802]/[0.14] border border-[#FEC802]/50 rounded-xl px-3 py-2">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-[#FEC802] shrink-0"></span>
+              <div>
+                <span class="font-bold text-[#012D56]">3. Remaining Crowdfunding / Trust Gap</span>
+                <p class="text-[11px] text-[#012D56]/70 mt-0.5">{{ wf.gap_funding_channels | join(" · ") }}</p>
+              </div>
+            </div>
+            <span class="font-extrabold text-[#012D56] shrink-0">₹{{ "{:,}".format(wf.crowdfunding_gap_inr) }}</span>
+          </div>
+        </div>
+      </div>
+
+      {% if card.crowdfunding_kit %}
+      <div class="no-print mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onclick="copyFundraiserDraft(this)"
+          class="bg-[#013766] hover:bg-[#012D56] text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-xs transition cursor-pointer"
+        >
+          📋 Copy Fundraiser Draft
+        </button>
+        <a href="https://milaap.org/" target="_blank" rel="noopener"
+          class="bg-[#00ACA9]/12 hover:bg-[#00ACA9]/20 text-[#00ACA9] border border-[#00ACA9]/30 text-xs font-bold px-3.5 py-2.5 rounded-xl transition">
+          Milaap (0% Fee) →
+        </a>
+        <a href="https://www.ketto.org/" target="_blank" rel="noopener"
+          class="bg-[#F4F8FB] hover:bg-[#DCE7F0]/50 text-[#013766] border border-[#DCE7F0] text-xs font-bold px-3.5 py-2.5 rounded-xl transition">
+          Ketto →
+        </a>
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}
 
     <!-- Anti-Scam Doctor Questions (Warm Marigold Accent) -->
     {% if audit.doctor_questions %}
@@ -194,7 +405,8 @@
     </section>
     {% endif %}
 
-    <!-- Eligible Government Schemes (Care Green + Primary Navy) -->
+    <!-- Eligible Government Schemes OR OPD Savings Channels -->
+    {% if card.eligibility.eligible_schemes %}
     <section class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] p-5">
       <p class="text-[11px] uppercase tracking-wider text-[#32A826] font-bold">Financial Safety Nets</p>
       <h2 class="text-base font-extrabold text-[#012D56] mt-0.5">Relevant Government Health Schemes</h2>
@@ -219,11 +431,11 @@
           </div>
           <p class="text-xs text-[#012D56]/85 mt-1.5 leading-relaxed">{{ s.benefit_summary }}</p>
           <p class="text-xs text-[#012D56]/70 mt-1.5">
-            <strong class="text-[#013766]">Docs needed:</strong> {{ s.required_documents | join(", ") }}
+            <strong class="text-[#013766]">Docs needed:</strong> {{ (s.required_docs or s.required_documents) | join(", ") }}
           </p>
           {% if s.official_url %}
           <a href="{{ s.official_url }}" target="_blank" rel="noopener"
-             class="inline-block mt-2 text-xs font-bold text-[#00ACA9] hover:text-[#013766] underline underline-offset-2">
+             class="no-print inline-block mt-2 text-xs font-bold text-[#00ACA9] hover:text-[#013766] underline underline-offset-2">
             Open Official Portal →
           </a>
           {% endif %}
@@ -231,7 +443,7 @@
         {% endfor %}
       </div>
 
-      <div class="mt-4 flex flex-wrap gap-2.5">
+      <div class="no-print mt-4 flex flex-wrap gap-2.5">
         <a href="{{ card.eligibility.handoff_links.beneficiary_portal }}" target="_blank" rel="noopener"
            class="flex-1 text-center bg-[#013766] hover:bg-[#012D56] text-white text-xs font-bold py-3 px-3 rounded-xl shadow-xs transition">
           Check Eligibility (NHA Portal)
@@ -242,31 +454,76 @@
         </a>
       </div>
     </section>
+    {% elif card.eligibility.opd_savings_channels %}
+    <section class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] p-5">
+      <p class="text-[11px] uppercase tracking-wider text-[#32A826] font-bold">OPD Savings Channels</p>
+      <h2 class="text-base font-extrabold text-[#012D56] mt-0.5">Where to Save on Monthly Medicines</h2>
+      <div class="mt-3.5 space-y-2.5">
+        {% for ch in card.eligibility.opd_savings_channels %}
+        <div class="border border-[#DCE7F0] rounded-xl p-3.5 text-xs bg-[#F4F8FB]/60">
+          <div class="font-extrabold text-[#013766] text-sm">{{ ch.channel }}</div>
+          <p class="text-[#012D56]/80 mt-1 leading-relaxed">{{ ch.details }}</p>
+          {% if ch.url %}
+          <a href="{{ ch.url }}" target="_blank" rel="noopener"
+             class="no-print inline-block mt-1.5 text-xs font-bold text-[#00ACA9] hover:text-[#013766] underline underline-offset-2">
+            Official Portal →
+          </a>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
 
-    <!-- Empanelled Hospitals (Teal Pills) -->
+    <!-- Feature 2: Tap-to-Navigate Hospital Cards with Clean Badges -->
     {% if card.eligibility.nearby_hospitals %}
     <section class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] p-5">
-      <p class="text-[11px] uppercase tracking-wider text-[#00ACA9] font-bold">Cashless Network</p>
+      <p class="text-[11px] uppercase tracking-wider text-[#00ACA9] font-bold">Cashless &amp; Pharmacy Network</p>
       <h2 class="text-base font-extrabold text-[#012D56] mt-0.5">Nearby Empanelled Hospitals</h2>
-      <div class="mt-3.5 space-y-2.5">
+      <div class="mt-3.5 space-y-3">
         {% for h in card.eligibility.nearby_hospitals %}
         <div class="border border-[#DCE7F0] rounded-xl p-3.5 text-xs bg-[#F4F8FB]/50">
           <div class="flex justify-between items-start gap-2">
-            <div class="font-extrabold text-[#013766] text-sm">{{ h.name }}</div>
-            <span class="px-2.5 py-0.5 rounded-full bg-[#00ACA9]/12 text-[#00ACA9] font-bold shrink-0">
-              {{ h.type }}
-            </span>
+            <div class="min-w-0">
+              <div class="font-extrabold text-[#013766] text-sm leading-snug">{{ h.name }}</div>
+              <div class="text-[#012D56]/65 mt-0.5 font-medium">{{ h.district }}, {{ h.state }}</div>
+            </div>
+            <a
+              href="{{ h.maps_url }}"
+              target="_blank"
+              rel="noopener"
+              class="no-print shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#013766] hover:bg-[#012D56] text-white font-bold text-[11px] transition"
+            >
+              <span>📍</span>
+              <span>Navigate (Maps)</span>
+            </a>
           </div>
-          <div class="text-[#012D56]/65 mt-0.5 font-medium">{{ h.district }}, {{ h.state }}</div>
-          <div class="text-[#012D56]/80 mt-1.5">
-            <strong class="text-[#013766]">Accepted:</strong> {{ h.schemes | join(" · ") }}
+
+          {% if h.badges %}
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            {% for b in h.badges %}
+              {% if b.style == 'green' %}
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#32A826]/12 text-[#32A826] border border-[#32A826]/25">{{ b.label }}</span>
+              {% elif b.style == 'navy' %}
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#013766] text-white">{{ b.label }}</span>
+              {% elif b.style == 'navy_soft' %}
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#013766]/10 text-[#013766] border border-[#013766]/20">{{ b.label }}</span>
+              {% else %}
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#00ACA9]/12 text-[#00ACA9] border border-[#00ACA9]/25">{{ b.label }}</span>
+              {% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="text-[#012D56]/80 mt-2">
+            <strong class="text-[#013766]">Accepted:</strong> {{ (h.schemes or h.accepted_schemes) | join(" · ") }}
           </div>
         </div>
         {% endfor %}
       </div>
       {% if card.eligibility.handoff_links.hospitals_directory %}
       <a href="{{ card.eligibility.handoff_links.hospitals_directory }}" target="_blank" rel="noopener"
-         class="inline-block mt-3 text-xs font-bold text-[#00ACA9] hover:text-[#013766] underline underline-offset-2">
+         class="no-print inline-block mt-3 text-xs font-bold text-[#00ACA9] hover:text-[#013766] underline underline-offset-2">
         Browse Full PM-JAY Hospital Directory →
       </a>
       {% endif %}
@@ -281,10 +538,10 @@
       <h2 class="text-base font-extrabold text-[#012D56] mt-0.5">{{ cf.campaign_title }}</h2>
       <textarea id="cfStory" rows="6" readonly
         class="w-full mt-3 text-xs bg-[#F4F8FB] border border-[#DCE7F0] rounded-xl p-3.5 text-[#012D56] leading-relaxed">{{ cf.english_story }}</textarea>
-      <div class="mt-3 flex flex-wrap gap-2">
-        <button onclick="navigator.clipboard.writeText(document.getElementById('cfStory').value); this.innerText='✓ Copied!'; setTimeout(()=>this.innerText='Copy English Story', 2000);"
-          class="bg-[#013766] hover:bg-[#012D56] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition">
-          Copy English Story
+      <div class="no-print mt-3 flex flex-wrap gap-2">
+        <button type="button" onclick="copyFundraiserDraft(this)"
+          class="bg-[#013766] hover:bg-[#012D56] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
+          Copy Fundraiser Draft
         </button>
         <a href="https://milaap.org/" target="_blank" rel="noopener"
           class="bg-[#00ACA9]/12 hover:bg-[#00ACA9]/20 text-[#00ACA9] border border-[#00ACA9]/30 text-xs font-bold px-4 py-2.5 rounded-xl transition">
@@ -308,9 +565,122 @@
     </section>
     {% endif %}
 
+    <!-- Feature 6: Freshness Stamp, Official .gov.in Sources & "Report Outdated Info" -->
+    <section class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-[#32A826] font-bold">Data Provenance</p>
+          <h2 class="text-sm font-extrabold text-[#012D56] mt-0.5">
+            Sources verified: {{ card.freshness.oldest_verified_date }}
+          </h2>
+        </div>
+        <button
+          type="button"
+          onclick="toggleFeedbackForm()"
+          class="no-print text-xs font-bold px-3 py-1.5 rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] hover:bg-[#DCE7F0]/60 text-[#013766] transition cursor-pointer"
+        >
+          ⚑ Report outdated hospital/rate
+        </button>
+      </div>
+
+      {% if card.freshness.verified_sources %}
+      <div class="mt-3 flex flex-wrap gap-2">
+        {% for src in card.freshness.verified_sources %}
+        <a
+          href="{{ src.url }}"
+          target="_blank"
+          rel="noopener"
+          class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#F4F8FB] border border-[#DCE7F0] text-[#013766] hover:border-[#00ACA9] hover:text-[#00ACA9] transition"
+        >
+          <span>🔗</span>
+          <span>{{ src.base_domain }}</span>
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- Lightweight Inline Feedback Form posting to POST /feedback -->
+      <form id="feedbackForm" class="no-print hidden mt-4 pt-4 border-t border-[#DCE7F0] space-y-2.5" onsubmit="submitFeedbackForm(event)">
+        <div class="text-xs font-bold text-[#013766]">Help keep Raahat accurate for other families</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <select id="fbCategory" class="text-xs rounded-lg border border-[#DCE7F0] bg-[#F4F8FB] px-3 py-2 text-[#012D56]">
+            <option value="outdated_hospital">Hospital empanelment changed</option>
+            <option value="outdated_rate">Package rate / cap outdated</option>
+            <option value="outdated_medicine">Medicine / Jan Aushadhi price changed</option>
+            <option value="other">Other correction</option>
+          </select>
+          <input
+            id="fbEntity"
+            type="text"
+            placeholder="Hospital, scheme, or medicine name"
+            class="text-xs rounded-lg border border-[#DCE7F0] bg-[#F4F8FB] px-3 py-2 text-[#012D56]"
+          />
+        </div>
+        <textarea
+          id="fbDetails"
+          rows="2"
+          placeholder="What changed at the counter or hospital? (No Aadhaar/phone numbers please)"
+          class="w-full text-xs rounded-lg border border-[#DCE7F0] bg-[#F4F8FB] px-3 py-2 text-[#012D56]"
+        ></textarea>
+        <div class="flex items-center gap-3">
+          <button
+            type="submit"
+            class="bg-[#013766] hover:bg-[#012D56] text-white text-xs font-bold px-4 py-2 rounded-lg transition cursor-pointer"
+          >
+            Submit Report
+          </button>
+          <span id="fbStatus" class="text-xs font-semibold text-[#32A826]"></span>
+        </div>
+      </form>
+    </section>
+
     <footer class="text-center text-[11px] text-[#012D56]/55 pt-2">
       Powered by <strong class="text-[#013766]">Raahat</strong> · Built for India's families
     </footer>
   </main>
+
+  <script>
+    function copyFundraiserDraft(btn) {
+      const el = document.getElementById('cfStory');
+      if (!el) return;
+      const orig = btn.innerText;
+      navigator.clipboard.writeText(el.value).then(() => {
+        btn.innerText = '✓ Draft Copied!';
+        setTimeout(() => { btn.innerText = orig; }, 2200);
+      });
+    }
+
+    function toggleFeedbackForm() {
+      const f = document.getElementById('feedbackForm');
+      if (f) f.classList.toggle('hidden');
+    }
+
+    async function submitFeedbackForm(e) {
+      e.preventDefault();
+      const statusEl = document.getElementById('fbStatus');
+      statusEl.textContent = 'Saving...';
+      try {
+        const res = await fetch('/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            card_token: {{ card_token | tojson }},
+            category: document.getElementById('fbCategory').value,
+            entity_name: document.getElementById('fbEntity').value,
+            details: document.getElementById('fbDetails').value
+          })
+        });
+        if (res.ok) {
+          statusEl.textContent = '✓ Report saved — thank you!';
+          document.getElementById('fbEntity').value = '';
+          document.getElementById('fbDetails').value = '';
+        } else {
+          statusEl.textContent = 'Could not save right now. Please try again.';
+        }
+      } catch (err) {
+        statusEl.textContent = 'Network error. Please try again.';
+      }
+    }
+  </script>
 </body>
 </html>

@@ -67,10 +67,14 @@ def run_tests() -> None:
     meds_strict = match_medicines([
         {"brand": "Atorva", "generic_salt": "Atorvastatin", "dose": "20mg"},
         {"brand": "Thyronorm", "generic_salt": "Levothyroxine", "dose": "50mcg"},
+        {"brand": "Herceptin", "generic_salt": "Trastuzumab", "dose": "440mg"},
+        {"brand": "DES Stent", "generic_salt": "Drug-Eluting Coronary Stent", "dose": None},
     ])
-    salts_strict = [m["generic_salt"] for m in meds_strict]
-    assert "Atorvastatin 20mg" in salts_strict and "Atorvastatin 10mg" not in salts_strict, salts_strict
-    assert "Levothyroxine 50mcg" in salts_strict, salts_strict
+    med_ids_strict = [m["id"] for m in meds_strict]
+    assert "atorvastatin_20mg" in med_ids_strict and "atorvastatin_10mg" not in med_ids_strict, med_ids_strict
+    assert "levothyroxine_50mcg" in med_ids_strict and "levothyroxine_100mcg" not in med_ids_strict, med_ids_strict
+    assert "trastuzumab_440mg_inj" in med_ids_strict, med_ids_strict
+    assert "nppa_stent_des" in med_ids_strict, med_ids_strict
 
     audit1 = audit_medical_context(
         doc1,
@@ -81,7 +85,7 @@ def run_tests() -> None:
     )
     assert audit1["matched_procedure"]["id"] == "cardiac_ptca"
     assert audit1["cost_verdict"] == "SIGNIFICANTLY_HIGH", audit1["cost_verdict"]
-    assert len(audit1["matched_medicines"]) == 3, [m["generic_salt"] for m in audit1["matched_medicines"]]
+    assert len(audit1["matched_medicines"]) == 3, [m["display_salt"] for m in audit1["matched_medicines"]]
     assert len(audit1["doctor_questions"]) >= 3
 
     elig1 = evaluate_eligibility(slots1, audit1, doc1)
@@ -89,9 +93,9 @@ def run_tests() -> None:
     assert "ayushman_vay_vandana" in scheme_ids, scheme_ids
     assert "ab_ark_karnataka" in scheme_ids, scheme_ids
     assert any("KIMS" in h["name"] for h in elig1["nearby_hospitals"]), elig1["nearby_hospitals"]
-    print("[PASS] Scenario 1: Two-step lookup + strict dose guard + Hubli 72yo ₹2.8L Angioplasty + Vay Vandana + AB-ArK + KIMS")
+    print("[PASS] Scenario 1: Two-step lookup + 3-channel dose/NPPA/AMRIT guard + Hubli 72yo ₹2.8L Angioplasty + Vay Vandana + AB-ArK + KIMS")
 
-    # Test 2: ₹18L Cancer Surgery in Ahmedabad -> Exceeds 5L cap + PMJAY-MA (10L) + RAN + Crowdfunding (with canonical 'age')
+    # Test 2: ₹18L Cancer Surgery in Ahmedabad -> Exceeds 5L cap + PMJAY-MA (10L) + RAN + GJ CMRF + Crowdfunding (with canonical 'age')
     doc2 = {
         "document_type": "quotation",
         "diagnosis_or_procedure": "Cancer Resection Surgery",
@@ -117,8 +121,9 @@ def run_tests() -> None:
     )
     assert audit2["cost_verdict"] == "EXCEEDS_5L_CAP", audit2["cost_verdict"]
     elig2 = evaluate_eligibility(slots2, audit2, doc2)
-    assert any(s["id"] == "pmjay_ma_gujarat" for s in elig2["eligible_schemes"])
-    assert any("GCRI" in h["name"] for h in elig2["nearby_hospitals"])
+    elig2_ids = [s["id"] for s in elig2["eligible_schemes"]]
+    assert "pmjay_ma_gujarat" in elig2_ids and "ran_central" in elig2_ids and "cmrf_gujarat" in elig2_ids, elig2_ids
+    assert any("GCRI" in h["name"] and h["facility_type"] == "Regional Cancer Centre" for h in elig2["nearby_hospitals"])
     assert should_generate_crowdfunding_kit(wants_crowdfunding=False, audit_result=audit2, eligibility_result=elig2)
     assert should_generate_crowdfunding_kit(wants_crowdfunding=True, audit_result=audit1, eligibility_result=elig1)
     assert not should_generate_crowdfunding_kit(wants_crowdfunding=False, audit_result=audit1, eligibility_result=elig1)
@@ -127,7 +132,19 @@ def run_tests() -> None:
     assert "(58 years old)" in cf2["english_story"], f"Expected canonical age in story: {cf2['english_story']}"
     assert len(cf2["recommended_platforms"]) == 3
     assert len(cf2["verification_checklist"]) >= 4
-    print("[PASS] Scenario 2: Ahmedabad ₹18L Oncology + PMJAY-MA + GCRI + Crowdfunding kit (canonical 'age' verified)")
+
+    # Verify playbooks render with ZERO raw [brackets]
+    from app.engine.playbooks import render_playbook
+    pb = render_playbook(
+        "charity_bed_refusal",
+        hospital_name="Deenanath Mangeshkar Hospital",
+        city_or_district="Pune",
+        state_name="Maharashtra",
+        procedure_name="Coronary Angioplasty",
+        scheme_name="Maharashtra Section 41AA",
+    )
+    assert pb and "[" not in pb["grievance_template"] and "Deenanath Mangeshkar Hospital" in pb["grievance_template"]
+    print("[PASS] Scenario 2: Ahmedabad ₹18L Oncology + PMJAY-MA + RAN + CMRF + GCRI (RCC) + Crowdfunding + Zero-bracket Playbook")
 
     # Test 3: Stateless card codec round-trip (uses centralized cost_summary & default doctor questions)
     token_v1 = encode_card_token({

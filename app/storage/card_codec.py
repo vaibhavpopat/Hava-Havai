@@ -2,67 +2,456 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import zlib
 from typing import Any, Dict, List, Optional
+from urllib.parse import quote, quote_plus
 
 from app.engine.audit import (
     MEDICINES_DB,
     PROCEDURES_DB,
     build_cost_summary,
+    enrich_medicine,
+    enrich_procedure,
     get_default_doctor_questions,
     get_jan_aushadhi_doctor_question,
 )
-from app.engine.crowdfunding import build_crowdfunding_fallback_draft
+from app.engine.crowdfunding import (
+    build_crowdfunding_fallback_draft,
+    sanitize_crowdfunding_text,
+)
 from app.engine.eligibility import (
     HOSPITALS_DB,
     SCHEMES_DB,
+    format_hospital_for_display,
+    get_crowdfunding_platform_names,
     get_default_fallback_scheme,
     get_handoff_links,
 )
+from app.engine.freshness import OFFICIAL_GOV_TRUST_LEVELS, SOURCES_DB, check_freshness
+from app.engine.playbooks import PLAYBOOKS_DB
 
 TOKEN_PREFIX = "v1."
 MAX_DECOMPRESSED_BYTES = 32768
 
 _PROCS_BY_ID = {p["id"]: p for p in PROCEDURES_DB["procedures"]}
-_MEDS_BY_SALT = {m["generic_salt"]: m for m in MEDICINES_DB["medicines"]}
+_MEDS_BY_ID = {m["id"]: m for m in MEDICINES_DB["medicines"]}
+_MEDS_BY_DISPLAY_SALT = {
+    f"{m['generic_salt']} {m.get('strength', '')}".strip(): m for m in MEDICINES_DB["medicines"]
+}
 _SCHEMES_BY_ID = {s["id"]: s for s in SCHEMES_DB["schemes"]}
 _HOSPITALS_BY_NAME = {h["name"]: h for h in HOSPITALS_DB["hospitals"]}
+_SOURCES_BY_ID = {s["source_id"]: s for s in SOURCES_DB.get("sources", [])}
+
+
+def _clean_tel_digits(raw_num: str) -> str:
+    return re.sub(r"[^0-9+]", "", raw_num or "")
+
+
+def _format_hospital_card(hosp: Dict[str, Any]) -> Dict[str, Any]:
+    """Hydrates a hospital dict with Google Maps tap-to-navigate URL and clean UI badges."""
+    base = format_hospital_for_display(hosp) if "schemes" not in hosp else dict(hosp)
+    query_parts = [base.get("name"), base.get("district"), base.get("state")]
+    maps_query = " ".join(str(p).strip() for p in query_parts if p)
+    base["maps_url"] = (
+        f"https://www.google.com/maps/search/?api=1&query={quote_plus(maps_query)}"
+        if maps_query
+        else "https://hospitals.pmjay.gov.in/"
+    )
+
+    fac_raw = str(base.get("facility_type") or base.get("type") or "Government").strip()
+    fac_label = "Govt" if fac_raw.lower() == "government" else fac_raw
+
+    badges: List[Dict[str, str]] = []
+    if fac_label:
+        style = (
+            "navy"
+            if fac_label in {"Govt", "Regional Cancer Centre"}
+            else ("teal" if fac_label == "Charitable Trust" else "slate")
+        )
+        badges.append({"label": fac_label, "style": style})
+    if base.get("has_amrit_pharmacy"):
+        badges.append({"label": "AMRIT Pharmacy", "style": "navy_soft"})
+    if base.get("has_jan_aushadhi"):
+        badges.append({"label": "Jan Aushadhi", "style": "green"})
+
+    base["display_facility_badge"] = fac_label
+    base["badges"] = badges
+    return base
+
+
+def _build_helplines(
+    state: Optional[str],
+    *,
+    is_opd_only: bool = False,
+    has_medicines: bool = False,
+) -> List[Dict[str, Any]]:
+    """Builds tap-to-call tel: helplines from data/playbooks.json metadata."""
+    helpline_meta = PLAYBOOKS_DB.get("metadata", {}).get("escalation_helplines", {})
+    out: List[Dict[str, Any]] = []
+    seen_tel: set[str] = set()
+
+    def _add(label: str, display: str, portal: Optional[str] = None, primary: bool = False) -> None:
+        digits = _clean_tel_digits(display)
+        if not digits or digits in seen_tel:
+            return
+        seen_tel.add(digits)
+        out.append(
+            {
+                "label": label,
+                "display": display.strip(),
+                "tel_href": f"tel:{digits}",
+                "portal": portal,
+                "primary": primary,
+            }
+        )
+
+    nat = helpline_meta.get("National", {})
+    _add(
+        "National PM-JAY",
+        str(nat.get("helpline") or "14555"),
+        portal=nat.get("portal") or "https://cgrms.pmjay.gov.in/",
+        primary=True,
+    )
+
+    if state:
+        state_norm = state.strip().lower()
+        for key, entry in helpline_meta.items():
+            if key.lower() == state_norm:
+                scheme_short = key
+                if key == "Maharashtra":
+                    scheme_short = "MJPJAY Maharashtra"
+                elif key == "Karnataka":
+                    scheme_short = "SAST / AB-ArK"
+                elif key == "Gujarat":
+                    scheme_short = "PMJAY-MA Gujarat"
+
+                raw_nums = [p.strip() for p in str(entry.get("helpline") or "").split("/") if p.strip()]
+                for idx, num in enumerate(raw_nums):
+                    lbl = scheme_short if idx == 0 else f"{scheme_short} Toll-Free"
+                    _add(lbl, num, portal=entry.get("portal"), primary=(idx == 0))
+
+                if entry.get("charity_commissioner_helpline"):
+                    _add(
+                        "MH Charity Commissioner",
+                        str(entry["charity_commissioner_helpline"]),
+                        portal=entry.get("charity_portal"),
+                        primary=False,
+                    )
+                break
+
+    if is_opd_only or has_medicines:
+        _add(
+            "Jan Aushadhi Helpline",
+            "1800-180-8080",
+            portal="https://pmbi.co.in/",
+            primary=is_opd_only,
+        )
+
+    return out
+
+
+def _enrich_funding_waterfall(
+    wf: Optional[Dict[str, Any]],
+    *,
+    state: Optional[str],
+    nearby_hospitals: List[Dict[str, Any]],
+) -> Optional[Dict[str, Any]]:
+    """Enriches funding_waterfall with CSS stacked horizontal bar percentages and clear breakdown."""
+    if not isinstance(wf, dict):
+        return None
+    total = int(wf.get("total_estimated_bill_inr") or 0)
+    if total <= 0:
+        return None
+
+    primary_inr = min(max(int(wf.get("primary_scheme_inr") or 0), 0), total)
+    remaining_after_primary = max(total - primary_inr, 0)
+
+    ggr = dict(wf.get("govt_gap_relief") or {})
+    ran_cap = int(ggr.get("ran_hmcpf_max_inr") or 1500000)
+    cmrf_cap = ggr.get("state_cmrf_max_inr")
+    cmrf_cap_int = int(cmrf_cap) if cmrf_cap else None
+
+    # Realistic Govt Gap Relief segment for visual bar: State CMRF cap (or ₹3L illustrative RAN/CMRF slice)
+    if remaining_after_primary > 0:
+        base_govt_slice = cmrf_cap_int if cmrf_cap_int else 300000
+        govt_gap_bar_inr = min(remaining_after_primary, base_govt_slice)
+    else:
+        govt_gap_bar_inr = 0
+
+    crowdfunding_gap_inr = max(remaining_after_primary - govt_gap_bar_inr, 0)
+
+    primary_pct = round((primary_inr / total) * 100, 1)
+    govt_gap_pct = round((govt_gap_bar_inr / total) * 100, 1)
+    remaining_pct = round(max(100.0 - primary_pct - govt_gap_pct, 0.0), 1)
+
+    ran_hospitals = ggr.get("ran_eligible_hospitals") or [
+        h["name"]
+        for h in nearby_hospitals
+        if h.get("facility_type") in {"Regional Cancer Centre", "Government"}
+    ]
+    ggr.setdefault("ran_hmcpf_scheme", "Rashtriya Arogya Nidhi (RAN) & HMCPF Cancer Fund")
+    ggr["ran_hmcpf_max_inr"] = ran_cap
+    ggr["ran_eligible_hospitals"] = ran_hospitals
+    if not ggr.get("summary"):
+        cmrf_part = (
+            f" + {ggr['state_cmrf_scheme']} (up to ₹{cmrf_cap_int:,})"
+            if ggr.get("state_cmrf_scheme") and cmrf_cap_int
+            else ""
+        )
+        ggr["summary"] = (
+            f"Apply for RAN / HMCPF (up to ₹{ran_cap:,} strictly at Govt Hospitals / Regional Cancer Centres)"
+            f"{cmrf_part}."
+        )
+
+    platforms = " / ".join(get_crowdfunding_platform_names())
+    gap_channels = list(
+        wf.get("gap_funding_channels")
+        or [
+            f"Verified Medical Crowdfunding ({platforms})",
+            "Charitable Trust Hospitals & Hospital Medical Social Worker (MSW) Funds",
+        ]
+    )
+    if (state or "").strip().lower() == "maharashtra" and not any(
+        "41AA" in c for c in gap_channels
+    ):
+        gap_channels.append("Maharashtra Section 41AA Charitable Hospital Free/Concessional Beds")
+
+    return {
+        **wf,
+        "total_estimated_bill_inr": total,
+        "primary_scheme_name": wf.get("primary_scheme_name") or "Ayushman Bharat (PM-JAY)",
+        "primary_scheme_inr": primary_inr,
+        "govt_gap_relief": ggr,
+        "govt_gap_bar_inr": govt_gap_bar_inr,
+        "remaining_gap_inr": remaining_after_primary,
+        "crowdfunding_gap_inr": crowdfunding_gap_inr,
+        "primary_pct": primary_pct,
+        "govt_gap_pct": govt_gap_pct,
+        "remaining_pct": remaining_pct,
+        "gap_funding_channels": gap_channels,
+    }
+
+
+def _collect_verified_sources(
+    records: List[Dict[str, Any]],
+    *,
+    is_opd_only: bool = False,
+) -> List[Dict[str, str]]:
+    """Resolves deduplicated official .gov.in / regulator links from data/sources.json."""
+    source_ids: List[str] = []
+    seen: set[str] = set()
+
+    def _add_sid(sid: Optional[str]) -> None:
+        if sid and sid in _SOURCES_BY_ID and sid not in seen:
+            seen.add(sid)
+            source_ids.append(sid)
+
+    for rec in records:
+        if isinstance(rec, dict):
+            _add_sid(rec.get("source_id"))
+
+    if is_opd_only:
+        _add_sid("pmbi_janaushadhi")
+        _add_sid("hll_amrit")
+        _add_sid("nppa_india")
+    else:
+        _add_sid("nha_pmjay")
+        _add_sid("nha_beneficiary")
+
+    resolved: List[Dict[str, str]] = []
+    for sid in source_ids:
+        src = _SOURCES_BY_ID[sid]
+        if src.get("trust_level") not in OFFICIAL_GOV_TRUST_LEVELS:
+            continue
+        resolved.append(
+            {
+                "source_id": sid,
+                "name": src["name"],
+                "base_domain": src["base_domain"],
+                "url": src["url"],
+            }
+        )
+
+    # Prioritize .gov.in and .nic.in links first
+    resolved.sort(
+        key=lambda item: (
+            0 if (".gov.in" in item["base_domain"] or ".nic.in" in item["base_domain"]) else 1,
+            item["base_domain"],
+        )
+    )
+    return resolved[:6]
+
+
+def _infer_state(card: Dict[str, Any]) -> Optional[str]:
+    elig = card.get("eligibility") or {}
+    profile = elig.get("resolved_profile") or {}
+    if profile.get("state"):
+        return str(profile["state"])
+    for h in elig.get("nearby_hospitals") or []:
+        if h.get("state"):
+            return str(h["state"])
+    for s in elig.get("eligible_schemes") or []:
+        states = [st for st in (s.get("states") or []) if st and st != "ALL"]
+        if len(states) == 1:
+            return str(states[0])
+    return None
+
+
+def enrich_card_for_display(card: Dict[str, Any]) -> Dict[str, Any]:
+    """Ensures any card (stateless token or legacy DB payload) has all desk-ready companion fields."""
+    out = dict(card)
+    audit = dict(out.get("audit") or {})
+    elig = dict(out.get("eligibility") or {})
+    doc = dict(out.get("document") or {})
+
+    is_opd_only = bool(elig.get("is_opd_only") or audit.get("is_opd_only"))
+    state = _infer_state(out)
+
+    # Hydrate Tap-to-Navigate hospital cards
+    raw_hospitals = elig.get("nearby_hospitals") or []
+    hydrated_hospitals = [_format_hospital_card(h) for h in raw_hospitals]
+    elig["nearby_hospitals"] = hydrated_hospitals
+    elig.setdefault("handoff_links", get_handoff_links())
+    elig.setdefault("last_verified_date", SCHEMES_DB["metadata"]["last_verified_date"])
+
+    # Hydrate Funding Waterfall bar metrics
+    wf = _enrich_funding_waterfall(
+        elig.get("funding_waterfall"),
+        state=state,
+        nearby_hospitals=hydrated_hospitals,
+    )
+    elig["funding_waterfall"] = wf
+
+    # Sanitize crowdfunding kit & ensure zero-bracket fundraiser draft exists whenever waterfall or kit is present
+    cf = out.get("crowdfunding_kit")
+    if isinstance(cf, dict):
+        cf = {
+            **cf,
+            "campaign_title": sanitize_crowdfunding_text(str(cf.get("campaign_title") or "")),
+            "english_story": sanitize_crowdfunding_text(str(cf.get("english_story") or "")),
+        }
+        out["crowdfunding_kit"] = cf
+    elif wf is not None:
+        fallback_cf = build_crowdfunding_fallback_draft(
+            doc,
+            {"state": state, "procedure": doc.get("diagnosis_or_procedure")},
+            audit,
+        )
+        out["crowdfunding_kit"] = fallback_cf
+        cf = fallback_cf
+
+    # Collect provenance records for Freshness Stamp & official .gov.in source links
+    prov_records: List[Dict[str, Any]] = []
+    if audit.get("matched_procedure"):
+        prov_records.append(audit["matched_procedure"])
+    prov_records.extend(audit.get("matched_medicines") or [])
+    prov_records.extend(elig.get("eligible_schemes") or [])
+    prov_records.extend(hydrated_hospitals)
+
+    existing_fresh = out.get("freshness") or elig.get("freshness_summary") or {}
+    computed_fresh = check_freshness(prov_records)
+    oldest_verified_date = (
+        existing_fresh.get("oldest_verified_date")
+        or computed_fresh.get("oldest_verified_date")
+        or elig.get("last_verified_date")
+        or SCHEMES_DB["metadata"]["last_verified_date"]
+    )
+    verified_sources = _collect_verified_sources(prov_records, is_opd_only=is_opd_only)
+
+    out["state"] = state
+    out["is_opd_only"] = is_opd_only
+    out["audit"] = audit
+    out["eligibility"] = elig
+    out["helplines"] = _build_helplines(
+        state,
+        is_opd_only=is_opd_only,
+        has_medicines=bool(audit.get("matched_medicines")),
+    )
+    out["freshness"] = {
+        "oldest_verified_date": oldest_verified_date,
+        "verified_sources": verified_sources,
+    }
+    return out
+
+
+def build_share_wa_url(card: Dict[str, Any], card_url: str) -> str:
+    """Builds a 1-tap WhatsApp Family Group share URL (https://wa.me/?text=...)."""
+    audit = card.get("audit") or {}
+    elig = card.get("eligibility") or {}
+    doc = card.get("document") or {}
+    proc = audit.get("matched_procedure") or {}
+
+    title = proc.get("name") or doc.get("diagnosis_or_procedure") or "Hospital Cost & Scheme Sheet"
+    parts = [f"Raahat Desk Action Sheet — {title}"]
+    if audit.get("quoted_amount_inr"):
+        parts.append(f"Quoted Estimate: Rs.{int(audit['quoted_amount_inr']):,}")
+    if proc.get("pmjay_max_inr"):
+        parts.append(
+            f"PM-JAY Benchmark: Rs.{int(proc.get('pmjay_min_inr') or 0):,}–Rs.{int(proc['pmjay_max_inr']):,}"
+        )
+    schemes = elig.get("eligible_schemes") or []
+    if schemes:
+        scheme_names = ", ".join(s.get("short_code") or s.get("name") for s in schemes[:2])
+        parts.append(f"Schemes to Check: {scheme_names}")
+    elif card.get("is_opd_only"):
+        parts.append("OPD Generic Savings: Jan Aushadhi / AMRIT Pharmacy")
+    parts.append(f"Full Card & Maps: {card_url}")
+
+    message = "\n".join(parts)
+    return f"https://wa.me/?text={quote(message, safe='')}"
 
 
 def _pack_minimal(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """Packs only dynamic turn data + static catalog IDs so stateless URLs stay short (~200-550 chars)."""
+    """Packs only dynamic turn data + compact catalog IDs so stateless URLs stay well < 2,000 chars."""
     doc = payload.get("document") or {}
+    slots = payload.get("slots") or {}
     audit = payload.get("audit") or {}
     elig = payload.get("eligibility") or {}
+    profile = elig.get("resolved_profile") or {}
     proc = audit.get("matched_procedure") or None
     cf = payload.get("crowdfunding_kit") or None
+    fresh = (
+        payload.get("freshness_summary")
+        or audit.get("freshness_summary")
+        or elig.get("freshness_summary")
+        or {}
+    )
 
     packed: Dict[str, Any] = {
         "l": payload.get("lang_code", "hi-IN"),
     }
 
+    is_opd = bool(elig.get("is_opd_only") or audit.get("is_opd_only") or slots.get("is_opd_only"))
+    if is_opd:
+        packed["opd"] = 1
+
+    state = profile.get("state") or slots.get("state") or doc.get("state")
+    if state:
+        packed["st"] = str(state)[:40]
+
     if proc and proc.get("id") in _PROCS_BY_ID:
         packed["p"] = proc["id"]
     elif doc.get("diagnosis_or_procedure"):
-        packed["pt"] = str(doc["diagnosis_or_procedure"])[:120]
+        packed["pt"] = str(doc["diagnosis_or_procedure"])[:110]
 
     if doc.get("hospital_or_city"):
-        packed["hc"] = str(doc["hospital_or_city"])[:100]
+        packed["hc"] = str(doc["hospital_or_city"])[:90]
     if doc.get("raw_summary_en") and not (proc and proc.get("id") in _PROCS_BY_ID):
-        packed["rs"] = str(doc["raw_summary_en"])[:180]
+        packed["rs"] = str(doc["raw_summary_en"])[:160]
 
     if audit.get("quoted_amount_inr") is not None:
         packed["q"] = int(audit["quoted_amount_inr"])
     if audit.get("cost_verdict"):
         packed["v"] = audit["cost_verdict"]
 
-    med_salts = [
-        m["generic_salt"]
+    med_ids = [
+        m["id"]
         for m in (audit.get("matched_medicines") or [])[:6]
-        if m.get("generic_salt") in _MEDS_BY_SALT
+        if m.get("id") in _MEDS_BY_ID
     ]
-    if med_salts:
-        packed["m"] = med_salts
+    if med_ids:
+        packed["m"] = med_ids
 
     scheme_pairs = []
     for s in (elig.get("eligible_schemes") or [])[:5]:
@@ -80,20 +469,38 @@ def _pack_minimal(payload: Dict[str, Any]) -> Dict[str, Any]:
     if hosp_names:
         packed["h"] = hosp_names
 
-    if cf:
-        packed["cf"] = {
-            "t": (cf.get("campaign_title") or "")[:120],
-            "s": (cf.get("english_story") or "")[:750],
+    wf = elig.get("funding_waterfall")
+    if isinstance(wf, dict) and wf.get("total_estimated_bill_inr"):
+        ggr = wf.get("govt_gap_relief") or {}
+        packed["wf"] = {
+            "t": int(wf["total_estimated_bill_inr"]),
+            "p": int(wf.get("primary_scheme_inr") or 0),
+            "pn": str(wf.get("primary_scheme_name") or "")[:65],
+            "r": int(ggr.get("ran_hmcpf_max_inr") or 1500000),
+            "c": int(ggr["state_cmrf_max_inr"]) if ggr.get("state_cmrf_max_inr") else None,
+            "cn": (str(ggr["state_cmrf_scheme"])[:55] if ggr.get("state_cmrf_scheme") else None),
         }
+
+    oldest_date = fresh.get("oldest_verified_date") or elig.get("last_verified_date")
+    if oldest_date:
+        packed["ovd"] = str(oldest_date)[:10]
+
+    if cf:
+        clean_title = sanitize_crowdfunding_text(str(cf.get("campaign_title") or ""))[:110]
+        clean_story = sanitize_crowdfunding_text(str(cf.get("english_story") or ""))[:600]
+        packed["cf"] = {"t": clean_title, "s": clean_story}
 
     return packed
 
 
 def _hydrate_minimal(packed: Dict[str, Any]) -> Dict[str, Any]:
-    """Rebuilds the full template context from a compact stateless payload + local verified catalogs."""
-    proc = _PROCS_BY_ID.get(packed.get("p")) if packed.get("p") else None
+    """Rebuilds the full desk-ready template context from a compact stateless payload + local catalogs."""
+    is_opd = bool(packed.get("opd"))
+    state = packed.get("st")
+    raw_proc = _PROCS_BY_ID.get(packed.get("p")) if packed.get("p") else None
+    proc = enrich_procedure(raw_proc) if raw_proc else None
     quoted_amount = packed.get("q")
-    verdict = packed.get("v") or "NO_QUOTE_PROVIDED"
+    verdict = packed.get("v") or ("OPD_PRESCRIPTION" if is_opd else "NO_QUOTE_PROVIDED")
 
     ratio = None
     if quoted_amount is not None and proc and proc.get("pmjay_max_inr"):
@@ -107,21 +514,16 @@ def _hydrate_minimal(packed: Dict[str, Any]) -> Dict[str, Any]:
     )
 
     matched_meds: List[Dict[str, Any]] = []
-    for salt in packed.get("m") or []:
-        med = _MEDS_BY_SALT.get(salt)
+    for key in packed.get("m") or []:
+        med = _MEDS_BY_ID.get(key) or _MEDS_BY_DISPLAY_SALT.get(key)
         if med:
-            savings_pct = (
-                round((1 - (med["jan_aushadhi_inr"] / med["typical_branded_inr"])) * 100)
-                if med["typical_branded_inr"] > 0
-                else 0
-            )
-            matched_meds.append({**med, "estimated_savings_pct": max(savings_pct, 0)})
+            matched_meds.append(enrich_medicine(med))
 
     default_qs = get_default_doctor_questions()
     doctor_questions = list(proc.get("doctor_questions", default_qs)) if proc else list(default_qs)
     if matched_meds:
         ja_q = get_jan_aushadhi_doctor_question()
-        if ja_q:
+        if ja_q and ja_q not in doctor_questions:
             doctor_questions.append(ja_q)
 
     eligible_schemes: List[Dict[str, Any]] = []
@@ -129,40 +531,82 @@ def _hydrate_minimal(packed: Dict[str, Any]) -> Dict[str, Any]:
         if isinstance(pair, list) and len(pair) == 2 and pair[0] in _SCHEMES_BY_ID:
             s_obj = dict(_SCHEMES_BY_ID[pair[0]])
             s_obj["status"] = pair[1]
+            s_obj["required_documents"] = list(s_obj.get("required_docs") or [])
             eligible_schemes.append(s_obj)
-    if not eligible_schemes:
+    if not is_opd and not eligible_schemes:
         default_scheme = get_default_fallback_scheme()
         if default_scheme:
             s_obj = dict(default_scheme)
             s_obj["status"] = "CHECK_ELIGIBILITY"
+            s_obj["required_documents"] = list(s_obj.get("required_docs") or [])
             eligible_schemes.append(s_obj)
 
     nearby_hospitals = [
-        _HOSPITALS_BY_NAME[name]
+        _format_hospital_card(_HOSPITALS_BY_NAME[name])
         for name in (packed.get("h") or [])
         if name in _HOSPITALS_BY_NAME
     ]
 
-    cf_raw = packed.get("cf")
-    crowdfunding_kit = None
-    if isinstance(cf_raw, dict):
-        fallback_cf = build_crowdfunding_fallback_draft(None, {}, {})
-        crowdfunding_kit = {
-            **fallback_cf,
-            "campaign_title": cf_raw.get("t") or fallback_cf["campaign_title"],
-            "english_story": cf_raw.get("s") or fallback_cf["english_story"],
+    wf_raw = packed.get("wf")
+    funding_waterfall = None
+    if isinstance(wf_raw, dict) and wf_raw.get("t"):
+        funding_waterfall = {
+            "total_estimated_bill_inr": int(wf_raw["t"]),
+            "primary_scheme_inr": int(wf_raw.get("p") or 0),
+            "primary_scheme_name": wf_raw.get("pn") or "Ayushman Bharat (PM-JAY)",
+            "govt_gap_relief": {
+                "ran_hmcpf_max_inr": int(wf_raw.get("r") or 1500000),
+                "state_cmrf_max_inr": wf_raw.get("c"),
+                "state_cmrf_scheme": wf_raw.get("cn"),
+            },
         }
 
     doc_out = {
         "diagnosis_or_procedure": (proc["name"] if proc else packed.get("pt")),
         "hospital_or_city": packed.get("hc"),
         "raw_summary_en": packed.get("rs"),
+        "state": state,
     }
 
-    return {
+    cf_raw = packed.get("cf")
+    crowdfunding_kit = None
+    if isinstance(cf_raw, dict):
+        fallback_cf = build_crowdfunding_fallback_draft(
+            doc_out,
+            {"state": state, "procedure": doc_out.get("diagnosis_or_procedure")},
+            {"quoted_amount_inr": quoted_amount, "matched_procedure": proc},
+        )
+        crowdfunding_kit = {
+            **fallback_cf,
+            "campaign_title": sanitize_crowdfunding_text(cf_raw.get("t") or fallback_cf["campaign_title"]),
+            "english_story": sanitize_crowdfunding_text(cf_raw.get("s") or fallback_cf["english_story"]),
+        }
+
+    opd_channels = []
+    if is_opd:
+        handoff = get_handoff_links()
+        opd_channels.append(
+            {
+                "channel": "Jan Aushadhi Kendra (PMBJP)",
+                "details": "50–85% savings on identical generic salts; check stock via Jan Aushadhi Sugam app or toll-free 1800-180-8080.",
+                "url": handoff.get("janaushadhi_portal"),
+            }
+        )
+        if any(m.get("amrit_eligible") for m in matched_meds):
+            opd_channels.append(
+                {
+                    "channel": "AMRIT Pharmacy (HLL / MoHFW)",
+                    "details": "Up to 50% discount off MRP on high-cost oncology/cardiac branded drugs even on private prescriptions.",
+                    "url": handoff.get("amrit_portal"),
+                }
+            )
+
+    base_card: Dict[str, Any] = {
         "lang_code": packed.get("l", "hi-IN"),
+        "is_opd_only": is_opd,
         "document": doc_out,
         "audit": {
+            "is_opd_only": is_opd,
             "matched_procedure": proc,
             "quoted_amount_inr": quoted_amount,
             "cost_verdict": verdict,
@@ -172,13 +616,21 @@ def _hydrate_minimal(packed: Dict[str, Any]) -> Dict[str, Any]:
             "doctor_questions": doctor_questions[:4],
         },
         "eligibility": {
-            "last_verified_date": SCHEMES_DB["metadata"]["last_verified_date"],
+            "is_opd_only": is_opd,
+            "resolved_profile": {"state": state},
+            "last_verified_date": packed.get("ovd") or SCHEMES_DB["metadata"]["last_verified_date"],
             "eligible_schemes": eligible_schemes,
+            "opd_savings_channels": opd_channels,
+            "funding_waterfall": funding_waterfall,
             "nearby_hospitals": nearby_hospitals,
             "handoff_links": get_handoff_links(),
         },
+        "freshness": {
+            "oldest_verified_date": packed.get("ovd"),
+        },
         "crowdfunding_kit": crowdfunding_kit,
     }
+    return enrich_card_for_display(base_card)
 
 
 def encode_card_token(payload: Dict[str, Any]) -> str:
@@ -206,7 +658,7 @@ def decode_card_token(token: str) -> Optional[Dict[str, Any]]:
         if not isinstance(data, dict):
             return None
         if "audit" in data and "eligibility" in data:
-            return data
+            return enrich_card_for_display(data)
         return _hydrate_minimal(data)
     except Exception:
         return None

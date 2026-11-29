@@ -1,14 +1,11 @@
 """Gemini (google-genai) LLM & Vision layer for Raahat's Hybrid Architecture:
   1. First-pass structured request parser (parse_request) on GEMINI_PARSER_MODEL
-     (handles multilingual intent, language, city->state mapping, canonical procedure_id,
-      card ownership, crowdfunding distress, and structured medicines — ZERO regex heuristics)
+     (outputs canonical procedure_id, normalized_procedure, quoted_amount_inr, patient_age,
+      state, district, is_opd_only, ration_card_type, occupation_group, has_ayushman_card,
+      wants_crowdfunding, and structured medicines [{brand, generic_salt, dose}])
   2. Vision OCR extraction (extract_medical_document_gemini) on GEMINI_MODEL (low thinking)
-  3. Stage-specific Structured Output reply generators (DualReply: voice_script <=320 chars + short-bullet whatsapp_text):
-     - generate_intake_reply     (stage == "INTAKE": 1 empathetic line + 1 single slot question, ZERO schemes)
-     - generate_audit_reply      (stage == "AUDIT": max 5 structured bullets grounded in audit.py + eligibility.py)
-     - generate_followup_reply   (stage == "FOLLOW_UP": answers ONLY the specific action/question, no scheme dump)
-     - generate_non_navigation_reply (out_of_scope / greeting / unclear_or_gibberish / medical_advice)
-  4. Crowdfunding kit generation & optional live .gov.in Search Grounding
+  3. Stage-specific Structured Output reply generators (DualReply: voice_script <=320 chars + short-bullet whatsapp_text)
+  4. Zero-bracket crowdfunding kit generation & sources.json-restricted live .gov.in Search Grounding
 """
 from __future__ import annotations
 
@@ -23,15 +20,18 @@ from pydantic import BaseModel, Field
 
 from app.config import Settings
 from app.engine.audit import PROCEDURES_DB
-from app.engine.crowdfunding import build_crowdfunding_fallback_draft
+from app.engine.crowdfunding import (
+    build_crowdfunding_fallback_draft,
+    sanitize_crowdfunding_kit,
+)
 from app.engine.eligibility import (
     HOSPITALS_DB,
     SCHEMES_DB,
     get_crowdfunding_platform_names,
     get_handoff_links,
     get_live_search_disclaimer,
-    get_trusted_gov_domains,
 )
+from app.engine.freshness import get_allowed_gov_source_domains
 from app.engine.guardrails import (
     LANGUAGE_SCRIPT_INSTRUCTIONS,
     SYSTEM_GUARDRAIL,
@@ -71,6 +71,9 @@ class ParsedRequest(BaseModel):
     patient_age: Optional[int] = None
     state: Optional[str] = None
     district: Optional[str] = None
+    is_opd_only: bool = False
+    ration_card_type: Optional[Literal["BPL", "APL", "AAY"]] = None
+    occupation_group: Optional[Literal["cooperative", "salaried_esic", "govt_defence", "construction"]] = None
     has_ration_card: Optional[bool] = None
     has_ayushman_card: Optional[bool] = None
     wants_crowdfunding: bool = False
@@ -80,11 +83,12 @@ class ParsedRequest(BaseModel):
 class ExtractedMedicalDoc(BaseModel):
     readable: bool = True
     document_type: Literal["prescription", "quotation", "lab_report", "discharge_summary", "other"] = "other"
+    is_opd_only: bool = False
     procedure_id: Optional[str] = None
     diagnosis_or_procedure: Optional[str] = None
     procedures: List[str] = Field(default_factory=list)
     quoted_amount_inr: Optional[float] = None
-    medicines: List[str] = Field(default_factory=list)
+    medicines: List[ParsedMedicine] = Field(default_factory=list)
     hospital_or_city: Optional[str] = None
     state: Optional[str] = None
     district: Optional[str] = None
@@ -118,7 +122,8 @@ class CrowdfundingDraft(BaseModel):
 
 def _format_procedure_catalog() -> str:
     return "\n".join(
-        f"  - {p['id']}: {p['name']}" for p in PROCEDURES_DB.get("procedures", [])
+        f"  - {p['id']}: {p.get('canonical_name') or p.get('name')}"
+        for p in PROCEDURES_DB.get("procedures", [])
     )
 
 
@@ -132,7 +137,7 @@ def _format_state_scheme_codes() -> str:
     codes = [
         s.get("short_code") or s["name"]
         for s in SCHEMES_DB.get("schemes", [])
-        if s.get("scope") == "State"
+        if s.get("role") == "state_converged"
     ]
     return " / ".join(codes)
 
@@ -164,24 +169,32 @@ def _generate_with_model_fallback(
     contents: Any,
     config: types.GenerateContentConfig,
 ) -> Any:
+    import time
+
     last_exc: Optional[Exception] = None
     seen: List[str] = []
     for model_name in models:
         if not model_name or model_name in seen:
             continue
         seen.append(model_name)
-        try:
-            return client.models.generate_content(
-                model=model_name,
-                contents=contents,
-                config=config,
-            )
-        except Exception as exc:
-            last_exc = exc
-            if _is_transient_gemini_error(exc) or "404" in str(exc) or "NOT_FOUND" in str(exc):
-                logger.warning("Gemini model '%s' failed (%s); trying next fallback model...", model_name, str(exc)[:140])
-                continue
-            raise
+        for attempt in range(2):
+            try:
+                return client.models.generate_content(
+                    model=model_name,
+                    contents=contents,
+                    config=config,
+                )
+            except Exception as exc:
+                last_exc = exc
+                msg_upper = str(exc).upper()
+                if attempt == 0 and ("503" in msg_upper or "UNAVAILABLE" in msg_upper):
+                    logger.warning("Gemini model '%s' returned 503; retrying once in 1.5s...", model_name)
+                    time.sleep(1.5)
+                    continue
+                if _is_transient_gemini_error(exc) or "404" in msg_upper or "NOT_FOUND" in msg_upper:
+                    logger.warning("Gemini model '%s' failed (%s); trying next fallback model...", model_name, str(exc)[:140])
+                    break
+                raise
     assert last_exc is not None
     raise last_exc
 
@@ -238,12 +251,12 @@ def _build_parser_system_instruction() -> str:
     return f"""You are the strict first-pass intent router and multilingual slot parser for "Raahat", an Indian healthcare cost-transparency & government scheme navigator.
 
 Known catalog of government schemes: {_format_scheme_names()}
-Known canonical procedure IDs (use EXACT procedure_id when the user's procedure clearly matches one, otherwise null):
+Known canonical procedure IDs (use EXACT procedure_id when the user's procedure/test clearly matches one, otherwise null):
 {_format_procedure_catalog()}
 
 Classify EVERY incoming user message into EXACTLY ONE intent:
 1. "healthcare_navigation":
-   - Starting or asking about hospital bills/quotations/estimates, medical procedures/diagnoses, medicine/Jan Aushadhi costs, Indian government health schemes, empanelled hospitals, or medical crowdfunding.
+   - Starting or asking about hospital bills/quotations/estimates, medical procedures/diagnoses/scans, monthly/OPD prescription medicines or Jan Aushadhi/AMRIT prices, Indian government health schemes, empanelled hospitals, or medical crowdfunding.
 2. "doc_followup":
    - Answering a pending intake question (check pending_slot in session_summary — e.g., user simply says "Maharashtra", "72", "Pune", "yes ration card"), OR asking a follow-up question referring to an active healthcare case/document in session_summary ("which hospitals?", "what questions to ask doctor?", "what documents needed?", "check medicines").
 3. "medical_advice":
@@ -266,17 +279,20 @@ LANGUAGE DETECTION RULES:
 
 SLOT EXTRACTION RULES (EXTRACT ONLY FROM CURRENT MESSAGE):
 - procedure_id: Exact canonical ID from the list above if matched, else null.
-- normalized_procedure: Clean English medical procedure/diagnosis name (normalize vernacular/colloquial Indian terms into standard English).
+- normalized_procedure: Clean English medical procedure/diagnosis/scan name (normalize vernacular/colloquial Indian terms into standard English).
 - quoted_amount_inr: Numeric INR float/int (convert spoken/regional lakhs & crores accurately, e.g., "2.5 lakh" / "अडीच लाख" / "ಎರಡೂವರೆ ಲಕ್ಷ" -> 250000).
 - patient_age: Integer age in years (1..115) if stated.
 - state & district: Normalize ANY Indian village, town, city, or district (in any script/spelling) to its canonical English Indian state name and district/city name (e.g., Hubli/Hubballi/ಹುಬ್ಬಳ್ಳಿ -> state="Karnataka", district="Hubli-Dharwad"; Pune/पुण्यात -> state="Maharashtra", district="Pune"; Ahmedabad/Amdavad/અમદાવાદ -> state="Gujarat", district="Ahmedabad").
-- has_ration_card: true if user explicitly confirms having a BPL/Antyodaya/NFSA/Yellow/Orange/White/Ration card; false if user explicitly says they do NOT have one; otherwise null.
+- is_opd_only: true ONLY when the user is asking exclusively about routine monthly prescription pills, OPD tablets/inhalers/medicines, or pharmacy generic prices WITH NO surgery, hospitalization, admission, or inpatient hospital bill; otherwise false.
+- ration_card_type: "BPL", "APL", or "AAY" if explicitly mentioned (e.g., "APL family" / "white ration card" -> "APL", "BPL" / "yellow ration card" -> "BPL", "Antyodaya" -> "AAY"); otherwise null.
+- occupation_group: "cooperative" (co-operative society/SHG/Yeshasvini member), "salaried_esic" (ESIC insured/salaried factory/shop worker <=21k/mo), "govt_defence" (central govt/CGHS/ex-serviceman/ECHS), or "construction" (registered construction/BOCW worker); otherwise null.
+- has_ration_card: true if user explicitly confirms having any ration card (BPL/APL/AAY/NFSA/Yellow/Orange/White); false if explicitly denied; otherwise null.
 - has_ayushman_card: true if user explicitly confirms having an Ayushman/PM-JAY/state health card; false if explicitly denied; otherwise null.
 - wants_crowdfunding: true ONLY if the user explicitly asks for crowdfunding/donations/fundraising/NGO help OR clearly expresses inability to afford treatment / financial distress ("paise nahi hai", "cannot afford", "help raise funds", etc.); otherwise false.
-- medicines: List of structured objects {{"brand": str|null, "generic_salt": str|null, "dose": str|null}} for every medicine mentioned, normalizing well-known Indian brands to their generic salt & unit dose (e.g., "Atorva 20" -> {{"brand": "Atorva", "generic_salt": "Atorvastatin", "dose": "20mg"}}).
+- medicines: List of structured objects {{"brand": str|null, "generic_salt": str|null, "dose": str|null}} for every medicine/implant mentioned, normalizing Indian brands to their canonical generic salt and exact unit dose (`mg`, `mcg`, `IU`, `ml` — e.g., "Atorva 20" -> {{"brand": "Atorva", "generic_salt": "Atorvastatin", "dose": "20mg"}}, "Telma 40" -> {{"brand": "Telma", "generic_salt": "Telmisartan", "dose": "40mg"}}).
 - If pending_slot == "age" and the user writes just "72" or "75 saal", extract patient_age = 72 / 75 and classify as "doc_followup".
 - If pending_slot == "state" and the user writes "Maharashtra" or "Pune", extract state = "Maharashtra" (and district = "Pune") and classify as "doc_followup".
-- For out_of_scope, greeting, or unclear_or_gibberish, keep all clinical/financial slots null/empty and wants_crowdfunding = false."""
+- For out_of_scope, greeting, or unclear_or_gibberish, keep all clinical/financial slots null/empty and is_opd_only/wants_crowdfunding = false."""
 
 
 def parse_request(
@@ -339,7 +355,7 @@ def parse_request(
         parsed = parsed.model_copy(update={"intent": "healthcare_navigation"})
 
     logger.info(
-        "Parsed request: intent=%s lang=%s proc_id=%s proc=%s quote=%s age=%s state=%s district=%s cf=%s meds=%d",
+        "Parsed request: intent=%s lang=%s proc_id=%s proc=%s quote=%s age=%s state=%s district=%s opd=%s rc=%s occ=%s cf=%s meds=%d",
         parsed.intent,
         parsed.language_code,
         parsed.procedure_id,
@@ -348,6 +364,9 @@ def parse_request(
         parsed.patient_age,
         parsed.state,
         parsed.district,
+        parsed.is_opd_only,
+        parsed.ration_card_type,
+        parsed.occupation_group,
         parsed.wants_crowdfunding,
         len(parsed.medicines),
     )
@@ -361,8 +380,10 @@ def _build_vision_ocr_prompt() -> str:
     return f"""You are reading an Indian medical prescription, diagnostic lab report, discharge summary, or hospital cost quotation photo.
 Extract ONLY facts explicitly visible in the image. Never invent numbers or medicines.
 - Convert INR total estimate to a clean numeric float (e.g., Rs. 2,80,000/- -> 280000).
-- If the diagnosis or procedure matches one of these canonical IDs, set procedure_id accordingly (else null):
+- Set is_opd_only=true ONLY if this is purely an outpatient prescription of routine pills/tablets/inhalers with NO advised surgery, procedure, hospitalization, or inpatient cost quotation.
+- If a diagnosis/procedure/scan matches one of these canonical IDs, set procedure_id accordingly (else null):
 {_format_procedure_catalog()}
+- Extract every prescribed medicine as {{"brand": str|null, "generic_salt": str|null, "dose": str|null}} with exact strength unit (mg, mcg, IU, ml).
 - If a hospital city/address is visible, infer canonical Indian `state` and `district` (e.g., Hubli -> state="Karnataka", district="Hubli-Dharwad").
 - Set readable=false if the image is too blurry, dark, or clearly not a medical document, and explain briefly in raw_summary_en."""
 
@@ -491,7 +512,7 @@ def generate_audit_reply(
     disclaimer_shown: bool,
     settings: Settings,
 ) -> Dict[str, str]:
-    """Delivers the tailored cost audit & matched schemes in crisp short bullets + <320 char voice."""
+    """Delivers the tailored cost audit & matched schemes (or OPD-only 3-channel medicine savings) in crisp bullets."""
     client = _get_client(settings)
     lang_instruction = LANGUAGE_SCRIPT_INSTRUCTIONS.get(
         lang_code, LANGUAGE_SCRIPT_INSTRUCTIONS["hi-IN"]
@@ -503,12 +524,14 @@ def generate_audit_reply(
         else "OMIT_DISCLAIMER: The disclaimer was ALREADY given earlier. DO NOT repeat 'not a doctor' or 'not medical advice' anywhere."
     )
 
+    is_opd_only = bool(eligibility_result.get("is_opd_only") or audit_result.get("is_opd_only"))
     handoff = eligibility_result.get("handoff_links") or get_handoff_links()
     beneficiary_portal = str(handoff.get("beneficiary_portal", "")).replace("https://", "").rstrip("/")
     sarathi_wa = str(handoff.get("ayushman_sarathi_whatsapp", ""))
     state_scheme_codes = _format_state_scheme_codes()
 
     verified_facts = {
+        "is_opd_only": is_opd_only,
         "patient_slots": slots,
         "uploaded_document": doc_data,
         "deterministic_cost_audit": audit_result,
@@ -516,6 +539,23 @@ def generate_audit_reply(
         "crowdfunding_kit_generated": bool(crowdfunding_kit),
         "live_gov_search_notes": live_gov_notes,
     }
+
+    if is_opd_only:
+        formatting_rules = """FORMATTING RULES (OPD PRESCRIPTION ONLY — ZERO INPATIENT HOSPITAL SCHEMES):
+1. "voice_script": MAX 310 CHARACTERS plain speech in native script (ZERO markdown/bullets/emojis/URLs). Share exact Jan Aushadhi / AMRIT / NPPA savings for the matched medicines and advise confirming exact salt & strength with the doctor/pharmacist.
+2. "whatsapp_text": AT MOST 5 SHORT BULLETS (*Bold Labels:*).
+   - STRICT PROHIBITION: Do NOT pitch inpatient PM-JAY, MJPJAY, AB-ArK, or hospital admission schemes for OPD pills!
+   - List each matched medicine's exact salt & strength with Jan Aushadhi MRP vs branded MRP (and AMRIT Pharmacy / NPPA cap when applicable).
+   - Include Jan Aushadhi Sugam app / toll-free `1800-180-8080` and 1 short line advising to confirm exact salt & strength with a licensed pharmacist or doctor before switching brands."""
+    else:
+        formatting_rules = f"""FORMATTING RULES (STRICT — NO WALLS OF TEXT):
+1. "voice_script": MAX 310 CHARACTERS (plain natural speech in native script, ZERO markdown, ZERO bullets, ZERO emojis, ZERO URLs). Summarize the cost verdict + top 1-2 eligible schemes (or funding waterfall if >₹5L) from VERIFIED_FACTS warmly.
+2. "whatsapp_text": Clean WhatsApp format using AT MOST 5 SHORT BULLET POINTS (each bullet 1-2 short lines max, starting with a *Bold Label:*). ZERO long paragraphs!
+   - Bullet 1 (*Rate Check:*): Quoted cost vs indicative government package range from VERIFIED_FACTS (mention NPPA implant caps or govt-reserved/double-billing protection if present in VERIFIED_FACTS).
+   - Bullet 2 (*Best Free Cover:*): Highlight matched schemes from VERIFIED_FACTS.deterministic_scheme_eligibility.eligible_schemes (senior 70+ universal cover, state scheme such as {state_scheme_codes}, APL co-pay/referral rules if APL, Section 41AA charity beds if Maharashtra). If `funding_waterfall` is present, show the 3-step waterfall (Primary Cover -> RAN/CMRF at Govt/RCC -> Remaining Gap). If `conditional_tier_c_check` is present, include that single brief check without dumping unrelated occupational schemes.
+   - Bullet 3 (*Documents:*): Exact short doc list taken from matched schemes' `required_docs`.
+   - Bullet 4 (*Next Step:*): Mention Ayushman Mitra desk + official portal (`{beneficiary_portal}` / WhatsApp `{sarathi_wa}`). If `live_gov_search_notes` is present, transparently note it was freshly checked from official `.gov.in` sources.
+   - Do NOT ask again for State or Age (already collected!). Do NOT dump all doctor questions or full hospital list here (user has action buttons right below)."""
 
     user_prompt = f"""Target Language Code: {lang_code}
 Target Script Rule: {lang_instruction}
@@ -535,14 +575,7 @@ Current User Input:
 VERIFIED_FACTS (GROUND TRUTH — NEVER INVENT NUMBERS OR SCHEMES):
 {json.dumps(verified_facts, ensure_ascii=False)}
 
-FORMATTING RULES (STRICT — NO WALLS OF TEXT):
-1. "voice_script": MAX 310 CHARACTERS (plain natural speech in native script, ZERO markdown, ZERO bullets, ZERO emojis, ZERO URLs). Summarize the cost verdict + top 1-2 eligible schemes from VERIFIED_FACTS warmly.
-2. "whatsapp_text": Clean WhatsApp format using AT MOST 5 SHORT BULLET POINTS (each bullet 1-2 short lines max, starting with a *Bold Label:*). ZERO long paragraphs!
-   - Bullet 1 (*Rate Check:*): Quoted cost vs indicative government package range from VERIFIED_FACTS (only if matched).
-   - Bullet 2 (*Best Free Cover:*): Highlight the top eligible schemes from VERIFIED_FACTS.deterministic_scheme_eligibility.eligible_schemes (including any senior universal 70+ scheme and state scheme such as {state_scheme_codes} when present).
-   - Bullet 3 (*Documents:*): Exact short doc list taken from the matched schemes' required_documents.
-   - Bullet 4 (*Next Step:*): Mention checking the Ayushman Mitra desk + official portal (`{beneficiary_portal}` / WhatsApp `{sarathi_wa}`).
-   - Do NOT ask again for State or Age (already collected!). Do NOT dump all doctor questions or full hospital list here (user has action buttons right below for Hospitals, Doctor Questions, and Medicines!).
+{formatting_rules}
 
 {_language_override_block(lang_code, previous_lang)}"""
 
@@ -576,34 +609,78 @@ def generate_followup_reply(
     history: List[Dict[str, str]],
     crowdfunding_kit: Optional[Dict[str, Any]],
     settings: Settings,
+    playbooks: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, str]:
     """Answers ONLY the follow-up action or question without re-dumping Turn 1 schemes or re-asking slots."""
     client = _get_client(settings)
     lang_instruction = LANGUAGE_SCRIPT_INSTRUCTIONS.get(
         lang_code, LANGUAGE_SCRIPT_INSTRUCTIONS["hi-IN"]
     )
+    is_opd_only = bool(
+        (eligibility_result or {}).get("is_opd_only")
+        or (audit_result or {}).get("is_opd_only")
+        or slots.get("is_opd_only")
+    )
     handoff = (eligibility_result or {}).get("handoff_links") or get_handoff_links()
     hospitals_dir = str(
         handoff.get("hospitals_directory") or HOSPITALS_DB["metadata"]["source_url"]
     ).replace("https://", "").rstrip("/")
+    ja_portal = str(handoff.get("janaushadhi_portal") or "https://pmbi.co.in/").replace("https://", "").rstrip("/")
+
+    doctor_q_instruction = (
+        "FOCUS EXCLUSIVELY ON SAFE OPD PHARMACIST / DOCTOR QUESTIONS: "
+        "Give ONLY 3 concise, polite questions the patient can ask their doctor or pharmacist about switching to "
+        "exact-salt, exact-strength Jan Aushadhi or AMRIT generic equivalents (mentioning the matched medicines if any). "
+        "STRICT PROHIBITION: Do NOT mention inpatient PM-JAY/hospital admission schemes or re-ask age/state."
+        if is_opd_only
+        else (
+            "FOCUS EXCLUSIVELY ON DOCTOR / BILLING DESK QUESTIONS & DOUBLE-BILLING PROTECTION: "
+            "Give 3-4 concise, polite, practical questions from VERIFIED_CONTEXT.audit_result.doctor_questions "
+            "AND explicitly add 1 short bullet highlighting key items from VERIFIED_CONTEXT.audit_result.package_inclusions "
+            "that hospitals CANNOT double-bill separately (e.g., bed, OT, surgeon/anaesthetist fees, routine labs/meds) plus NPPA implant caps if present. "
+            "DO NOT re-dump scheme summaries, DO NOT re-ask age or state, DO NOT repeat any medical-advice disclaimer."
+        )
+    )
 
     action_focus_map = {
-        "doctor_questions": (
-            "FOCUS EXCLUSIVELY ON DOCTOR / BILLING DESK QUESTIONS: "
-            "Give ONLY 3-4 concise, polite, practical questions from VERIFIED_CONTEXT.audit_result.doctor_questions "
-            "translated naturally into the target language. "
-            "DO NOT re-dump scheme summaries, DO NOT re-ask age or state, DO NOT repeat any medical-advice disclaimer."
-        ),
+        "doctor_questions": doctor_q_instruction,
         "hospitals": (
-            "FOCUS EXCLUSIVELY ON NEARBY EMPANELLED HOSPITALS: "
-            "List ONLY the matched empanelled hospitals from VERIFIED_CONTEXT.eligibility_result.nearby_hospitals "
-            f"(name, public/private, city) plus 1 short line on visiting their Ayushman Mitra desk / {hospitals_dir}. "
+            "FOCUS EXCLUSIVELY ON NEARBY EMPANELLED, GOVT & RCC HOSPITALS: "
+            "List ONLY the matched hospitals from VERIFIED_CONTEXT.eligibility_result.nearby_hospitals "
+            "(name, facility_type like Government / Regional Cancer Centre / Charitable Trust, district, and explicitly tag "
+            "'AMRIT Pharmacy' and/or 'Jan Aushadhi' where has_amrit_pharmacy / has_jan_aushadhi is true) plus 1 short line "
+            f"on visiting their Ayushman Mitra desk / {hospitals_dir}. "
             "DO NOT re-dump all schemes, DO NOT re-ask age or state."
         ),
+        "doc_checklist": (
+            "FOCUS EXCLUSIVELY ON REQUIRED DOCUMENTS CHECKLIST: "
+            "List ONLY the exact `required_docs` for the patient's matched schemes from VERIFIED_CONTEXT.eligibility_result.eligible_schemes "
+            "(grouped concisely by scheme or deduplicated in <= 4 short bullets). "
+            "Include 1 brief privacy reminder: carry originals/photocopies to the Ayushman Mitra desk — NEVER send Aadhaar or ID numbers in WhatsApp chat. "
+            "DO NOT ask for Aadhaar/ration numbers, DO NOT re-dump cost rates or re-ask age/state."
+        ),
+        "refusal_playbook": (
+            "FOCUS EXCLUSIVELY ON HOSPITAL REFUSAL COUNTER-SCRIPT & ESCALATION (FROM VERIFIED_CONTEXT.playbooks): "
+            "Using ONLY VERIFIED_CONTEXT.playbooks, output at most 5 concise bold-labeled bullets covering: "
+            "1) *What to Say at Desk:* polite, firm counter-script from `what_to_say_at_desk`; "
+            "2) *Immediate Steps:* 2 key rights/steps (written denial slip / itemized receipt); "
+            "3) *Escalation Helplines:* exact state SHA helpline + National `14555` (and Maharashtra Charity Commissioner `1800-222-270` if applicable); "
+            "4) *Ready Grievance Message:* concise copy-ready complaint from `grievance_template` using actual hospital/city/procedure. "
+            "STRICT RULE: ZERO square-bracket placeholders like [Hospital] or [Name]! Translate cleanly into the target language."
+        ),
+        "jan_aushadhi_finder": (
+            "FOCUS EXCLUSIVELY ON FINDING JAN AUSHADHI & AMRIT STORES: "
+            "Give concise, actionable steps in <= 4 bullets: "
+            f"1) Download the *Jan Aushadhi Sugam* mobile app or visit `{ja_portal}` to locate the nearest PMBJP Kendra; "
+            "2) Call the toll-free Jan Aushadhi helpline *1800-180-8080* for store locator & stock help; "
+            "3) Mention nearest district/government hospital *AMRIT Pharmacy* counter (up to 50% off MRP even on private prescriptions, naming any nearby_hospitals with has_amrit_pharmacy/has_jan_aushadhi if available); "
+            "4) Remind to confirm exact salt & strength with the pharmacist. "
+            "STRICT PROHIBITION: Do NOT pitch inpatient PM-JAY or hospital admission schemes!"
+        ),
         "medicines": (
-            "FOCUS EXCLUSIVELY ON MEDICINE / JAN AUSHADHI SAVINGS: "
-            "If VERIFIED_CONTEXT.audit_result.matched_medicines has items, list their Jan Aushadhi generic salt & price vs branded price clearly in bullets. "
-            "If matched_medicines is empty, warmly invite the user to send a photo of their prescription or speak/type the medicine names so Raahat can check Jan Aushadhi generic prices. "
+            "FOCUS EXCLUSIVELY ON MEDICINE / JAN AUSHADHI / AMRIT / NPPA SAVINGS: "
+            "If VERIFIED_CONTEXT.audit_result.matched_medicines has items, list their generic salt & exact strength with Jan Aushadhi MRP, AMRIT eligibility, or NPPA ceiling vs branded price, plus 1 line advising doctor/pharmacist confirmation. "
+            "If matched_medicines is empty, warmly invite the user to send a photo of their prescription or speak/type the medicine names so Raahat can check generic prices. "
             "DO NOT re-dump hospital schemes or re-ask age/state."
         ),
     }
@@ -618,10 +695,12 @@ def generate_followup_reply(
     )
 
     verified_context = {
+        "is_opd_only": is_opd_only,
         "patient_slots": slots,
         "audit_result": audit_result,
         "eligibility_result": eligibility_result,
         "crowdfunding_kit": crowdfunding_kit,
+        "playbooks": playbooks,
     }
 
     user_prompt = f"""Target Language Code: {lang_code}
@@ -663,7 +742,17 @@ FORMATTING RULES (STRICT):
             thinking_config=_low_thinking_config(192),
         ),
     )
-    return _finalize_dual_reply(resp)
+    pair = _finalize_dual_reply(resp)
+    if action_type == "refusal_playbook":
+        from app.engine.crowdfunding import sanitize_crowdfunding_text
+        pair["whatsapp_text"] = sanitize_crowdfunding_text(
+            pair["whatsapp_text"], slots=slots, audit_result=audit_result
+        )
+        pair["voice_script"] = clean_spoken_for_tts(
+            sanitize_crowdfunding_text(pair["voice_script"], slots=slots, audit_result=audit_result),
+            max_chars=345,
+        )
+    return pair
 
 
 # ---------- 4. HARD-GATED NON-NAVIGATION REPLY (ZERO DOC / ZERO SCHEMES / ZERO PM-JAY) ----------
@@ -743,7 +832,7 @@ User Message:
     return _finalize_dual_reply(resp)
 
 
-# ---------- 5. CROWDFUNDING KIT & LIVE .GOV.IN SEARCH GROUNDING ----------
+# ---------- 5. ZERO-BRACKET CROWDFUNDING KIT & LIVE .GOV.IN SEARCH GROUNDING ----------
 
 
 def generate_crowdfunding_kit_gemini(
@@ -754,16 +843,16 @@ def generate_crowdfunding_kit_gemini(
     audit_result: Dict[str, Any],
     settings: Settings,
 ) -> Dict[str, Any]:
-    """Converts a family's vernacular story + hospital estimate into an English fundraiser pack."""
+    """Converts a family's vernacular story + hospital estimate into a ready-to-paste English fundraiser pack with ZERO [brackets]."""
     fallback = build_crowdfunding_fallback_draft(doc_data, slots, audit_result)
     platforms_text = ", ".join(get_crowdfunding_platform_names()) or "verified medical crowdfunding platforms"
     try:
         client = _get_client(settings)
         prompt = f"""Turn this Indian family's spoken medical situation and verified document details into a compassionate, transparent, factual English crowdfunding draft ready for {platforms_text}.
-Do NOT invent patient names or fake facts—use placeholders like [Patient Name] where unknown.
-- campaign_title: Compelling 8-12 word English headline
-- english_story: Empathetic 120-160 word English fundraiser story clearly stating the procedure, estimated cost, hospital/city, and why public support is needed.
-- whatsapp_share_text: Short, heartfelt WhatsApp forward message (< 350 chars) with [Campaign Link] placeholder.
+STRICT RULE: NEVER use square-bracket placeholders like [Patient Name], [Hospital], or [Campaign Link]. If a patient's name or exact hospital name is unknown, write natural phrases like "our family member" or "a hospital in <city>" so the text is immediately ready to publish.
+- campaign_title: Compelling 8-12 word English headline (zero square brackets)
+- english_story: Empathetic 120-160 word English fundraiser story clearly stating the procedure, estimated cost, city/hospital, and why public support is needed (zero square brackets).
+- whatsapp_share_text: Short, heartfelt WhatsApp forward message (< 350 chars) ending naturally without square brackets.
 
 Family's Spoken Context: {user_story}
 Document Data: {json.dumps(doc_data, ensure_ascii=False)}
@@ -786,12 +875,13 @@ Cost Audit: {json.dumps({"procedure": (audit_result.get("matched_procedure") or 
             if getattr(resp, "parsed", None) is not None and isinstance(resp.parsed, CrowdfundingDraft)
             else _safe_json_loads(resp.text)
         )
-        return {
+        merged = {
             **fallback,
             "campaign_title": parsed.get("campaign_title") or fallback["campaign_title"],
             "english_story": parsed.get("english_story") or fallback["english_story"],
             "whatsapp_share_text": parsed.get("whatsapp_share_text") or fallback["whatsapp_share_text"],
         }
+        return sanitize_crowdfunding_kit(merged, doc_data=doc_data, slots=slots, audit_result=audit_result)
     except Exception as exc:
         logger.warning("Gemini crowdfunding draft failed; using deterministic template: %s", exc)
         return fallback
@@ -801,16 +891,19 @@ def search_live_gov_policy_gemini(
     user_query: str,
     state: Optional[str],
     settings: Settings,
+    *,
+    reason: str = "non_focus_state",
 ) -> Optional[Dict[str, Any]]:
-    """Layer 3 freshness fallback: live Google Search grounding scoped to trusted domains from data/schemes.json."""
+    """Layer 3 freshness / KB-miss fallback strictly scoped to official base_domain entries in data/sources.json."""
     try:
         client = _get_client(settings)
         state_clause = f" in {state}" if state else ""
-        domains_clause = " OR ".join(f"site:{d}" for d in get_trusted_gov_domains())
+        allowed_domains = get_allowed_gov_source_domains()
+        domains_clause = " OR ".join(f"site:{d}" for d in allowed_domains)
         prompt = (
-            f"Search official Indian central and state government healthcare portals "
+            f"Search ONLY official Indian government & statutory healthcare portals "
             f"({domains_clause}) "
-            f"for recent or state-specific government medical scheme information relevant to: "
+            f"for verified healthcare scheme, package-rate, or medicine-cap information relevant to: "
             f"'{user_query}'{state_clause}. "
             "Summarize ONLY verified official facts in 3 concise bullet points and include the official URL(s). "
             "Do not give medical advice."
@@ -830,9 +923,11 @@ def search_live_gov_policy_gemini(
             return None
         return {
             "source_type": "LIVE_GOV_SEARCH_FALLBACK",
+            "reason": reason,
+            "allowed_domains": allowed_domains,
             "disclaimer": get_live_search_disclaimer(),
             "summary": summary,
         }
     except Exception as exc:
-        logger.warning("Live government policy search fallback skipped: %s", exc)
+        logger.warning("Live government policy search fallback skipped (reason=%s): %s", reason, exc)
         return None

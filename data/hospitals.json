@@ -1,181 +1,1665 @@
 {
   "metadata": {
-    "dataset": "Curated PM-JAY & State Scheme Empanelled Hospitals (KA, MH, GJ Focus Districts)",
+    "dataset": "Verified Physical Access Hospital Directory (14 Hubs across Karnataka, Maharashtra, Gujarat)",
     "source_url": "https://hospitals.pmjay.gov.in/",
-    "last_verified_date": "2026-10-20",
-    "note": "Representative empanelled public and private network hospitals for demo districts. Always confirm active specialty empanelment at the hospital's Ayushman Mitra desk or hospitals.pmjay.gov.in."
+    "last_verified_date": "2026-11-29",
+    "hubs_covered": 14,
+    "note": "Curated public medical colleges, Regional Cancer Centres (RCCs), charitable trust hospitals, and empanelled network centres. Always confirm active specialty empanelment at the hospital's Ayushman Mitra / Arogyamitra desk or hospitals.pmjay.gov.in."
   },
   "hospitals": [
     {
-      "name": "Karnataka Institute of Medical Sciences (KIMS)",
-      "type": "Public",
+      "name": "Kidwai Memorial Institute of Oncology",
+      "district": "Bengaluru",
       "state": "Karnataka",
-      "district": "Hubli-Dharwad",
-      "city_aliases": ["hubli", "hubballi", "dharwad", "हुबली", "ಹುಬ್ಬಳ್ಳಿ"],
-      "specialties": ["Cardiology", "General Surgery", "Orthopaedics", "Ophthalmology", "Nephrology", "Neurosurgery", "Obstetrics & Gynaecology"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)"]
-    },
-    {
-      "name": "SDM College of Medical Sciences & Hospital",
-      "type": "Private / Charitable",
-      "state": "Karnataka",
-      "district": "Hubli-Dharwad",
-      "city_aliases": ["hubli", "hubballi", "dharwad", "sattur", "ಹುಬ್ಬಳ್ಳಿ"],
-      "specialties": ["Cardiology", "Cardiothoracic Surgery", "Orthopaedics", "Oncology", "Nephrology", "Neurosurgery"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)"]
+      "facility_type": "Regional Cancer Centre",
+      "city_aliases": [
+        "bengaluru",
+        "bangalore",
+        "ಬೆಂಗಳೂರು",
+        "बेंगलुरु"
+      ],
+      "specialties": [
+        "Medical Oncology",
+        "Radiation Oncology",
+        "Surgical Oncology",
+        "Hematology & Oncology",
+        "Diagnostics / Nuclear Medicine"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "ab_ark_karnataka",
+        "ran_central",
+        "cmrf_karnataka"
+      ],
+      "has_amrit_pharmacy": true,
+      "has_jan_aushadhi": true,
+      "source_id": "ka_abark",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Autonomous Karnataka Regional Cancer Centre empanelled under AB-ArK/PM-JAY and eligible for Central RAN/HMCPF cancer grants with on-campus AMRIT & Jan Aushadhi pharmacies."
     },
     {
       "name": "Sri Jayadeva Institute of Cardiovascular Sciences & Research",
-      "type": "Public",
-      "state": "Karnataka",
       "district": "Bengaluru",
-      "city_aliases": ["bengaluru", "bangalore", "बेंगलुरु", "ಬೆಂಗಳೂರು"],
-      "specialties": ["Cardiology", "Cardiothoracic Surgery"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "Rashtriya Arogya Nidhi (RAN)"]
-    },
-    {
-      "name": "Kidwai Memorial Institute of Oncology",
-      "type": "Public",
       "state": "Karnataka",
-      "district": "Bengaluru",
-      "city_aliases": ["bengaluru", "bangalore", "ಬೆಂಗಳೂರು"],
-      "specialties": ["Medical Oncology", "Radiation Oncology", "Surgical Oncology"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)", "Rashtriya Arogya Nidhi (RAN)"]
+      "facility_type": "Government",
+      "city_aliases": [
+        "bengaluru",
+        "bangalore",
+        "ಬೆಂಗಳೂರು",
+        "बेंगलुरु"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Cardiothoracic Surgery",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "ab_ark_karnataka",
+        "ran_central",
+        "cmrf_karnataka"
+      ],
+      "has_amrit_pharmacy": true,
+      "has_jan_aushadhi": true,
+      "source_id": "ka_abark",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Premier Karnataka government super-specialty cardiac hospital offering cashless AB-ArK/PM-JAY and RAN cardiac procedures."
     },
     {
       "name": "Victoria Hospital (BMCRI)",
-      "type": "Public",
-      "state": "Karnataka",
       "district": "Bengaluru",
-      "city_aliases": ["bengaluru", "bangalore", "ಬೆಂಗಳೂರು"],
-      "specialties": ["General Surgery", "Orthopaedics", "Neurosurgery", "Urology", "Ophthalmology", "Nephrology"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)"]
+      "state": "Karnataka",
+      "facility_type": "Government",
+      "city_aliases": [
+        "bengaluru",
+        "bangalore",
+        "ಬೆಂಗಳೂರು"
+      ],
+      "specialties": [
+        "General Surgery",
+        "Orthopaedics",
+        "Neurosurgery",
+        "Urology",
+        "Ophthalmology",
+        "Nephrology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "ab_ark_karnataka",
+        "ran_central",
+        "cmrf_karnataka"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "ka_abark",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Government teaching hospital under BMCRI providing cashless AB-ArK/PM-JAY and RAN tertiary services with on-site Jan Aushadhi Kendra."
     },
     {
-      "name": "K.R. Hospital (Mysore Medical College) & Sri Jayadeva Mysuru Unit",
-      "type": "Public",
+      "name": "Bowring & Lady Curzon Hospital (SABVMCRI)",
+      "district": "Bengaluru",
       "state": "Karnataka",
+      "facility_type": "Government",
+      "city_aliases": [
+        "bengaluru",
+        "bangalore",
+        "ಬೆಂಗಳೂರು"
+      ],
+      "specialties": [
+        "General Surgery",
+        "Orthopaedics",
+        "Obstetrics & Gynaecology",
+        "Ophthalmology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "ab_ark_karnataka",
+        "ran_central",
+        "cmrf_karnataka"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "ka_abark",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Government medical college hospital in Bengaluru offering cashless AB-ArK/PM-JAY and free JSSK maternity care."
+    },
+    {
+      "name": "St. John's Medical College Hospital",
+      "district": "Bengaluru",
+      "state": "Karnataka",
+      "facility_type": "Charitable Trust",
+      "city_aliases": [
+        "bengaluru",
+        "bangalore",
+        "ಬೆಂಗಳೂರು"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Oncology",
+        "Orthopaedics",
+        "Nephrology",
+        "Neurosurgery",
+        "Obstetrics & Gynaecology",
+        "Paediatrics / Critical Care"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "ab_ark_karnataka",
+        "yeshasvini_karnataka",
+        "cmrf_karnataka"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": false,
+      "source_id": "nha_hospitals",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "needs_confirmation",
+      "supporting_quote": "Major Bengaluru charitable teaching hospital empanelled for select specialties under AB-ArK/PM-JAY and Yeshasvini."
+    },
+    {
+      "name": "Karnataka Institute of Medical Sciences (KIMS)",
+      "district": "Hubli-Dharwad",
+      "state": "Karnataka",
+      "facility_type": "Government",
+      "city_aliases": [
+        "hubli",
+        "hubballi",
+        "dharwad",
+        "हुबली",
+        "ಹುಬ್ಬಳ್ಳಿ"
+      ],
+      "specialties": [
+        "Cardiology",
+        "General Surgery",
+        "Orthopaedics",
+        "Ophthalmology",
+        "Nephrology",
+        "Neurosurgery",
+        "Obstetrics & Gynaecology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "ab_ark_karnataka",
+        "ran_central",
+        "cmrf_karnataka"
+      ],
+      "has_amrit_pharmacy": true,
+      "has_jan_aushadhi": true,
+      "source_id": "ka_abark",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Major North Karnataka Government Medical College Hospital (KIMS Hubli) empanelled for AB-ArK/PM-JAY and eligible for RAN with Jan Aushadhi & AMRIT access."
+    },
+    {
+      "name": "SDM College of Medical Sciences & Hospital",
+      "district": "Hubli-Dharwad",
+      "state": "Karnataka",
+      "facility_type": "Charitable Trust",
+      "city_aliases": [
+        "hubli",
+        "hubballi",
+        "dharwad",
+        "sattur",
+        "ಹುಬ್ಬಳ್ಳಿ"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Cardiothoracic Surgery",
+        "Orthopaedics",
+        "Medical Oncology",
+        "Nephrology",
+        "Neurosurgery",
+        "Urology"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "ab_ark_karnataka",
+        "yeshasvini_karnataka",
+        "cmrf_karnataka"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": false,
+      "source_id": "ka_abark",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Major Hubli-Dharwad charitable medical college hospital empanelled under AB-ArK/PM-JAY and Yeshasvini."
+    },
+    {
+      "name": "District Hospital Dharwad",
+      "district": "Hubli-Dharwad",
+      "state": "Karnataka",
+      "facility_type": "Government",
+      "city_aliases": [
+        "hubli",
+        "hubballi",
+        "dharwad",
+        "ಧಾರವಾಡ"
+      ],
+      "specialties": [
+        "General Surgery",
+        "Obstetrics & Gynaecology",
+        "Ophthalmology",
+        "Nephrology",
+        "Orthopaedics"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "ab_ark_karnataka",
+        "ran_central",
+        "cmrf_karnataka"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "ka_abark",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Public district hospital providing free primary/secondary care, PMNDP dialysis, AB-ArK referrals, and Jan Aushadhi access."
+    },
+    {
+      "name": "K.R. Hospital (Mysore Medical College & Research Institute)",
       "district": "Mysuru",
-      "city_aliases": ["mysuru", "mysore", "ಮೈಸೂರು"],
-      "specialties": ["Cardiology", "General Surgery", "Orthopaedics", "Ophthalmology", "Nephrology"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)"]
-    },
-    {
-      "name": "KLE Dr. Prabhakar Kore Hospital (Belagavi)",
-      "type": "Private / Charitable",
       "state": "Karnataka",
-      "district": "Belagavi",
-      "city_aliases": ["belagavi", "belgaum", "ಬೆಳಗಾವಿ"],
-      "specialties": ["Cardiology", "Cardiothoracic Surgery", "Oncology", "Nephrology", "Neurosurgery", "Orthopaedics"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "AB-ArK (Karnataka)"]
+      "facility_type": "Government",
+      "city_aliases": [
+        "mysuru",
+        "mysore",
+        "ಮೈಸೂರು"
+      ],
+      "specialties": [
+        "General Surgery",
+        "Orthopaedics",
+        "Ophthalmology",
+        "Nephrology",
+        "Neurosurgery",
+        "Obstetrics & Gynaecology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "ab_ark_karnataka",
+        "ran_central",
+        "cmrf_karnataka"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "ka_abark",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Government teaching hospital in Mysuru providing cashless AB-ArK/PM-JAY care and RAN eligibility."
     },
     {
-      "name": "Tata Memorial Hospital",
-      "type": "Public",
-      "state": "Maharashtra",
+      "name": "Sri Jayadeva Institute of Cardiovascular Sciences (Mysuru Unit)",
+      "district": "Mysuru",
+      "state": "Karnataka",
+      "facility_type": "Government",
+      "city_aliases": [
+        "mysuru",
+        "mysore",
+        "ಮೈಸೂರು"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Cardiothoracic Surgery",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "ab_ark_karnataka",
+        "ran_central",
+        "cmrf_karnataka"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "ka_abark",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Government cardiac super-specialty hospital in Mysuru delivering cashless AB-ArK/PM-JAY and RAN heart procedures."
+    },
+    {
+      "name": "JSS Hospital Mysuru",
+      "district": "Mysuru",
+      "state": "Karnataka",
+      "facility_type": "Charitable Trust",
+      "city_aliases": [
+        "mysuru",
+        "mysore",
+        "ಮೈಸೂರು"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Orthopaedics",
+        "Nephrology",
+        "Medical Oncology",
+        "Neurosurgery",
+        "Urology",
+        "Obstetrics & Gynaecology"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "ab_ark_karnataka",
+        "yeshasvini_karnataka",
+        "cmrf_karnataka"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": false,
+      "source_id": "nha_hospitals",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Charitable tertiary teaching hospital in Mysuru empanelled for AB-ArK/PM-JAY and Yeshasvini specialties."
+    },
+    {
+      "name": "Belagavi Institute of Medical Sciences (BIMS District Hospital)",
+      "district": "Belagavi",
+      "state": "Karnataka",
+      "facility_type": "Government",
+      "city_aliases": [
+        "belagavi",
+        "belgaum",
+        "ಬೆಳಗಾವಿ"
+      ],
+      "specialties": [
+        "General Surgery",
+        "Orthopaedics",
+        "Obstetrics & Gynaecology",
+        "Ophthalmology",
+        "Nephrology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "ab_ark_karnataka",
+        "ran_central",
+        "cmrf_karnataka"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "ka_abark",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Government medical college hospital in Belagavi offering cashless AB-ArK/PM-JAY and RAN tertiary care."
+    },
+    {
+      "name": "KLE Dr. Prabhakar Kore Hospital & MRC",
+      "district": "Belagavi",
+      "state": "Karnataka",
+      "facility_type": "Charitable Trust",
+      "city_aliases": [
+        "belagavi",
+        "belgaum",
+        "ಬೆಳಗಾವಿ"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Cardiothoracic Surgery",
+        "Medical Oncology",
+        "Radiation Oncology",
+        "Nephrology",
+        "Neurosurgery",
+        "Orthopaedics"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "ab_ark_karnataka",
+        "yeshasvini_karnataka",
+        "cmrf_karnataka"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": false,
+      "source_id": "ka_abark",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Major Belagavi charitable tertiary hospital empanelled under AB-ArK/PM-JAY and Yeshasvini."
+    },
+    {
+      "name": "KLE Centenary Charitable Hospital (Yellur, Belagavi)",
+      "district": "Belagavi",
+      "state": "Karnataka",
+      "facility_type": "Charitable Trust",
+      "city_aliases": [
+        "belagavi",
+        "belgaum",
+        "ಬೆಳಗಾವಿ"
+      ],
+      "specialties": [
+        "General Surgery",
+        "Orthopaedics",
+        "Ophthalmology",
+        "Obstetrics & Gynaecology"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "ab_ark_karnataka",
+        "yeshasvini_karnataka",
+        "cmrf_karnataka"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": false,
+      "source_id": "nha_hospitals",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "needs_confirmation",
+      "supporting_quote": "Charitable network hospital serving Belagavi rural & urban families under AB-ArK and Yeshasvini."
+    },
+    {
+      "name": "Government Wenlock District Hospital",
+      "district": "Mangaluru",
+      "state": "Karnataka",
+      "facility_type": "Government",
+      "city_aliases": [
+        "mangaluru",
+        "mangalore",
+        "ಮಂಗಳೂರು"
+      ],
+      "specialties": [
+        "General Surgery",
+        "Orthopaedics",
+        "Ophthalmology",
+        "Nephrology",
+        "Neurosurgery",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "ab_ark_karnataka",
+        "ran_central",
+        "cmrf_karnataka"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "ka_abark",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Dakshina Kannada flagship government district hospital offering cashless AB-ArK/PM-JAY, PMNDP dialysis, and Jan Aushadhi pharmacy."
+    },
+    {
+      "name": "Father Muller Medical College Hospital",
+      "district": "Mangaluru",
+      "state": "Karnataka",
+      "facility_type": "Charitable Trust",
+      "city_aliases": [
+        "mangaluru",
+        "mangalore",
+        "ಮಂಗಳೂರು"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Medical Oncology",
+        "Radiation Oncology",
+        "Orthopaedics",
+        "Nephrology",
+        "Neurosurgery",
+        "Obstetrics & Gynaecology"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "ab_ark_karnataka",
+        "yeshasvini_karnataka",
+        "cmrf_karnataka"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": false,
+      "source_id": "ka_abark",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Charitable medical college hospital in Mangaluru empanelled under AB-ArK/PM-JAY and Yeshasvini."
+    },
+    {
+      "name": "KMC Hospital Attavar (Empanelled Specialties)",
+      "district": "Mangaluru",
+      "state": "Karnataka",
+      "facility_type": "Private",
+      "city_aliases": [
+        "mangaluru",
+        "mangalore",
+        "ಮಂಗಳೂರು"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Orthopaedics",
+        "Nephrology",
+        "Urology",
+        "General Surgery"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "ab_ark_karnataka",
+        "yeshasvini_karnataka"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": false,
+      "source_id": "nha_hospitals",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "needs_confirmation",
+      "supporting_quote": "Private teaching hospital in Mangaluru empanelled for select tertiary packages under AB-ArK/PM-JAY (confirm specialty at Ayushman desk)."
+    },
+    {
+      "name": "Tata Memorial Hospital (Parel)",
       "district": "Mumbai",
-      "city_aliases": ["mumbai", "bombay", "parel", "मुंबई"],
-      "specialties": ["Medical Oncology", "Radiation Oncology", "Surgical Oncology"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "MJPJAY (Maharashtra)", "Rashtriya Arogya Nidhi (RAN)"]
+      "state": "Maharashtra",
+      "facility_type": "Regional Cancer Centre",
+      "city_aliases": [
+        "mumbai",
+        "bombay",
+        "parel",
+        "मुंबई"
+      ],
+      "specialties": [
+        "Medical Oncology",
+        "Radiation Oncology",
+        "Surgical Oncology",
+        "Hematology & Oncology",
+        "Diagnostics / Nuclear Medicine"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "ran_central",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": true,
+      "has_jan_aushadhi": true,
+      "source_id": "mohfw_ran",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "India's apex public Regional Cancer Centre in Mumbai accepting MJPJAY/PM-JAY and Central RAN/HMCPF grants with on-site AMRIT Pharmacy."
     },
     {
       "name": "King Edward Memorial (KEM) Hospital",
-      "type": "Public",
-      "state": "Maharashtra",
       "district": "Mumbai",
-      "city_aliases": ["mumbai", "parel", "मुंबई"],
-      "specialties": ["Cardiology", "Cardiothoracic Surgery", "Neurosurgery", "Nephrology", "Orthopaedics", "General Surgery"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "MJPJAY (Maharashtra)", "Rashtriya Arogya Nidhi (RAN)"]
+      "state": "Maharashtra",
+      "facility_type": "Government",
+      "city_aliases": [
+        "mumbai",
+        "parel",
+        "मुंबई"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Cardiothoracic Surgery",
+        "Neurosurgery",
+        "Nephrology",
+        "Orthopaedics",
+        "General Surgery",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "ran_central",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": true,
+      "has_jan_aushadhi": true,
+      "source_id": "mh_mjpjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Flagship municipal public tertiary hospital in Mumbai accepting MJPJAY/PM-JAY and RAN with subsidized diagnostics & Jan Aushadhi."
     },
     {
-      "name": "Sassoon General Hospital (BJGMC)",
-      "type": "Public",
+      "name": "Sir J.J. Group of Hospitals (Grant Government Medical College)",
+      "district": "Mumbai",
       "state": "Maharashtra",
+      "facility_type": "Government",
+      "city_aliases": [
+        "mumbai",
+        "byculla",
+        "मुंबई"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Cardiothoracic Surgery",
+        "Neurosurgery",
+        "Ophthalmology",
+        "Orthopaedics",
+        "General Surgery",
+        "Obstetrics & Gynaecology"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "ran_central",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "mh_mjpjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Maharashtra state flagship government medical college hospital providing cashless MJPJAY/PM-JAY and RAN care."
+    },
+    {
+      "name": "Lokmanya Tilak Municipal General Hospital (Sion Hospital)",
+      "district": "Mumbai",
+      "state": "Maharashtra",
+      "facility_type": "Government",
+      "city_aliases": [
+        "mumbai",
+        "sion",
+        "मुंबई"
+      ],
+      "specialties": [
+        "General Surgery",
+        "Orthopaedics",
+        "Neurosurgery",
+        "Obstetrics & Gynaecology",
+        "Paediatrics / Critical Care",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "ran_central",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "mh_mjpjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Major Mumbai municipal trauma and tertiary hospital empanelled under MJPJAY/PM-JAY and RAN."
+    },
+    {
+      "name": "Bombay Hospital & Medical Research Centre",
+      "district": "Mumbai",
+      "state": "Maharashtra",
+      "facility_type": "Charitable Trust",
+      "city_aliases": [
+        "mumbai",
+        "marine lines",
+        "मुंबई"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Cardiothoracic Surgery",
+        "Neurosurgery",
+        "Orthopaedics",
+        "Nephrology",
+        "Surgical Oncology"
+      ],
+      "accepted_schemes": [
+        "mh_section_41aa",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": false,
+      "source_id": "mh_charity_comm",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Registered Maharashtra charitable trust hospital subject to Section 41AA mandatory 10% free indigent + 10% concessional weaker-section beds."
+    },
+    {
+      "name": "Sassoon General Hospital (B.J. Government Medical College)",
       "district": "Pune",
-      "city_aliases": ["pune", "poona", "पुणे"],
-      "specialties": ["Cardiology", "General Surgery", "Orthopaedics", "Nephrology", "Neurosurgery", "Ophthalmology", "Obstetrics & Gynaecology"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "MJPJAY (Maharashtra)"]
+      "state": "Maharashtra",
+      "facility_type": "Government",
+      "city_aliases": [
+        "pune",
+        "poona",
+        "पुणे",
+        "पुण्यात"
+      ],
+      "specialties": [
+        "Cardiology",
+        "General Surgery",
+        "Orthopaedics",
+        "Nephrology",
+        "Neurosurgery",
+        "Ophthalmology",
+        "Obstetrics & Gynaecology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "ran_central",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": true,
+      "has_jan_aushadhi": true,
+      "source_id": "mh_mjpjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Flagship Pune government medical college hospital accepting MJPJAY/PM-JAY and RAN with Jan Aushadhi & AMRIT pharmacy support."
     },
     {
-      "name": "Deenanath Mangeshkar Hospital (Empanelled Specialties)",
-      "type": "Private / Charitable",
-      "state": "Maharashtra",
+      "name": "Deenanath Mangeshkar Hospital & Research Center",
       "district": "Pune",
-      "city_aliases": ["pune", "पुणे"],
-      "specialties": ["Cardiology", "Oncology", "Orthopaedics", "Nephrology", "Urology"],
-      "schemes": ["PM-JAY", "MJPJAY (Maharashtra)"]
+      "state": "Maharashtra",
+      "facility_type": "Charitable Trust",
+      "city_aliases": [
+        "pune",
+        "पुणे",
+        "पुण्यात"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Medical Oncology",
+        "Radiation Oncology",
+        "Orthopaedics",
+        "Nephrology",
+        "Urology",
+        "Neurosurgery"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "mh_section_41aa",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": false,
+      "source_id": "mh_charity_comm",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Major Pune charitable trust hospital governed by Section 41AA charity beds and empanelled for select MJPJAY/PM-JAY specialties."
     },
     {
-      "name": "Government Medical College & Super Speciality Hospital (Nagpur)",
-      "type": "Public",
+      "name": "KEM Hospital Pune",
+      "district": "Pune",
       "state": "Maharashtra",
+      "facility_type": "Charitable Trust",
+      "city_aliases": [
+        "pune",
+        "पुणे"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Nephrology",
+        "Orthopaedics",
+        "Obstetrics & Gynaecology",
+        "Paediatrics / Critical Care",
+        "General Surgery"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "mh_section_41aa",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": false,
+      "source_id": "mh_charity_comm",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Registered Pune charitable trust hospital under Section 41AA offering IPF charity beds and MJPJAY-empanelled specialties."
+    },
+    {
+      "name": "Yashwantrao Chavan Memorial (YCM) Hospital Pimpri",
+      "district": "Pune",
+      "state": "Maharashtra",
+      "facility_type": "Government",
+      "city_aliases": [
+        "pune",
+        "pimpri",
+        "chinchwad",
+        "पुणे"
+      ],
+      "specialties": [
+        "General Surgery",
+        "Orthopaedics",
+        "Obstetrics & Gynaecology",
+        "Ophthalmology",
+        "Nephrology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "ran_central",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "mh_mjpjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "PCMC public medical college hospital serving Pune-Pimpri families cashlessly under MJPJAY/PM-JAY."
+    },
+    {
+      "name": "Government Medical College & Super Speciality Hospital (GMCH Nagpur)",
       "district": "Nagpur",
-      "city_aliases": ["nagpur", "नागपुर"],
-      "specialties": ["Cardiology", "Neurosurgery", "Nephrology", "Oncology", "Orthopaedics", "General Surgery"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "MJPJAY (Maharashtra)"]
+      "state": "Maharashtra",
+      "facility_type": "Government",
+      "city_aliases": [
+        "nagpur",
+        "नागपुर",
+        "नागपूर"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Cardiothoracic Surgery",
+        "Neurosurgery",
+        "Nephrology",
+        "Surgical Oncology",
+        "Orthopaedics",
+        "General Surgery",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "ran_central",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": true,
+      "has_jan_aushadhi": true,
+      "source_id": "mh_mjpjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Flagship Vidarbha government medical college & super-specialty hospital accepting MJPJAY/PM-JAY and Central RAN with AMRIT & Jan Aushadhi."
+    },
+    {
+      "name": "AIIMS Nagpur",
+      "district": "Nagpur",
+      "state": "Maharashtra",
+      "facility_type": "Government",
+      "city_aliases": [
+        "nagpur",
+        "mihan",
+        "नागपुर",
+        "नागपूर"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Medical Oncology",
+        "Surgical Oncology",
+        "Neurosurgery",
+        "Orthopaedics",
+        "Nephrology",
+        "Ophthalmology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "ran_central",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": true,
+      "has_jan_aushadhi": true,
+      "source_id": "mohfw_ran",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Central Government Institute of National Importance in Nagpur accepting PM-JAY/MJPJAY and RAN with on-campus AMRIT Pharmacy."
+    },
+    {
+      "name": "Rashtrasant Tukdoji Regional Cancer Hospital & Research Centre",
+      "district": "Nagpur",
+      "state": "Maharashtra",
+      "facility_type": "Regional Cancer Centre",
+      "city_aliases": [
+        "nagpur",
+        "नागपुर",
+        "नागपूर"
+      ],
+      "specialties": [
+        "Medical Oncology",
+        "Radiation Oncology",
+        "Surgical Oncology"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "ran_central",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "mohfw_ran",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Recognized Regional Cancer Centre in Nagpur accepting MJPJAY/PM-JAY and Central HMCPF/RAN cancer grants."
+    },
+    {
+      "name": "Indira Gandhi Government Medical College & Hospital (IGGMC Mayo)",
+      "district": "Nagpur",
+      "state": "Maharashtra",
+      "facility_type": "Government",
+      "city_aliases": [
+        "nagpur",
+        "नागपुर",
+        "नागपूर"
+      ],
+      "specialties": [
+        "General Surgery",
+        "Orthopaedics",
+        "Obstetrics & Gynaecology",
+        "Ophthalmology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "ran_central",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "mh_mjpjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Nagpur government medical college hospital providing cashless MJPJAY/PM-JAY secondary & tertiary care."
     },
     {
       "name": "District Civil Hospital Nashik",
-      "type": "Public",
-      "state": "Maharashtra",
       "district": "Nashik",
-      "city_aliases": ["nashik", "nasik", "नाशिक"],
-      "specialties": ["General Surgery", "Orthopaedics", "Ophthalmology", "Nephrology", "Obstetrics & Gynaecology"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "MJPJAY (Maharashtra)"]
+      "state": "Maharashtra",
+      "facility_type": "Government",
+      "city_aliases": [
+        "nashik",
+        "nasik",
+        "नाशिक"
+      ],
+      "specialties": [
+        "General Surgery",
+        "Orthopaedics",
+        "Ophthalmology",
+        "Nephrology",
+        "Obstetrics & Gynaecology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "ran_central",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "mh_mjpjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Nashik flagship public civil hospital providing cashless MJPJAY/PM-JAY, PMNDP dialysis, and Jan Aushadhi pharmacy."
     },
     {
-      "name": "U.N. Mehta Institute of Cardiology & Research Centre (Civil Hospital Campus)",
-      "type": "Public",
-      "state": "Gujarat",
-      "district": "Ahmedabad",
-      "city_aliases": ["ahmedabad", "amdavad", "અમદાવાદ", "अहमदाबाद"],
-      "specialties": ["Cardiology", "Cardiothoracic Surgery"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "PMJAY-MA (Gujarat)", "Rashtriya Arogya Nidhi (RAN)"]
+      "name": "Dr. Vasantrao Pawar Medical College Hospital (Adgaon, Nashik)",
+      "district": "Nashik",
+      "state": "Maharashtra",
+      "facility_type": "Charitable Trust",
+      "city_aliases": [
+        "nashik",
+        "nasik",
+        "नाशिक"
+      ],
+      "specialties": [
+        "Cardiology",
+        "General Surgery",
+        "Orthopaedics",
+        "Nephrology",
+        "Urology",
+        "Obstetrics & Gynaecology"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "mh_section_41aa",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": false,
+      "source_id": "mh_mjpjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Charitable medical college hospital in Nashik empanelled under MJPJAY/PM-JAY and governed by Section 41AA."
+    },
+    {
+      "name": "SMBT Institute of Medical Sciences & Research Centre (Igatpuri/Nashik)",
+      "district": "Nashik",
+      "state": "Maharashtra",
+      "facility_type": "Charitable Trust",
+      "city_aliases": [
+        "nashik",
+        "igatpuri",
+        "नाशिक"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Orthopaedics",
+        "General Surgery",
+        "Obstetrics & Gynaecology",
+        "Ophthalmology",
+        "Nephrology"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "mh_section_41aa",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": false,
+      "source_id": "mh_charity_comm",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Charitable trust teaching hospital serving Nashik district with MJPJAY/PM-JAY and Section 41AA charity beds."
+    },
+    {
+      "name": "Government Medical College & Hospital (GMCH Ghati) Chhatrapati Sambhajinagar",
+      "district": "Chhatrapati Sambhajinagar",
+      "state": "Maharashtra",
+      "facility_type": "Government",
+      "city_aliases": [
+        "chhatrapati sambhajinagar",
+        "sambhajinagar",
+        "aurangabad",
+        "औरंगाबाद",
+        "छत्रपती संभाजीनगर"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Neurosurgery",
+        "Orthopaedics",
+        "General Surgery",
+        "Nephrology",
+        "Obstetrics & Gynaecology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "ran_central",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": true,
+      "has_jan_aushadhi": true,
+      "source_id": "mh_mjpjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Flagship Marathwada government medical college hospital accepting MJPJAY/PM-JAY and Central RAN with AMRIT & Jan Aushadhi access."
+    },
+    {
+      "name": "Government Cancer Hospital Chhatrapati Sambhajinagar",
+      "district": "Chhatrapati Sambhajinagar",
+      "state": "Maharashtra",
+      "facility_type": "Regional Cancer Centre",
+      "city_aliases": [
+        "chhatrapati sambhajinagar",
+        "sambhajinagar",
+        "aurangabad",
+        "औरंगाबाद"
+      ],
+      "specialties": [
+        "Medical Oncology",
+        "Radiation Oncology",
+        "Surgical Oncology"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "ran_central",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": true,
+      "has_jan_aushadhi": true,
+      "source_id": "mohfw_ran",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "State public tertiary cancer institute for Marathwada accepting MJPJAY/PM-JAY and RAN/HMCPF cancer relief."
+    },
+    {
+      "name": "MGM Medical College & Hospital Chhatrapati Sambhajinagar",
+      "district": "Chhatrapati Sambhajinagar",
+      "state": "Maharashtra",
+      "facility_type": "Charitable Trust",
+      "city_aliases": [
+        "chhatrapati sambhajinagar",
+        "sambhajinagar",
+        "aurangabad",
+        "औरंगाबाद"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Orthopaedics",
+        "Nephrology",
+        "Urology",
+        "Neurosurgery",
+        "Obstetrics & Gynaecology"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "mjpjay_maharashtra",
+        "mh_section_41aa",
+        "cmrf_maharashtra"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": false,
+      "source_id": "mh_charity_comm",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Charitable trust tertiary teaching hospital in Chhatrapati Sambhajinagar empanelled under MJPJAY and Section 41AA."
     },
     {
       "name": "Gujarat Cancer & Research Institute (GCRI)",
-      "type": "Public",
-      "state": "Gujarat",
       "district": "Ahmedabad",
-      "city_aliases": ["ahmedabad", "amdavad", "અમદાવાદ"],
-      "specialties": ["Medical Oncology", "Radiation Oncology", "Surgical Oncology"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "PMJAY-MA (Gujarat)", "Rashtriya Arogya Nidhi (RAN)"]
+      "state": "Gujarat",
+      "facility_type": "Regional Cancer Centre",
+      "city_aliases": [
+        "ahmedabad",
+        "amdavad",
+        "અમદાવાદ",
+        "अहमदाबाद"
+      ],
+      "specialties": [
+        "Medical Oncology",
+        "Radiation Oncology",
+        "Surgical Oncology",
+        "Hematology & Oncology",
+        "Diagnostics / Nuclear Medicine"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "pmjay_ma_gujarat",
+        "ran_central",
+        "cmrf_gujarat"
+      ],
+      "has_amrit_pharmacy": true,
+      "has_jan_aushadhi": true,
+      "source_id": "gj_pmjay_ma",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Apex Regional Cancer Centre at Civil Hospital Campus Ahmedabad accepting ₹10L PMJAY-MA and Central RAN/HMCPF with AMRIT & Jan Aushadhi."
     },
     {
-      "name": "Institute of Kidney Diseases & Research Centre (IKDRC)",
-      "type": "Public",
-      "state": "Gujarat",
+      "name": "U.N. Mehta Institute of Cardiology & Research Centre (UNMICRC)",
       "district": "Ahmedabad",
-      "city_aliases": ["ahmedabad", "amdavad", "અમદાવાદ"],
-      "specialties": ["Nephrology", "Nephrology & Urology"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "PMJAY-MA (Gujarat)"]
+      "state": "Gujarat",
+      "facility_type": "Government",
+      "city_aliases": [
+        "ahmedabad",
+        "amdavad",
+        "અમદાવાદ",
+        "अहमदाबाद"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Cardiothoracic Surgery",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "pmjay_ma_gujarat",
+        "ran_central",
+        "cmrf_gujarat"
+      ],
+      "has_amrit_pharmacy": true,
+      "has_jan_aushadhi": true,
+      "source_id": "gj_pmjay_ma",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Premier Gujarat government super-specialty cardiac institute providing cashless ₹10L PMJAY-MA and RAN cardiac surgery & angioplasty."
     },
     {
-      "name": "New Civil Hospital & SMIMER Hospital",
-      "type": "Public",
+      "name": "Institute of Kidney Diseases & Research Centre (IKDRC-ITS)",
+      "district": "Ahmedabad",
       "state": "Gujarat",
+      "facility_type": "Government",
+      "city_aliases": [
+        "ahmedabad",
+        "amdavad",
+        "અમદાવાદ"
+      ],
+      "specialties": [
+        "Nephrology",
+        "Nephrology & Urology",
+        "Urology"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "pmjay_ma_gujarat",
+        "ran_central",
+        "cmrf_gujarat"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "gj_pmjay_ma",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Premier Gujarat public nephrology & transplant institute providing cashless PMJAY-MA kidney dialysis and transplant care."
+    },
+    {
+      "name": "Civil Hospital Ahmedabad (B.J. Medical College)",
+      "district": "Ahmedabad",
+      "state": "Gujarat",
+      "facility_type": "Government",
+      "city_aliases": [
+        "ahmedabad",
+        "amdavad",
+        "અમદાવાદ"
+      ],
+      "specialties": [
+        "General Surgery",
+        "Orthopaedics",
+        "Neurosurgery",
+        "Ophthalmology",
+        "Obstetrics & Gynaecology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "pmjay_ma_gujarat",
+        "ran_central",
+        "cmrf_gujarat"
+      ],
+      "has_amrit_pharmacy": true,
+      "has_jan_aushadhi": true,
+      "source_id": "gj_pmjay_ma",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Asia's largest public hospital campus offering cashless ₹10L PMJAY-MA, RAN eligibility, AMRIT Pharmacy, and Jan Aushadhi."
+    },
+    {
+      "name": "Sardar Vallabhbhai Patel (SVP) Institute of Medical Sciences & Research",
+      "district": "Ahmedabad",
+      "state": "Gujarat",
+      "facility_type": "Government",
+      "city_aliases": [
+        "ahmedabad",
+        "amdavad",
+        "અમદાવાદ"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Neurosurgery",
+        "Orthopaedics",
+        "General Surgery",
+        "Obstetrics & Gynaecology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "pmjay_ma_gujarat",
+        "ran_central",
+        "cmrf_gujarat"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "gj_pmjay_ma",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Ahmedabad Municipal Corporation flagship multi-specialty public hospital empanelled under PMJAY-MA."
+    },
+    {
+      "name": "New Civil Hospital Surat (Government Medical College)",
       "district": "Surat",
-      "city_aliases": ["surat", "સુરત", "सूरत"],
-      "specialties": ["Cardiology", "General Surgery", "Orthopaedics", "Nephrology", "Ophthalmology", "Obstetrics & Gynaecology"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "PMJAY-MA (Gujarat)"]
+      "state": "Gujarat",
+      "facility_type": "Government",
+      "city_aliases": [
+        "surat",
+        "સુરત",
+        "सूरत"
+      ],
+      "specialties": [
+        "Cardiology",
+        "General Surgery",
+        "Orthopaedics",
+        "Nephrology",
+        "Neurosurgery",
+        "Ophthalmology",
+        "Obstetrics & Gynaecology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "pmjay_ma_gujarat",
+        "ran_central",
+        "cmrf_gujarat"
+      ],
+      "has_amrit_pharmacy": true,
+      "has_jan_aushadhi": true,
+      "source_id": "gj_pmjay_ma",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "South Gujarat flagship government medical college hospital accepting ₹10L PMJAY-MA and RAN with AMRIT & Jan Aushadhi pharmacies."
     },
     {
-      "name": "SSG Hospital (Sir Sayajirao General Hospital)",
-      "type": "Public",
+      "name": "SMIMER Hospital (Surat Municipal Institute of Medical Education & Research)",
+      "district": "Surat",
       "state": "Gujarat",
+      "facility_type": "Government",
+      "city_aliases": [
+        "surat",
+        "સુરત",
+        "सूरत"
+      ],
+      "specialties": [
+        "General Surgery",
+        "Orthopaedics",
+        "Obstetrics & Gynaecology",
+        "Ophthalmology",
+        "Nephrology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "pmjay_ma_gujarat",
+        "ran_central",
+        "cmrf_gujarat"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "gj_pmjay_ma",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Surat Municipal Corporation teaching hospital offering cashless PMJAY-MA secondary and tertiary care."
+    },
+    {
+      "name": "Kiran Multi Super Speciality Hospital & Research Center",
+      "district": "Surat",
+      "state": "Gujarat",
+      "facility_type": "Charitable Trust",
+      "city_aliases": [
+        "surat",
+        "સુરત"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Cardiothoracic Surgery",
+        "Medical Oncology",
+        "Radiation Oncology",
+        "Neurosurgery",
+        "Orthopaedics",
+        "Nephrology"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "pmjay_ma_gujarat",
+        "cmrf_gujarat"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": false,
+      "source_id": "gj_pmjay_ma",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Major charitable trust super-specialty hospital in Surat empanelled under ₹10L PMJAY-MA (verify specific package at Ayushman desk)."
+    },
+    {
+      "name": "SSG Hospital (Sir Sayajirao General Hospital & Medical College Baroda)",
       "district": "Vadodara",
-      "city_aliases": ["vadodara", "baroda", "વડોદરા"],
-      "specialties": ["Cardiology", "General Surgery", "Orthopaedics", "Nephrology", "Neurosurgery", "Ophthalmology"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "PMJAY-MA (Gujarat)"]
+      "state": "Gujarat",
+      "facility_type": "Government",
+      "city_aliases": [
+        "vadodara",
+        "baroda",
+        "વડોદરા",
+        "वडोदरा"
+      ],
+      "specialties": [
+        "Cardiology",
+        "General Surgery",
+        "Orthopaedics",
+        "Nephrology",
+        "Neurosurgery",
+        "Ophthalmology",
+        "Obstetrics & Gynaecology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "pmjay_ma_gujarat",
+        "ran_central",
+        "cmrf_gujarat"
+      ],
+      "has_amrit_pharmacy": true,
+      "has_jan_aushadhi": true,
+      "source_id": "gj_pmjay_ma",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Central Gujarat flagship government teaching hospital accepting ₹10L PMJAY-MA and RAN with AMRIT & Jan Aushadhi pharmacies."
     },
     {
-      "name": "PDU Civil Hospital Rajkot",
-      "type": "Public",
+      "name": "GMERS Medical College & Hospital Gotri",
+      "district": "Vadodara",
       "state": "Gujarat",
+      "facility_type": "Government",
+      "city_aliases": [
+        "vadodara",
+        "baroda",
+        "gotri",
+        "વડોદરા"
+      ],
+      "specialties": [
+        "General Surgery",
+        "Orthopaedics",
+        "Obstetrics & Gynaecology",
+        "Ophthalmology",
+        "Nephrology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "pmjay_ma_gujarat",
+        "ran_central",
+        "cmrf_gujarat"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "gj_pmjay_ma",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Gujarat state GMERS public medical college hospital empanelled under PMJAY-MA with Jan Aushadhi pharmacy."
+    },
+    {
+      "name": "Dhiraj General Hospital (Sumandeep Vidyapeeth, Piparia)",
+      "district": "Vadodara",
+      "state": "Gujarat",
+      "facility_type": "Charitable Trust",
+      "city_aliases": [
+        "vadodara",
+        "baroda",
+        "piparia",
+        "વડોદરા"
+      ],
+      "specialties": [
+        "Cardiology",
+        "Orthopaedics",
+        "General Surgery",
+        "Nephrology",
+        "Urology",
+        "Obstetrics & Gynaecology"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "pmjay_ma_gujarat",
+        "cmrf_gujarat"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": false,
+      "source_id": "nha_hospitals",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Charitable medical college hospital serving Vadodara district under PMJAY-MA."
+    },
+    {
+      "name": "PDU Civil Hospital Rajkot (Pandit Deendayal Upadhyay Medical College)",
       "district": "Rajkot",
-      "city_aliases": ["rajkot", "રાજકોટ"],
-      "specialties": ["General Surgery", "Orthopaedics", "Cardiology", "Nephrology", "Ophthalmology"],
-      "schemes": ["PM-JAY", "Ayushman Vay Vandana (70+)", "PMJAY-MA (Gujarat)"]
+      "state": "Gujarat",
+      "facility_type": "Government",
+      "city_aliases": [
+        "rajkot",
+        "રાજકોટ",
+        "राजकोट"
+      ],
+      "specialties": [
+        "Cardiology",
+        "General Surgery",
+        "Orthopaedics",
+        "Nephrology",
+        "Ophthalmology",
+        "Obstetrics & Gynaecology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "pmjay_ma_gujarat",
+        "ran_central",
+        "cmrf_gujarat"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": true,
+      "source_id": "gj_pmjay_ma",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Saurashtra flagship government medical college hospital providing cashless ₹10L PMJAY-MA and RAN eligibility."
+    },
+    {
+      "name": "AIIMS Rajkot",
+      "district": "Rajkot",
+      "state": "Gujarat",
+      "facility_type": "Government",
+      "city_aliases": [
+        "rajkot",
+        "રાજકોટ"
+      ],
+      "specialties": [
+        "General Surgery",
+        "Orthopaedics",
+        "Medical Oncology",
+        "Cardiology",
+        "Ophthalmology",
+        "Critical Care / ICU"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "pmjay_ma_gujarat",
+        "ran_central",
+        "cmrf_gujarat"
+      ],
+      "has_amrit_pharmacy": true,
+      "has_jan_aushadhi": true,
+      "source_id": "mohfw_ran",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Central Government AIIMS institute in Saurashtra accepting PM-JAY/PMJAY-MA and RAN with AMRIT Pharmacy support."
+    },
+    {
+      "name": "B.T. Savani Kidney Hospital Rajkot",
+      "district": "Rajkot",
+      "state": "Gujarat",
+      "facility_type": "Charitable Trust",
+      "city_aliases": [
+        "rajkot",
+        "રાજકોટ"
+      ],
+      "specialties": [
+        "Nephrology",
+        "Urology",
+        "Nephrology & Urology"
+      ],
+      "accepted_schemes": [
+        "pmjay",
+        "ayushman_vay_vandana",
+        "pmjay_ma_gujarat",
+        "cmrf_gujarat"
+      ],
+      "has_amrit_pharmacy": false,
+      "has_jan_aushadhi": false,
+      "source_id": "gj_pmjay_ma",
+      "verified_date": "2026-11-29",
+      "ttl_days": 14,
+      "verification_status": "verified",
+      "supporting_quote": "Specialized charitable nephrology & urology hospital in Rajkot empanelled under PMJAY-MA for kidney stones and dialysis."
     }
   ]
 }

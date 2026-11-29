@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import datetime as dt
 import json
 import re
 from typing import Any, Dict, List, Optional, Set
 
 from app.config import DATA_DIR
+from app.engine.freshness import check_freshness, get_allowed_gov_source_domains
 
 SCHEMES_DB: Dict[str, Any] = json.loads((DATA_DIR / "schemes.json").read_text(encoding="utf-8"))
 HOSPITALS_DB: Dict[str, Any] = json.loads((DATA_DIR / "hospitals.json").read_text(encoding="utf-8"))
@@ -14,9 +16,21 @@ SENIOR_UNIVERSAL_AGE_MIN = 70
 SENIOR_AGE_TOKENS = {"70+", "70_plus", "above_70", "senior_70+"}
 HIGH_COST_RELIEF_THRESHOLD_INR = 400000
 
+OCCUPATION_TO_SCHEME_ID: Dict[str, str] = {
+    "cooperative": "yeshasvini_karnataka",
+    "salaried_esic": "esic",
+    "govt_defence": "cghs_echs",
+    "construction": "bocw_welfare",
+}
+
+_SCHEMES_BY_ID: Dict[str, Dict[str, Any]] = {s["id"]: s for s in SCHEMES_DB["schemes"]}
+
 
 def get_focus_states() -> Set[str]:
-    """Derives focus states declaratively from state-level schemes in data/schemes.json."""
+    """Derives focus states declaratively from data/schemes.json metadata or state schemes."""
+    meta_states = SCHEMES_DB.get("metadata", {}).get("focus_states")
+    if meta_states:
+        return set(meta_states)
     return {
         st
         for s in SCHEMES_DB["schemes"]
@@ -31,6 +45,9 @@ def get_standard_cap_inr() -> int:
 
 
 def get_default_fallback_scheme() -> Optional[Dict[str, Any]]:
+    fallback_id = SCHEMES_DB.get("metadata", {}).get("default_national_fallback_id")
+    if fallback_id and fallback_id in _SCHEMES_BY_ID:
+        return _SCHEMES_BY_ID[fallback_id]
     for scheme in SCHEMES_DB["schemes"]:
         if scheme.get("is_default_fallback"):
             return scheme
@@ -53,10 +70,7 @@ def get_crowdfunding_scheme() -> Dict[str, Any]:
 
 def get_crowdfunding_platforms() -> List[Dict[str, str]]:
     cf_scheme = get_crowdfunding_scheme()
-    return [
-        {"name": p["name"], "url": p["url"]}
-        for p in cf_scheme.get("platforms", [])
-    ]
+    return [{"name": p["name"], "url": p["url"]} for p in cf_scheme.get("platforms", [])]
 
 
 def get_crowdfunding_platform_names(limit: Optional[int] = None) -> List[str]:
@@ -66,6 +80,10 @@ def get_crowdfunding_platform_names(limit: Optional[int] = None) -> List[str]:
 
 
 def get_trusted_gov_domains() -> List[str]:
+    """Derives official government domains strictly from data/sources.json allowlist."""
+    domains = get_allowed_gov_source_domains()
+    if domains:
+        return domains
     return list(SCHEMES_DB["metadata"].get("trusted_gov_domains", ["gov.in", "nic.in"]))
 
 
@@ -80,11 +98,26 @@ def get_live_search_disclaimer() -> str:
 
 def get_handoff_links() -> Dict[str, str]:
     meta = SCHEMES_DB["metadata"]
+    links = dict(meta.get("handoff_links") or {})
+    links.setdefault("beneficiary_portal", meta["beneficiary_portal"])
+    links.setdefault("ayushman_sarathi_whatsapp", meta["ayushman_sarathi_whatsapp"])
+    links.setdefault("hospitals_directory", HOSPITALS_DB["metadata"]["source_url"])
+    links.setdefault("myscheme_portal", meta["myscheme_health_portal"])
+    return links
+
+
+def format_hospital_for_display(hosp: Dict[str, Any]) -> Dict[str, Any]:
+    """Enriches hospital record with readable scheme names while preserving canonical KB fields."""
+    scheme_labels = [
+        (_SCHEMES_BY_ID[sid].get("short_code") or _SCHEMES_BY_ID[sid]["name"])
+        if sid in _SCHEMES_BY_ID
+        else sid
+        for sid in hosp.get("accepted_schemes", [])
+    ]
     return {
-        "beneficiary_portal": meta["beneficiary_portal"],
-        "ayushman_sarathi_whatsapp": meta["ayushman_sarathi_whatsapp"],
-        "hospitals_directory": HOSPITALS_DB["metadata"]["source_url"],
-        "myscheme_portal": meta["myscheme_health_portal"],
+        **hosp,
+        "type": hosp.get("facility_type") or hosp.get("type", "Government"),
+        "schemes": scheme_labels,
     }
 
 
@@ -93,14 +126,21 @@ def find_empanelled_hospitals(
     district: Optional[str] = None,
     specialty: Optional[str] = None,
     limit: int = 3,
+    *,
+    ran_triggered: bool = False,
+    pharmacy_only: bool = False,
 ) -> List[Dict[str, Any]]:
-    """Finds verified empanelled hospitals prioritized by district + specialty match."""
+    """Finds verified empanelled hospitals prioritized by district, specialty, and Govt/RCC access (especially under RAN)."""
     state_norm = (state or "").strip().lower()
     district_norm = (district or "").strip().lower()
     spec_norm = (specialty or "").strip().lower()
+    is_oncology = "oncology" in spec_norm or "cancer" in spec_norm
 
     scored = []
     for hosp in HOSPITALS_DB["hospitals"]:
+        if pharmacy_only and not (hosp.get("has_jan_aushadhi") or hosp.get("has_amrit_pharmacy")):
+            continue
+
         score = 0
         h_state = hosp["state"].lower()
         h_dist = hosp["district"].lower()
@@ -120,10 +160,25 @@ def find_empanelled_hospitals(
         if spec_norm:
             if any(spec_norm in s.lower() or s.lower() in spec_norm for s in hosp.get("specialties", [])):
                 score += 10
-        if hosp.get("type") == "Public":
-            score += 2
+
+        ftype = hosp.get("facility_type", "")
+        if ran_triggered:
+            # RAN / HMCPF requires Government Hospital or Regional Cancer Centre
+            if ftype == "Regional Cancer Centre":
+                score += 14 if is_oncology else 8
+            elif ftype == "Government":
+                score += 10
+        else:
+            if ftype == "Regional Cancer Centre" and is_oncology:
+                score += 6
+            elif ftype in {"Government", "Regional Cancer Centre"}:
+                score += 2
+
+        if pharmacy_only and hosp.get("has_amrit_pharmacy"):
+            score += 3
+
         if score > 0:
-            scored.append((score, hosp))
+            scored.append((score, format_hospital_for_display(hosp)))
 
     scored.sort(key=lambda x: x[0], reverse=True)
     return [h for _, h in scored[:limit]]
@@ -142,96 +197,340 @@ def _is_age_70_plus(age: Any, min_age: int = SENIOR_UNIVERSAL_AGE_MIN) -> bool:
     return False
 
 
+def _enrich_scheme(scheme: Dict[str, Any], status: str, match_reason: str) -> Dict[str, Any]:
+    s = dict(scheme)
+    s["status"] = status
+    s["match_reason"] = match_reason
+    s["required_documents"] = list(scheme.get("required_docs") or scheme.get("required_documents") or [])
+    s["coverage_cap_inr"] = scheme.get("annual_cap_inr")
+    return s
+
+
+def _build_funding_waterfall(
+    *,
+    quoted_amount: int,
+    state: Optional[str],
+    is_senior_70: bool,
+    eligible_schemes: List[Dict[str, Any]],
+    nearby_hospitals: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Builds a 3-step funding waterfall for catastrophic bills > ₹5,00,000."""
+    standard_cap = get_standard_cap_inr()
+
+    # 1. Primary cashless scheme ceiling (e.g. ₹10L Gujarat PMJAY-MA vs ₹5L PM-JAY / MJPJAY / AB-ArK)
+    state_scheme = next((s for s in eligible_schemes if s.get("role") == "state_converged"), None)
+    senior_scheme = next((s for s in eligible_schemes if s.get("role") == "universal_senior"), None)
+    default_scheme = get_default_fallback_scheme() or {}
+
+    if state_scheme and (state_scheme.get("annual_cap_inr") or 0) > standard_cap:
+        primary_cap = int(state_scheme["annual_cap_inr"])
+        primary_name = state_scheme["name"]
+    elif state_scheme:
+        primary_cap = int(state_scheme.get("annual_cap_inr") or standard_cap)
+        primary_name = state_scheme["name"]
+    else:
+        primary_cap = standard_cap
+        primary_name = default_scheme.get("name") or "Ayushman Bharat (PM-JAY)"
+
+    if is_senior_70 and senior_scheme:
+        primary_name = f"{primary_name} + {senior_scheme['short_code']} (70+ separate top-up)"
+
+    primary_scheme_inr = min(int(quoted_amount), primary_cap)
+
+    # 2. Government gap relief (RAN / HMCPF up to ₹15L strictly at Govt/RCC + State CMRF)
+    ran_scheme = get_high_cost_relief_scheme() or {}
+    cmrf_scheme = next((s for s in eligible_schemes if s.get("role") == "state_cmrf"), None)
+    ran_hospitals = [
+        h["name"]
+        for h in nearby_hospitals
+        if h.get("facility_type") in {"Regional Cancer Centre", "Government"}
+    ]
+    govt_gap_relief = {
+        "ran_hmcpf_scheme": ran_scheme.get("name", "Rashtriya Arogya Nidhi (RAN) & HMCPF Cancer Fund"),
+        "ran_hmcpf_max_inr": int(ran_scheme.get("annual_cap_inr") or 1500000),
+        "hospital_restriction": ran_scheme.get("hospital_restriction", "govt_only"),
+        "ran_eligible_hospitals": ran_hospitals,
+        "state_cmrf_scheme": cmrf_scheme["name"] if cmrf_scheme else None,
+        "state_cmrf_max_inr": int(cmrf_scheme["annual_cap_inr"]) if (cmrf_scheme and cmrf_scheme.get("annual_cap_inr")) else None,
+        "summary": (
+            f"Apply for {ran_scheme.get('short_code', 'RAN')} (up to ₹{int(ran_scheme.get('annual_cap_inr') or 1500000):,} "
+            f"strictly at Government Hospitals / Regional Cancer Centres)"
+            + (
+                f" + {cmrf_scheme['short_code']} (up to ₹{int(cmrf_scheme['annual_cap_inr']):,})"
+                if cmrf_scheme and cmrf_scheme.get("annual_cap_inr")
+                else ""
+            )
+            + "."
+        ),
+    }
+
+    # 3. Remaining gap after primary cashless scheme
+    remaining_gap_inr = max(int(quoted_amount) - primary_scheme_inr, 0)
+    platforms = " / ".join(get_crowdfunding_platform_names())
+    gap_channels = [
+        f"Verified Medical Crowdfunding ({platforms})",
+        "Charitable Trust Hospitals & Hospital Medical Social Worker (MSW) Funds",
+    ]
+    if (state or "").strip().lower() == "maharashtra":
+        gap_channels.append("Maharashtra Section 41AA Charitable Hospital Free/Concessional Beds")
+
+    return {
+        "total_estimated_bill_inr": int(quoted_amount),
+        "primary_scheme_name": primary_name,
+        "primary_scheme_inr": primary_scheme_inr,
+        "govt_gap_relief": govt_gap_relief,
+        "remaining_gap_inr": remaining_gap_inr,
+        "gap_funding_channels": gap_channels,
+    }
+
+
 def evaluate_eligibility(
     slots: Dict[str, Any],
     audit_result: Dict[str, Any],
     doc_data: Optional[Dict[str, Any]] = None,
+    *,
+    today: Optional[dt.date] = None,
 ) -> Dict[str, Any]:
-    """Declaratively evaluates central + state scheme eligibility from data/schemes.json and nearby hospitals."""
+    """Declaratively evaluates 5-tier policy routing, OPD guard, Tier-C suppression, and >₹5L funding waterfall."""
     doc = doc_data or {}
+    is_opd_only = bool(
+        slots.get("is_opd_only")
+        or doc.get("is_opd_only")
+        or audit_result.get("is_opd_only")
+    )
+
     age = slots.get("age") if slots.get("age") is not None else slots.get("patient_age")
     state = slots.get("state") or doc.get("state")
     district = slots.get("district") or doc.get("district") or doc.get("hospital_or_city")
+    ration_card_type = (slots.get("ration_card_type") or "").strip().upper() or None
+    occupation_group = (slots.get("occupation_group") or "").strip().lower() or None
     has_ration = (
         slots.get("ration_card")
         if slots.get("ration_card") is not None
         else slots.get("has_ration_card")
     )
+    if has_ration is None and ration_card_type in {"BPL", "AAY", "APL"}:
+        has_ration = True
     has_ayushman = slots.get("has_ayushman_card")
+
     quoted_amount = audit_result.get("quoted_amount_inr")
     exceeds_5l = bool(audit_result.get("exceeds_5l_cap"))
     specialty = (audit_result.get("matched_procedure") or {}).get("specialty")
     is_senior_70 = _is_age_70_plus(age)
 
+    # ---------- OPD GUARD: routine monthly prescriptions / pills ONLY -> ZERO inpatient hospital schemes ----------
+    if is_opd_only:
+        matched_meds = audit_result.get("matched_medicines") or []
+        amrit_any = any(m.get("amrit_eligible") for m in matched_meds)
+        nppa_any = any(m.get("nppa_ceiling_inr") is not None for m in matched_meds)
+        opd_channels = [
+            {
+                "channel": "Jan Aushadhi Kendra (PMBJP)",
+                "details": "50–85% savings on identical generic salts; check stock via Jan Aushadhi Sugam app or toll-free 1800-180-8080.",
+                "url": get_handoff_links().get("janaushadhi_portal"),
+            }
+        ]
+        if amrit_any:
+            opd_channels.append(
+                {
+                    "channel": "AMRIT Pharmacy (HLL / MoHFW)",
+                    "details": "Up to 50% discount off MRP on high-cost oncology/cardiac branded drugs even on private prescriptions at Govt/RCC hospital counters.",
+                    "url": get_handoff_links().get("amrit_portal"),
+                }
+            )
+        if nppa_any:
+            opd_channels.append(
+                {
+                    "channel": "NPPA Scheduled Ceiling Protection",
+                    "details": "Statutory DPCO price ceiling applies to one or more prescribed essential medicines.",
+                    "url": "https://www.nppaindia.nic.in/",
+                }
+            )
+        pharmacy_hubs = find_empanelled_hospitals(
+            state=state,
+            district=district,
+            limit=3,
+            pharmacy_only=True,
+        )
+        freshness = check_freshness(
+            list(matched_meds) + list(pharmacy_hubs),
+            today=today,
+        )
+        return {
+            "is_opd_only": True,
+            "resolved_profile": {
+                "age": age,
+                "patient_age": age,
+                "state": state,
+                "district": district,
+                "ration_card_type": ration_card_type,
+                "occupation_group": occupation_group,
+                "has_ration_card": has_ration,
+                "has_ayushman_card": has_ayushman,
+            },
+            "eligible_schemes": [],
+            "opd_savings_channels": opd_channels,
+            "conditional_tier_c_check": None,
+            "funding_waterfall": None,
+            "nearby_hospitals": pharmacy_hubs,
+            "missing_slots": [],
+            "crowdfunding_recommended": False,
+            "freshness_summary": freshness,
+            "handoff_links": get_handoff_links(),
+            "last_verified_date": SCHEMES_DB["metadata"]["last_verified_date"],
+        }
+
+    # ---------- INPATIENT / PROCEDURE DECLARATIVE POLICY ROUTING ----------
     state_norm = (state or "").strip().lower()
     beneficiary_portal = SCHEMES_DB["metadata"]["beneficiary_portal"].replace("https://", "").rstrip("/")
     platforms_inline = "/".join(get_crowdfunding_platform_names(limit=2))
 
-    crowdfunding_recommended = exceeds_5l or (
+    ran_triggered = exceeds_5l or (
         quoted_amount is not None and quoted_amount >= HIGH_COST_RELIEF_THRESHOLD_INR
     )
+    crowdfunding_recommended = ran_triggered
 
     eligible_schemes: List[Dict[str, Any]] = []
-    # Declarative evaluation order: universal_senior -> state_converged -> national_default -> high_cost_relief -> crowdfunding
+    conditional_tier_c_check: Optional[Dict[str, Any]] = None
+
     role_order = {
         "universal_senior": 1,
         "state_converged": 2,
         "national_default": 3,
-        "high_cost_relief": 4,
-        "crowdfunding": 5,
+        "state_occupational": 4,
+        "occupational": 5,
+        "legal_charity_beds": 6,
+        "high_cost_relief": 7,
+        "state_cmrf": 8,
+        "crowdfunding": 9,
     }
     ordered_schemes = sorted(
         SCHEMES_DB["schemes"],
         key=lambda item: role_order.get(item.get("role", ""), 99),
     )
 
+    matched_occ_scheme_id = OCCUPATION_TO_SCHEME_ID.get(occupation_group or "")
+
     for scheme in ordered_schemes:
+        sid = scheme["id"]
         role = scheme.get("role", "")
+        scheme_states = {st.strip().lower() for st in scheme.get("states", [])}
+        trigger_amt = int(scheme.get("triggers_above_inr") or HIGH_COST_RELIEF_THRESHOLD_INR)
 
         if role == "universal_senior":
             min_age = int(scheme.get("min_age", SENIOR_UNIVERSAL_AGE_MIN))
             if _is_age_70_plus(age, min_age=min_age):
-                s = dict(scheme)
-                s["status"] = "ELIGIBLE_UNIVERSAL"
-                s["match_reason"] = str(scheme.get("match_reason_template", "")).format(age=age)
-                eligible_schemes.append(s)
+                reason = str(scheme.get("match_reason_template", "")).format(age=age)
+                enriched = _enrich_scheme(scheme, "ELIGIBLE_UNIVERSAL", reason)
+                enriched["stacking_note"] = (
+                    f"Stackable with: {', '.join(scheme.get('stackable_with', []))}. "
+                    f"{scheme.get('exclusivity_note', '')}"
+                ).strip()
+                eligible_schemes.append(enriched)
 
         elif role == "state_converged":
-            scheme_states = {st.strip().lower() for st in scheme.get("states", [])}
             if state_norm and state_norm in scheme_states:
-                s = dict(scheme)
-                s["status"] = "LIKELY_ELIGIBLE"
-                s["match_reason"] = str(scheme.get("match_reason_template", "")).format(state=state)
-                eligible_schemes.append(s)
+                # Explicit APL vs BPL clarity for Karnataka AB-ArK
+                if sid == "ab_ark_karnataka" and ration_card_type == "APL":
+                    reason = (
+                        "Karnataka AB-ArK Category B (APL): 30% government co-pay subsidy up to ₹1.5 lakh/year; "
+                        "requires a government hospital referral slip for non-emergency private hospital treatment."
+                    )
+                    status = "CO_PAY_ELIGIBLE"
+                elif sid == "ab_ark_karnataka" and ration_card_type in {"BPL", "AAY"}:
+                    reason = (
+                        "Karnataka AB-ArK Category A (BPL/AAY): 100% cashless cover up to ₹5 lakh/year "
+                        "at empanelled public & SAST network hospitals."
+                    )
+                    status = "LIKELY_ELIGIBLE"
+                else:
+                    reason = str(scheme.get("match_reason_template", "")).format(state=state)
+                    status = "LIKELY_ELIGIBLE"
+                eligible_schemes.append(_enrich_scheme(scheme, status, reason))
 
         elif role == "national_default":
-            s = dict(scheme)
-            if has_ayushman or has_ration:
-                s["status"] = "LIKELY_ELIGIBLE"
+            # If user explicitly confirmed APL (non-BPL) and is under 70 without Ayushman card, don't falsely claim BPL PM-JAY eligibility
+            if ration_card_type == "APL" and not has_ayushman and not is_senior_70:
+                continue
+            if has_ayushman or ration_card_type in {"BPL", "AAY"} or has_ration:
+                status = "LIKELY_ELIGIBLE"
                 tmpl = scheme.get("match_reason_verified", "")
             else:
-                s["status"] = "CHECK_ELIGIBILITY"
+                status = "CHECK_ELIGIBILITY"
                 tmpl = scheme.get("match_reason_check", "")
-            s["match_reason"] = str(tmpl).format(beneficiary_portal=beneficiary_portal)
-            eligible_schemes.append(s)
+            reason = str(tmpl).format(beneficiary_portal=beneficiary_portal)
+            eligible_schemes.append(_enrich_scheme(scheme, status, reason))
+
+        elif role in {"state_occupational", "occupational"}:
+            # STRICT NO TIER C CLUTTER: surface ONLY when occupation_group matches!
+            if matched_occ_scheme_id == sid:
+                if "all" in scheme_states or (state_norm and state_norm in scheme_states):
+                    reason = str(scheme.get("match_reason_template", ""))
+                    eligible_schemes.append(_enrich_scheme(scheme, "LIKELY_ELIGIBLE", reason))
+
+        elif role == "legal_charity_beds":
+            if state_norm and state_norm in scheme_states:
+                reason = str(scheme.get("match_reason_template", ""))
+                eligible_schemes.append(_enrich_scheme(scheme, "LEGAL_RIGHT", reason))
 
         elif role == "high_cost_relief":
-            min_bill = int(scheme.get("min_bill_inr", HIGH_COST_RELIEF_THRESHOLD_INR))
-            if exceeds_5l or (quoted_amount is not None and quoted_amount >= min_bill):
-                s = dict(scheme)
-                s["status"] = "HIGH_COST_RELIEF"
-                s["match_reason"] = str(scheme.get("match_reason_template", ""))
-                eligible_schemes.append(s)
+            if exceeds_5l or (quoted_amount is not None and quoted_amount >= trigger_amt):
+                reason = str(scheme.get("match_reason_template", ""))
+                eligible_schemes.append(_enrich_scheme(scheme, "HIGH_COST_RELIEF", reason))
+
+        elif role == "state_cmrf":
+            if state_norm and state_norm in scheme_states and (
+                exceeds_5l or (quoted_amount is not None and quoted_amount >= trigger_amt)
+            ):
+                reason = str(scheme.get("match_reason_template", ""))
+                eligible_schemes.append(_enrich_scheme(scheme, "HIGH_COST_RELIEF", reason))
 
         elif role == "crowdfunding":
-            min_bill = int(scheme.get("min_bill_inr", HIGH_COST_RELIEF_THRESHOLD_INR))
-            if exceeds_5l or (quoted_amount is not None and quoted_amount >= min_bill):
-                s = dict(scheme)
-                s["status"] = "RECOMMENDED"
-                s["match_reason"] = str(scheme.get("match_reason_template", "")).format(
+            if exceeds_5l or (quoted_amount is not None and quoted_amount >= trigger_amt):
+                reason = str(scheme.get("match_reason_template", "")).format(
                     platforms_inline=platforms_inline
                 )
-                eligible_schemes.append(s)
+                eligible_schemes.append(_enrich_scheme(scheme, "RECOMMENDED", reason))
+
+    # Single brief conditional Tier C check ONLY for non-BPL / APL families without an already matched occupation_group
+    if ration_card_type == "APL" and not matched_occ_scheme_id:
+        if state_norm == "karnataka" and "yeshasvini_karnataka" in _SCHEMES_BY_ID:
+            yesh = _SCHEMES_BY_ID["yeshasvini_karnataka"]
+            conditional_tier_c_check = {
+                "scheme_id": yesh["id"],
+                "scheme_name": yesh["name"],
+                "prompt": (
+                    "If anyone in the family is a Karnataka co-operative society or SHG member "
+                    "(and not a govt employee / private earner >₹30k/mo), check Yeshasvini (up to ₹5L/year cashless)."
+                ),
+            }
+        else:
+            conditional_tier_c_check = {
+                "scheme_id": "occupational_check",
+                "scheme_name": "ESIC / CGHS-ECHS / BOCW Check",
+                "prompt": (
+                    "If the patient or family earner is covered under ESIC (salary ≤₹21k/mo), "
+                    "CGHS/ECHS, or a State BOCW construction card, those provide separate cashless cover."
+                ),
+            }
+
+    nearby_hospitals = find_empanelled_hospitals(
+        state=state,
+        district=district,
+        specialty=specialty,
+        limit=3,
+        ran_triggered=ran_triggered,
+    )
+
+    funding_waterfall = None
+    if exceeds_5l and quoted_amount is not None:
+        funding_waterfall = _build_funding_waterfall(
+            quoted_amount=int(quoted_amount),
+            state=state,
+            is_senior_70=is_senior_70,
+            eligible_schemes=eligible_schemes,
+            nearby_hospitals=nearby_hospitals,
+        )
 
     missing_slots: List[str] = []
     if age is None:
@@ -241,26 +540,31 @@ def evaluate_eligibility(
     if has_ration is None and has_ayushman is None and not is_senior_70:
         missing_slots.append("ration_card")
 
-    nearby_hospitals = find_empanelled_hospitals(
-        state=state,
-        district=district,
-        specialty=specialty,
-        limit=3,
+    freshness = check_freshness(
+        list(eligible_schemes) + list(nearby_hospitals),
+        today=today,
     )
 
     return {
+        "is_opd_only": False,
         "resolved_profile": {
             "age": age,
             "patient_age": age,
             "state": state,
             "district": district,
+            "ration_card_type": ration_card_type,
+            "occupation_group": occupation_group,
             "has_ration_card": has_ration,
             "has_ayushman_card": has_ayushman,
         },
         "eligible_schemes": eligible_schemes,
+        "opd_savings_channels": None,
+        "conditional_tier_c_check": conditional_tier_c_check,
+        "funding_waterfall": funding_waterfall,
         "nearby_hospitals": nearby_hospitals,
         "missing_slots": missing_slots[:2],
         "crowdfunding_recommended": crowdfunding_recommended,
+        "freshness_summary": freshness,
         "handoff_links": get_handoff_links(),
         "last_verified_date": SCHEMES_DB["metadata"]["last_verified_date"],
     }

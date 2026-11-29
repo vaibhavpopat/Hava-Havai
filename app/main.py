@@ -19,7 +19,11 @@ from app.services.whatsapp import (
     wa_send_text,
     wa_send_voice_note,
 )
-from app.storage.card_codec import decode_card_token
+from app.storage.card_codec import (
+    build_share_wa_url,
+    decode_card_token,
+    enrich_card_for_display,
+)
 from app.storage.sessions import SessionStore
 
 LOGS_DIR = BASE_DIR / "logs"
@@ -81,18 +85,60 @@ def view_audit_card(token: str, request: Request) -> HTMLResponse:
     if not card:
         raise HTTPException(status_code=404, detail="Audit card not found or invalid link")
 
+    card = enrich_card_for_display(card)
     s = get_settings()
     base_url = s.public_base_url or str(request.base_url).rstrip("/")
     og_image_url = f"{base_url}/static/raahat_whatsapp_dp_blue_green.jpg"
+    full_card_url = f"{base_url}/card/{token}"
+    share_wa_url = build_share_wa_url(card, full_card_url)
 
     return templates.TemplateResponse(
         request=request,
         name="audit_card.html",
         context={
             "card": card,
+            "card_token": token,
             "og_image_url": og_image_url,
-            "card_url": f"{base_url}/card/{token}",
+            "card_url": full_card_url,
+            "share_wa_url": share_wa_url,
         },
+    )
+
+
+@app.post("/feedback")
+async def submit_feedback(request: Request) -> JSONResponse:
+    """Stores user reports of outdated hospital empanelment, rates, or scheme rules in SQLite."""
+    content_type = (request.headers.get("content-type") or "").lower()
+    data: Dict[str, Any] = {}
+    if "application/json" in content_type:
+        try:
+            body = await request.json()
+            if isinstance(body, dict):
+                data = body
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid JSON feedback payload")
+    else:
+        form = await request.form()
+        data = dict(form)
+
+    category = str(data.get("category") or "outdated_info").strip()
+    card_token = str(data.get("card_token") or "").strip() or None
+    entity_name = str(data.get("entity_name") or "").strip() or None
+    details = str(data.get("details") or "").strip() or None
+
+    feedback_id = store.save_feedback(
+        category=category,
+        card_token=card_token,
+        entity_name=entity_name,
+        details=details,
+    )
+    logger.info("Saved user feedback id=%s category=%s entity=%s", feedback_id, category, entity_name)
+    return JSONResponse(
+        {
+            "status": "ok",
+            "id": feedback_id,
+            "message": "Thank you! Your report has been saved for verification.",
+        }
     )
 
 

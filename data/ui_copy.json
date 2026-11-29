@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "description": "Localized UI copy, WhatsApp MCQ button labels/prompts, terminology glossaries, fallback messages, and templates for Raahat."
+    "description": "Localized UI copy, WhatsApp MCQ button labels/prompts (all titles strictly <= 20 chars for Meta Cloud API), photo nudges, glossaries, fallback messages, and templates for Raahat."
   },
   "glossary_by_lang": {
     "kn-IN": "- \"cashless\" -> ALWAYS write \"ನಗದು ರಹಿತ\" (NEVER \"ನಗದು\" alone, which means cash!)\n- \"empanelled hospital\" -> \"ನೋಂದಾಯಿತ (empanelled) ಆಸ್ಪತ್ರೆ\"\n- \"itemized estimate\" -> \"ವಿವರವಾದ ಬಿಲ್ ಅಂದಾಜು\"",
@@ -64,48 +64,97 @@
         {"id": "slot:age:70+", "title": "70+ yrs"}
       ]
     },
-    "action": {
+    "action_inpatient": {
       "hi-IN": {
         "prompt": "आगे क्या देखना चाहते हैं? नीचे चुनें:",
-        "buttons": [
+        "default_buttons": [
           {"id": "action:hospitals", "title": "नज़दीकी अस्पताल"},
-          {"id": "action:doctor_questions", "title": "डॉक्टर से प्रश्न"},
-          {"id": "action:medicines", "title": "दवा की कीमतें"}
-        ]
+          {"id": "action:doc_checklist", "title": "ज़रूरी दस्तावेज़"},
+          {"id": "action:refusal_playbook", "title": "अस्पताल मना करे?"}
+        ],
+        "extra_doctor_button": {"id": "action:doctor_questions", "title": "डॉक्टर से प्रश्न"}
       },
       "mr-IN": {
         "prompt": "पुढे काय पाहायचे आहे? खाली निवडा:",
-        "buttons": [
+        "default_buttons": [
           {"id": "action:hospitals", "title": "जवळची रुग्णालये"},
-          {"id": "action:doctor_questions", "title": "डॉक्टरांना प्रश्न"},
-          {"id": "action:medicines", "title": "औषधांचे दर"}
-        ]
+          {"id": "action:doc_checklist", "title": "आवश्यक कागदपत्रे"},
+          {"id": "action:refusal_playbook", "title": "रुग्णालय नकार?"}
+        ],
+        "extra_doctor_button": {"id": "action:doctor_questions", "title": "डॉक्टरांना प्रश्न"}
       },
       "kn-IN": {
         "prompt": "ಮುಂದೆ ಏನು ನೋಡಲು ಬಯಸುತ್ತೀರಿ?",
-        "buttons": [
+        "default_buttons": [
           {"id": "action:hospitals", "title": "ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆ"},
-          {"id": "action:doctor_questions", "title": "ಡಾಕ್ಟರ್ ಪ್ರಶ್ನೆ"},
-          {"id": "action:medicines", "title": "ಔಷಧಿ ದರ"}
-        ]
+          {"id": "action:doc_checklist", "title": "ಬೇಕಾದ ದಾಖಲೆಗಳು"},
+          {"id": "action:refusal_playbook", "title": "ಆಸ್ಪತ್ರೆ ನಿರಾಕರಣೆ?"}
+        ],
+        "extra_doctor_button": {"id": "action:doctor_questions", "title": "ಡಾಕ್ಟರ್ ಪ್ರಶ್ನೆ"}
       },
       "gu-IN": {
         "prompt": "આગળ શું જાણવું છે? નીચે પસંદ કરો:",
-        "buttons": [
+        "default_buttons": [
           {"id": "action:hospitals", "title": "નજીકની હોસ્પિટલ"},
-          {"id": "action:doctor_questions", "title": "ડૉક્ટરને પ્રશ્નો"},
-          {"id": "action:medicines", "title": "દવાના ભાવ"}
-        ]
+          {"id": "action:doc_checklist", "title": "જરૂરી કાગળો"},
+          {"id": "action:refusal_playbook", "title": "હોસ્પિટલ ના પાડે?"}
+        ],
+        "extra_doctor_button": {"id": "action:doctor_questions", "title": "ડૉક્ટરને પ્રશ્નો"}
       },
       "en-IN": {
         "prompt": "What would you like to check next?",
-        "buttons": [
+        "default_buttons": [
           {"id": "action:hospitals", "title": "Nearby Hospitals"},
+          {"id": "action:doc_checklist", "title": "Docs Needed"},
+          {"id": "action:refusal_playbook", "title": "Hospital Refused?"}
+        ],
+        "extra_doctor_button": {"id": "action:doctor_questions", "title": "Doctor Questions"}
+      }
+    },
+    "action_opd": {
+      "hi-IN": {
+        "prompt": "दवा बचत के लिए आगे चुनें:",
+        "buttons": [
+          {"id": "action:doctor_questions", "title": "डॉक्टर से प्रश्न"},
+          {"id": "action:jan_aushadhi_finder", "title": "दवा केंद्र खोजें"}
+        ]
+      },
+      "mr-IN": {
+        "prompt": "औषध बचतीसाठी पुढे निवडा:",
+        "buttons": [
+          {"id": "action:doctor_questions", "title": "डॉक्टरांना प्रश्न"},
+          {"id": "action:jan_aushadhi_finder", "title": "औषध केंद्र शोधा"}
+        ]
+      },
+      "kn-IN": {
+        "prompt": "ಔಷಧಿ ಉಳಿತಾಯಕ್ಕೆ ಮುಂದೆ ಆಯ್ಕೆಮಾಡಿ:",
+        "buttons": [
+          {"id": "action:doctor_questions", "title": "ಡಾಕ್ಟರ್ ಪ್ರಶ್ನೆ"},
+          {"id": "action:jan_aushadhi_finder", "title": "ಔಷಧಿ ಅಂಗಡಿ"}
+        ]
+      },
+      "gu-IN": {
+        "prompt": "દવાની બચત માટે આગળ પસંદ કરો:",
+        "buttons": [
+          {"id": "action:doctor_questions", "title": "ડૉક્ટરને પ્રશ્નો"},
+          {"id": "action:jan_aushadhi_finder", "title": "દવા કેન્દ્ર શોધો"}
+        ]
+      },
+      "en-IN": {
+        "prompt": "Helpful next steps for your medicines:",
+        "buttons": [
           {"id": "action:doctor_questions", "title": "Doctor Questions"},
-          {"id": "action:medicines", "title": "Check Medicines"}
+          {"id": "action:jan_aushadhi_finder", "title": "Find Store"}
         ]
       }
     }
+  },
+  "photo_nudge": {
+    "hi-IN": "📸 *टिप:* अस्पताल के एस्टिमेट या प्रिस्क्रिप्शन की फ़ोटो यहीं भेजें—मैं ज़्यादा बिलिंग और जन औषधि/AMRIT दाम तुरंत जाँच दूँगा।",
+    "mr-IN": "📸 *टीप:* रुग्णालयाच्या खर्चाचा अंदाज किंवा प्रिस्क्रिप्शनचा फोटो येथे पाठवा—मी जादा बिल व जन औषधी/AMRIT दर लगेच तपासून देईन.",
+    "kn-IN": "📸 *ಸಲಹೆ:* ಆಸ್ಪತ್ರೆಯ ಅಂದಾಜು ಬಿಲ್ ಅಥವಾ ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಫೋಟೋ ಇಲ್ಲಿಯೇ ಕಳುಹಿಸಿ—ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ ಮತ್ತು ಜನೌಷಧಿ/AMRIT ದರಗಳನ್ನು ತಕ್ಷಣ ಪರಿಶೀಲಿಸುತ್ತೇನೆ.",
+    "gu-IN": "📸 *ટિપ:* હોસ્પિટલના અંદાજ કે પ્રિસ્ક્રિપ્શનનો ફોટો અહીં મોકલો—હું વધુ બિલ અને જન ઔષધિ/AMRIT ભાવ તરત જ તપાસી આપીશ.",
+    "en-IN": "📸 *Tip:* Snap a photo of your hospital estimate or prescription right here to audit overcharging and check Jan Aushadhi / AMRIT prices."
   },
   "fallbacks": {
     "stt_empty": {
@@ -174,6 +223,6 @@
     "default_city": "India",
     "campaign_title": "Urgent Support Needed for {proc} in {city}",
     "english_story": "Our family member{age_part} from {city} has been advised {proc}. The hospital estimate is {amount_str}, which is beyond our family's savings. We are simultaneously checking all eligible government health schemes, and every contribution or share will directly help cover the verified hospital treatment costs. Hospital estimate and medical records are available for platform verification.",
-    "whatsapp_share_text": "🙏 *Urgent Medical Appeal*\nOur family member{age_part} in {city} urgently needs *{proc}* (Est. {amount_str}).\nEvery small donation or forward helps save a life.\nCampaign link: [Paste your {platforms} link here]"
+    "whatsapp_share_text": "🙏 *Urgent Medical Appeal*\nOur family member{age_part} in {city} urgently needs *{proc}* (Est. {amount_str}).\nEvery small donation or forward helps save a life.\nVerified {platforms} fundraiser link shared with this message."
   }
 }

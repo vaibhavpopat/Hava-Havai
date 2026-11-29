@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime as dt
 import json
 import re
 from pathlib import Path
@@ -11,13 +12,14 @@ from app.engine.eligibility import (
     get_high_cost_relief_scheme,
     get_standard_cap_inr,
 )
+from app.engine.freshness import check_freshness
 
 # Deterministic financial ratio thresholds (KEEP_IN_CONFIG)
 WITHIN_BENCHMARK_MULTIPLIER = 1.25
 ELEVATED_MULTIPLIER = 2.0
 
-# Strict dosage guard regex (KEEP_IN_CONFIG) — preserves explicit `|` in (?:mg|mcg)
-DOSE_RE = re.compile(r"\b(\d+(?:\.\d+)?\s*(?:mg|mcg))\b", re.IGNORECASE)
+# Strict dose-aware regex (KEEP_IN_CONFIG) covering mg, mcg, iu, ml with explicit `|` pipes
+DOSE_RE = re.compile(r"\b(\d+(?:\.\d+)?\s*(?:mg|mcg|iu|ml))\b", re.IGNORECASE)
 BARE_STRENGTH_RE = re.compile(r"\b(\d+(?:\.\d+)?)\b")
 
 
@@ -26,16 +28,95 @@ def _load_json(filename: str) -> Dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-PROCEDURES_DB: Dict[str, Any] = _load_json("procedures_pmjay.json")
-MEDICINES_DB: Dict[str, Any] = _load_json("medicines_nppa.json")
+PROCEDURES_DB: Dict[str, Any] = _load_json("procedures.json")
+MEDICINES_DB: Dict[str, Any] = _load_json("medicines.json")
 
 _PROCS_BY_ID: Dict[str, Dict[str, Any]] = {
     p["id"].strip().lower(): p for p in PROCEDURES_DB["procedures"]
 }
 
+_NPPA_IMPLANTS_BY_SPECIALTY: Dict[str, List[Dict[str, Any]]] = {}
+for _med in MEDICINES_DB["medicines"]:
+    if _med.get("formulation") == "Implant" and _med.get("nppa_ceiling_inr"):
+        cat = str(_med.get("category") or "").lower()
+        if "cardiac" in cat:
+            _NPPA_IMPLANTS_BY_SPECIALTY.setdefault("cardiology", []).append(_med)
+        if "ortho" in cat:
+            _NPPA_IMPLANTS_BY_SPECIALTY.setdefault("orthopaedics", []).append(_med)
+
 
 def _normalize(text: Optional[str]) -> str:
     return re.sub(r"\s+", " ", (text or "").strip().lower())
+
+
+def get_pharmacist_confirmation_guardrail() -> str:
+    return str(
+        MEDICINES_DB["metadata"].get(
+            "note",
+            "Always confirm exact salt & strength with a licensed pharmacist or doctor before switching brands.",
+        )
+    )
+
+
+def enrich_procedure(proc: Dict[str, Any]) -> Dict[str, Any]:
+    """Adds uniform display/rate keys while preserving full provenance-tagged schema from data/procedures.json."""
+    rates = proc.get("pmjay_tier_rates") or {}
+    return {
+        **proc,
+        "name": proc.get("canonical_name") or proc.get("name"),
+        "pmjay_min_inr": rates.get("min_inr", proc.get("pmjay_min_inr", 0)),
+        "pmjay_max_inr": rates.get("max_inr", proc.get("pmjay_max_inr", 0)),
+    }
+
+
+def enrich_medicine(med: Dict[str, Any]) -> Dict[str, Any]:
+    """Returns all 3 applicable channels (Jan Aushadhi MRP, AMRIT flag, NPPA ceiling) + guardrail."""
+    branded = med.get("branded_mrp_approx_inr") or 0
+    ja = med.get("jan_aushadhi_mrp_inr")
+    nppa = med.get("nppa_ceiling_inr")
+    amrit = bool(med.get("amrit_eligible"))
+
+    savings_pct = 0
+    best_channel = "Branded"
+    best_price_inr: Optional[int] = None
+
+    if ja is not None and branded > 0:
+        savings_pct = round((1 - (ja / branded)) * 100)
+        best_channel = "Jan Aushadhi"
+        best_price_inr = int(ja)
+    elif nppa is not None and branded > 0:
+        savings_pct = round((1 - (nppa / branded)) * 100)
+        best_channel = "NPPA Ceiling"
+        best_price_inr = int(nppa)
+    elif amrit:
+        savings_pct = 50
+        best_channel = "AMRIT Pharmacy (~up to 50% off)"
+        best_price_inr = int(round(branded * 0.5)) if branded > 0 else None
+
+    salt_label = (
+        med["generic_salt"]
+        if med.get("strength", "").lower() in med["generic_salt"].lower()
+        else f"{med['generic_salt']} {med.get('strength', '')}".strip()
+    )
+
+    channels: Dict[str, Any] = {
+        "jan_aushadhi_mrp_inr": ja,
+        "amrit_eligible": amrit,
+        "nppa_ceiling_inr": nppa,
+        "branded_mrp_approx_inr": branded,
+    }
+
+    return {
+        **med,
+        "display_salt": salt_label,
+        "jan_aushadhi_inr": ja,
+        "typical_branded_inr": branded,
+        "channels": channels,
+        "best_channel": best_channel,
+        "best_price_inr": best_price_inr,
+        "estimated_savings_pct": max(savings_pct, 0),
+        "pharmacist_confirmation_guardrail": get_pharmacist_confirmation_guardrail(),
+    }
 
 
 def get_default_doctor_questions() -> List[str]:
@@ -52,7 +133,7 @@ def build_cost_summary(
     cost_verdict: str,
     ratio_to_pmjay_max: Optional[float] = None,
 ) -> Optional[str]:
-    """Renders deterministic cost summary text using templates from data/procedures_pmjay.json."""
+    """Renders deterministic cost summary text using templates from data/procedures.json."""
     if quoted_amount is None:
         return None
     templates = PROCEDURES_DB["metadata"].get("cost_summary_templates", {})
@@ -70,8 +151,9 @@ def build_cost_summary(
     if not template:
         return None
 
-    pm_min = matched_proc["pmjay_min_inr"] if matched_proc else 0
-    pm_max = matched_proc["pmjay_max_inr"] if matched_proc else 0
+    rates = (matched_proc or {}).get("pmjay_tier_rates") or {}
+    pm_min = rates.get("min_inr", (matched_proc or {}).get("pmjay_min_inr", 0))
+    pm_max = rates.get("max_inr", (matched_proc or {}).get("pmjay_max_inr", 0))
     return str(template).format(
         quoted=int(quoted_amount),
         cap=int(cap),
@@ -87,32 +169,32 @@ def match_procedure(
     procedure_id: Optional[str] = None,
     normalized_procedure: Optional[str] = None,
 ) -> Optional[Dict[str, Any]]:
-    """Two-step deterministic lookup:
-    1. Exact canonical `procedure_id` match against data/procedures_pmjay.json.
-    2. Fallback simple case-insensitive exact/substring match on Gemini's `normalized_procedure`.
+    """Two-step deterministic lookup against data/procedures.json:
+    1. Exact canonical `procedure_id` match.
+    2. Fallback simple case-insensitive canonical name / alias match on Gemini's `normalized_procedure`.
     """
     if procedure_id:
         pid = _normalize(procedure_id)
         if pid in _PROCS_BY_ID:
-            return _PROCS_BY_ID[pid]
+            return enrich_procedure(_PROCS_BY_ID[pid])
 
     query = _normalize(normalized_procedure)
     if not query:
         return None
 
-    # Step 2a: exact match on id, name, or alias
+    # Step 2a: exact match on id, canonical_name, or alias
     for proc in PROCEDURES_DB["procedures"]:
-        if query == _normalize(proc["id"]) or query == _normalize(proc["name"]):
-            return proc
+        if query == _normalize(proc["id"]) or query == _normalize(proc["canonical_name"]):
+            return enrich_procedure(proc)
         for alias in proc.get("aliases", []):
             if query == _normalize(alias):
-                return proc
+                return enrich_procedure(proc)
 
     # Step 2b: simple case-insensitive substring match (prefer longest matching candidate)
     best_proc: Optional[Dict[str, Any]] = None
     best_len = 0
     for proc in PROCEDURES_DB["procedures"]:
-        candidates = [_normalize(proc["name"])] + [_normalize(a) for a in proc.get("aliases", [])]
+        candidates = [_normalize(proc["canonical_name"])] + [_normalize(a) for a in proc.get("aliases", [])]
         for cand in candidates:
             if not cand or len(cand) < 3:
                 continue
@@ -122,7 +204,19 @@ def match_procedure(
                     best_len = match_len
                     best_proc = proc
 
-    return best_proc
+    return enrich_procedure(best_proc) if best_proc else None
+
+
+def _get_related_nppa_implants(matched_proc: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Returns NPPA-capped stent / knee implant records when a procedure uses NPPA-regulated implants."""
+    if not matched_proc:
+        return []
+    pid = _normalize(matched_proc.get("id"))
+    if pid == "cardiac_ptca":
+        return [enrich_medicine(m) for m in _NPPA_IMPLANTS_BY_SPECIALTY.get("cardiology", [])]
+    if pid == "ortho_tkr":
+        return [enrich_medicine(m) for m in _NPPA_IMPLANTS_BY_SPECIALTY.get("orthopaedics", [])]
+    return []
 
 
 def _extract_dose_str(text: str) -> Optional[str]:
@@ -153,10 +247,12 @@ def _parse_medicine_input(item: Union[str, Dict[str, Any]]) -> Dict[str, str]:
 def match_medicines(
     medicines: Sequence[Union[str, Dict[str, Any]]],
 ) -> List[Dict[str, Any]]:
-    """Matches Gemini-normalized medicine entries ({brand, generic_salt, dose} or string)
-    against data/medicines_nppa.json with strict dosage guard."""
+    """Two-step deterministic medicine lookup:
+    Step 1: Gemini normalized generic_salt / brand.
+    Step 2: Strict dose-aware match (`mg|mcg|iu|ml`) against data/medicines.json (never mismatch strengths).
+    """
     matched: List[Dict[str, Any]] = []
-    seen_salts: set[str] = set()
+    seen_ids: set[str] = set()
 
     for raw_item in medicines or []:
         parsed = _parse_medicine_input(raw_item)
@@ -172,25 +268,31 @@ def match_medicines(
         best_priority = 0
 
         for med in MEDICINES_DB["medicines"]:
-            salt_full = med["generic_salt"]
-            salt_norm = _normalize(salt_full)
-            salt_unit_dose = _extract_dose_str(salt_norm)
-            salt_num_dose = _extract_dose_number(salt_norm)
+            salt_norm = _normalize(med["generic_salt"])
+            strength_norm = _normalize(med.get("strength", ""))
+            salt_full_norm = f"{salt_norm} {strength_norm}".strip()
+            salt_unit_dose = _extract_dose_str(strength_norm or salt_full_norm)
+            salt_num_dose = _extract_dose_number(strength_norm or salt_full_norm)
             salt_base = DOSE_RE.sub("", salt_norm).strip()
             aliases = [_normalize(a) for a in med.get("brand_aliases", []) if a]
 
-            # Strict unit-dose guard: never mismatch explicit strengths (e.g. 20mg vs 10mg, 50mcg vs 100mcg)
+            # Strict unit-dose guard: never mismatch explicit strengths (e.g. 10mg vs 20mg, 50mcg vs 100mcg)
             if item_unit_dose and salt_unit_dose and item_unit_dose != salt_unit_dose:
                 continue
-            # Bare numeric dose guard when input specifies a strength number (e.g. "Atorva 20" vs "Atorvastatin 10mg")
+            # Bare numeric strength guard when input specifies a strength number (e.g. "Atorva 20" vs 10mg)
             if not item_unit_dose and item_num_dose and salt_num_dose and item_num_dose != salt_num_dose:
                 continue
 
             priority = 0
             # Step 1: Normalized generic salt match
             if parsed["generic_salt"] and (
-                parsed["generic_salt"] == salt_norm
-                or (item_salt_base and (item_salt_base == salt_base or item_salt_base in salt_base or salt_base in item_salt_base))
+                parsed["generic_salt"] == salt_full_norm
+                or parsed["generic_salt"] == salt_norm
+                or (
+                    item_salt_base
+                    and len(item_salt_base) >= 4
+                    and (item_salt_base == salt_base or item_salt_base in salt_base or salt_base in item_salt_base)
+                )
             ):
                 priority = 30 if (item_unit_dose and item_unit_dose == salt_unit_dose) else 20
                 if item_num_dose and item_num_dose == salt_num_dose:
@@ -214,14 +316,9 @@ def match_medicines(
                 best_priority = priority
                 best_med = med
 
-        if best_med and best_med["generic_salt"] not in seen_salts:
-            seen_salts.add(best_med["generic_salt"])
-            savings_pct = 0
-            if best_med["typical_branded_inr"] > 0:
-                savings_pct = round(
-                    (1 - (best_med["jan_aushadhi_inr"] / best_med["typical_branded_inr"])) * 100
-                )
-            matched.append({**best_med, "estimated_savings_pct": max(savings_pct, 0)})
+        if best_med and best_med["id"] not in seen_ids:
+            seen_ids.add(best_med["id"])
+            matched.append(enrich_medicine(best_med))
 
     return matched
 
@@ -233,23 +330,27 @@ def audit_medical_context(
     normalized_procedure: Optional[str] = None,
     quoted_amount_inr: Optional[float] = None,
     medicines: Optional[Sequence[Union[str, Dict[str, Any]]]] = None,
+    is_opd_only: bool = False,
+    today: Optional[dt.date] = None,
 ) -> Dict[str, Any]:
     """Runs deterministic cost audit on Gemini-parsed slots and/or Vision OCR document data."""
     doc = doc_data or {}
 
-    resolved_proc_id = procedure_id or doc.get("procedure_id")
-    proc_candidates = [
-        normalized_procedure,
-        doc.get("diagnosis_or_procedure"),
-        *(doc.get("procedures") or []),
-    ]
-    matched_proc = match_procedure(procedure_id=resolved_proc_id)
-    if matched_proc is None:
-        for cand in proc_candidates:
-            if cand:
-                matched_proc = match_procedure(normalized_procedure=str(cand))
-                if matched_proc:
-                    break
+    matched_proc = None
+    if not is_opd_only:
+        resolved_proc_id = procedure_id or doc.get("procedure_id")
+        proc_candidates = [
+            normalized_procedure,
+            doc.get("diagnosis_or_procedure"),
+            *(doc.get("procedures") or []),
+        ]
+        matched_proc = match_procedure(procedure_id=resolved_proc_id)
+        if matched_proc is None:
+            for cand in proc_candidates:
+                if cand:
+                    matched_proc = match_procedure(normalized_procedure=str(cand))
+                    if matched_proc:
+                        break
 
     quoted_amount = (
         quoted_amount_inr
@@ -257,7 +358,7 @@ def audit_medical_context(
         else doc.get("quoted_amount_inr")
     )
 
-    cost_verdict = "NO_QUOTE_PROVIDED"
+    cost_verdict = "OPD_PRESCRIPTION_ONLY" if is_opd_only else "NO_QUOTE_PROVIDED"
     cost_summary = None
     exceeds_5l_cap = False
     ratio_to_pmjay_max: Optional[float] = None
@@ -269,7 +370,7 @@ def audit_medical_context(
         except (TypeError, ValueError):
             quoted_amount = None
 
-    if quoted_amount is not None:
+    if quoted_amount is not None and not is_opd_only:
         exceeds_5l_cap = quoted_amount > standard_cap
         if matched_proc:
             pm_max = matched_proc["pmjay_max_inr"]
@@ -300,26 +401,44 @@ def audit_medical_context(
     if doc.get("medicines"):
         med_inputs.extend(doc["medicines"])
     matched_meds = match_medicines(med_inputs)
+    nppa_implant_caps = _get_related_nppa_implants(matched_proc)
 
     doctor_questions: List[str] = []
     if matched_proc:
         doctor_questions.extend(matched_proc.get("doctor_questions", []))
-    else:
+    elif not is_opd_only:
         doctor_questions.extend(get_default_doctor_questions())
     if matched_meds:
         ja_q = get_jan_aushadhi_doctor_question()
         if ja_q:
             doctor_questions.append(ja_q)
 
+    # Provenance freshness summary across matched audit records
+    checked_records: List[Dict[str, Any]] = []
+    if matched_proc:
+        checked_records.append(matched_proc)
+    checked_records.extend(matched_meds)
+    checked_records.extend(nppa_implant_caps)
+    freshness_summary = check_freshness(checked_records, today=today)
+
     return {
+        "is_opd_only": bool(is_opd_only),
         "matched_procedure": matched_proc,
+        "reserved_for_govt_hospital": bool((matched_proc or {}).get("reserved_for_govt_hospital", False)),
+        "implant_cost_separate": (matched_proc or {}).get("implant_cost_separate"),
+        "package_inclusions": list((matched_proc or {}).get("package_inclusions", [])),
+        "nppa_implant_caps": nppa_implant_caps,
         "quoted_amount_inr": int(quoted_amount) if quoted_amount is not None else None,
         "cost_verdict": cost_verdict,
         "cost_summary": cost_summary,
         "ratio_to_pmjay_max": ratio_to_pmjay_max,
         "exceeds_5l_cap": exceeds_5l_cap,
         "matched_medicines": matched_meds,
+        "amrit_eligible_any": any(m.get("amrit_eligible") for m in matched_meds)
+        or any(m.get("amrit_eligible") for m in nppa_implant_caps),
+        "pharmacist_confirmation_guardrail": get_pharmacist_confirmation_guardrail(),
         "doctor_questions": doctor_questions[:4],
+        "freshness_summary": freshness_summary,
         "metadata": {
             "procedures_source": PROCEDURES_DB["metadata"]["source_url"],
             "procedures_verified": PROCEDURES_DB["metadata"]["last_verified_date"],

@@ -1,0 +1,131 @@
+{
+  "metadata": {
+    "description": "Structured hospital-refusal scripts, patient rights, grievance templates, and state escalation helplines for Raahat.",
+    "last_verified_date": "2026-11-29",
+    "escalation_helplines": {
+      "National": {
+        "scheme": "PM-JAY / Ayushman Bharat (NHA)",
+        "helpline": "14555",
+        "whatsapp": "+91 72908 23838",
+        "portal": "https://cgrms.pmjay.gov.in/"
+      },
+      "Maharashtra": {
+        "scheme": "Integrated MJPJAY + PM-JAY & Charity Commissioner",
+        "helpline": "155388 / 1800-233-2200",
+        "charity_commissioner_helpline": "1800-222-270",
+        "portal": "https://www.jeevandayee.gov.in/",
+        "charity_portal": "https://charity.maharashtra.gov.in/"
+      },
+      "Karnataka": {
+        "scheme": "AB-ArK / SAST Karnataka",
+        "helpline": "104 / 1800-425-8330",
+        "portal": "https://arogyakarnataka.gov.in/"
+      },
+      "Gujarat": {
+        "scheme": "PMJAY-MA Gujarat",
+        "helpline": "1800-233-1022",
+        "portal": "https://ma.gujarat.gov.in/"
+      }
+    }
+  },
+  "playbooks": [
+    {
+      "id": "cashless_refusal",
+      "title": "Empanelled Hospital Refuses Cashless Admission ('Quota Full / No Scheme Beds')",
+      "applicable_states": ["ALL"],
+      "trigger_summary": "An empanelled hospital claims the PM-JAY / state scheme quota is full, scheme beds are unavailable, or asks the family to admit as a paying cash patient instead.",
+      "what_to_say_at_desk": "We checked that this hospital is empanelled under {scheme_name}. Under NHA and state empanelment guidelines, an empanelled hospital cannot refuse eligible beneficiaries by saying scheme quota is full. Please check our card at the Ayushman Mitra / Arogyamitra desk or give us the denial reason in writing with the hospital stamp so we can confirm with helpline {helpline}.",
+      "steps": [
+        "Go directly to the hospital's dedicated Ayushman Mitra / Arogyamitra desk (not only the general billing counter) with Aadhaar and scheme card.",
+        "Politely ask for a written denial slip stating the exact clinical or empanelment reason if they still refuse admission.",
+        "Call the state/national grievance helpline immediately from the hospital desk ({helpline}) and log a Grievance Registration Number (GRN) with the hospital name.",
+        "If the condition is urgent, ask the helpline for the nearest empanelled government medical college or backup empanelled hospital while your complaint is logged."
+      ],
+      "grievance_template": "Complaint regarding denial of cashless admission under {scheme_name}. Treating hospital: {hospital_name} ({city_or_district}, {state_name}). Advised treatment: {procedure_name}. The hospital desk refused cashless admission citing quota/bed unavailability despite being an empanelled facility. Requesting immediate intervention by the District Coordinator / State Health Agency so the beneficiary receives cashless care.",
+      "escalation_helplines": {
+        "National": "14555",
+        "Maharashtra": "155388 / 1800-233-2200",
+        "Karnataka": "104 / 1800-425-8330",
+        "Gujarat": "1800-233-1022"
+      },
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "Empanelled hospitals under PM-JAY and converged state schemes must provide cashless care to eligible beneficiaries without arbitrary bed-quota denials and are subject to NHA CGRMS grievance action."
+    },
+    {
+      "id": "extra_cash_demand",
+      "title": "Hospital Demands Extra Cash Over Cashless Package (Stents, Consumables, or Surgeon Fee)",
+      "applicable_states": ["ALL"],
+      "trigger_summary": "A hospital approves PM-JAY / state cashless pre-authorization but demands extra cash or off-receipt payments for stents, implants, OT consumables, diagnostics, or doctor fees.",
+      "what_to_say_at_desk": "Under {scheme_name}, the approved Health Benefit Package is all-inclusive of bed, OT, surgeon/anaesthetist fees, routine diagnostics, and package consumables. If any item is legally excluded, please give us a signed itemized written bill with a formal hospital receipt before we pay anything, as we need to verify it with {helpline}.",
+      "steps": [
+        "Never pay unreceipted cash to any agent, ward desk, or outside pharmacy during an active cashless pre-authorization.",
+        "Request a copy of the approved PM-JAY / state pre-authorization sheet from the Ayushman Mitra desk to see the exact covered package and implant allowance.",
+        "If cash is demanded, insist on an official stamped hospital invoice/receipt listing each item separately.",
+        "Report cash-over-package demand immediately on {helpline} (NHA 14555 or state helpline) — verified extra-charging triggers mandatory refund and hospital penalty/de-empanelment."
+      ],
+      "grievance_template": "Complaint regarding extra cash demand during cashless treatment under {scheme_name}. Hospital: {hospital_name} ({city_or_district}, {state_name}). Procedure: {procedure_name}. Although the patient is eligible for cashless package coverage, extra cash is being demanded for items included in the package (consumables/implants/doctor fees). Requesting urgent audit and intervention by the State Health Agency.",
+      "escalation_helplines": {
+        "National": "14555",
+        "Maharashtra": "155388 / 1800-233-2200",
+        "Karnataka": "104 / 1800-425-8330",
+        "Gujarat": "1800-233-1022"
+      },
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY packages are cashless and all-inclusive of bed, OT, doctor fees, routine diagnostics, and medicines; demanding extra cash from beneficiaries violates empanelment terms."
+    },
+    {
+      "id": "discharge_withholding",
+      "title": "Hospital Withholds Discharge Summary, Reports, or Patient Over Disputed Cash Balance",
+      "applicable_states": ["ALL"],
+      "trigger_summary": "A hospital refuses to release diagnostic reports, discharge summary, or the patient until a disputed or unitemized cash balance is paid.",
+      "what_to_say_at_desk": "Under the MoHFW Charter of Patients' Rights, every patient has the legal right to receive an itemized bill breakdown, copies of diagnostic reports, and a discharge summary, and a hospital cannot unlawfully detain a patient over a billing dispute. Please provide the complete itemized bill and our medical records so we can resolve any disputed charges formally.",
+      "steps": [
+        "Politely request the complete itemized bill (separating room rent, doctor fees, pharmacy MRP/batch, and implant invoices) plus copies of all lab/scan reports.",
+        "Check whether NPPA-capped items (like cardiac stents or knee implants) or scheme-covered package charges were billed above ceiling or double-billed.",
+        "If the hospital detains the patient or withholds the discharge summary/reports, escalate immediately to the hospital Medical Superintendent, the State Health Helpline ({helpline}), the District Civil Surgeon / Chief Medical Officer, or local police/112 if unlawful detention occurs.",
+        "Keep photos of all bills, estimates, and written communications for formal complaint redressal."
+      ],
+      "grievance_template": "Urgent patient-rights complaint regarding withholding of discharge/medical records over a disputed bill. Hospital: {hospital_name} ({city_or_district}, {state_name}). Treatment: {procedure_name}. The hospital is withholding the patient's discharge summary/diagnostic reports without resolving itemized billing discrepancies. Requesting immediate intervention by the District Health Authority / State Health Agency.",
+      "escalation_helplines": {
+        "National": "14555 (PM-JAY) / 112 (Emergency unlawful detention)",
+        "Maharashtra": "155388 / 1800-233-2200 / 1800-222-270 (Charity Trusts)",
+        "Karnataka": "104 / 1800-425-8330",
+        "Gujarat": "1800-233-1022"
+      },
+      "source_id": "mohfw_ran",
+      "verified_date": "2026-11-29",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "The MoHFW Charter of Patients' Rights affirms the right to itemized bills, medical records, and discharge summaries, and prohibits unlawful detention of patients over billing disputes."
+    },
+    {
+      "id": "charity_bed_refusal",
+      "title": "Maharashtra Charitable Trust Hospital Refuses Section 41AA Free / Concessional Bed",
+      "applicable_states": ["Maharashtra"],
+      "trigger_summary": "A registered charitable trust hospital in Maharashtra denies access to its mandatory 10% free indigent beds or 10% concessional weaker-section beds under Section 41AA.",
+      "what_to_say_at_desk": "We understand this is a registered charitable trust hospital governed by Section 41AA of the Maharashtra Public Trusts Act, which reserves 10% free beds for indigent patients and 10% concessional beds for weaker-section patients. Please connect us with the hospital's Medical Social Worker (MSW) to verify Indigent Patients Fund (IPF) bed availability or give us a written status slip.",
+      "steps": [
+        "Check live vacant indigent/weaker-section bed counts for the hospital on charity.maharashtra.gov.in and take a screenshot.",
+        "Meet the hospital's Medical Social Worker (MSW) with your Income Certificate (up to ₹85,000/yr indigent; up to ₹1,60,000/yr weaker section) or Yellow/Orange Ration Card and Aadhaar.",
+        "If the hospital claims no charity beds are available despite portal availability or refuses to process the IPF application, call the Maharashtra Charity Commissioner helpline (1800-222-270) or MJPJAY helpline (155388).",
+        "Submit a short written complaint with the screenshot and hospital estimate to the regional Joint Charity Commissioner office."
+      ],
+      "grievance_template": "Complaint under Section 41AA of the Maharashtra Public Trusts Act regarding refusal of reserved charitable hospital bed. Hospital: {hospital_name} ({city_or_district}, Maharashtra). Treatment: {procedure_name}. Eligible indigent/weaker-section patient was denied Section 41AA IPF bed processing despite mandatory 10% free and 10% concessional bed reservation. Requesting urgent intervention by the Office of the Charity Commissioner, Maharashtra.",
+      "escalation_helplines": {
+        "Maharashtra": "1800-222-270 (Charity Commissioner) / 155388 / 1800-233-2200 (MJPJAY)",
+        "National": "14555"
+      },
+      "source_id": "mh_charity_comm",
+      "verified_date": "2026-11-29",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "Under Section 41AA of the Maharashtra Public Trusts Act, registered charitable hospitals must reserve 10% free indigent beds and 10% concessional weaker-section beds, monitored by the Charity Commissioner."
+    }
+  ]
+}

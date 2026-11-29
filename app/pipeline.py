@@ -1,8 +1,9 @@
 """Raahat Hybrid Intake-First State Machine Pipeline:
   - Voice I/O: Sarvam AI (saaras:v4 STT + bulbul:v4-flash TTS on EVERY turn)
-  - First-pass Request Parser: Gemini Structured Outputs (parse_request with pending_slot + last 6 turns + STT lang hint)
+  - First-pass Request Parser: Gemini Structured Outputs (two-step lookup + OPD/APL/Occupation detection)
   - Direct Deterministic MCQ Button Handling: slot:<field>:<value> and action:<name>
   - Intake-First State Machine: INTAKE (1 question/turn, zero scheme dump) -> AUDIT (tailored bullets + /card/) -> FOLLOW_UP
+  - Provenance TTL Freshness Engine + Stale-While-Revalidate / KB-miss Live Official Search Fallback
   - Non-destructive SQLite session memory (never overwrites filled slots with null)
 """
 from __future__ import annotations
@@ -18,8 +19,11 @@ from app.engine.eligibility import (
     get_crowdfunding_platform_names,
     get_focus_states,
 )
+from app.engine.freshness import check_freshness
+from app.engine.playbooks import render_playbook
 from app.engine.ui_copy import (
     get_action_buttons,
+    get_photo_nudge,
     get_reset_copy,
     get_section_header,
     get_slot_buttons,
@@ -70,19 +74,64 @@ def _intake_mcq_for_slot(slot_name: str, lang_code: str, prompt_text: str) -> Di
     return {"prompt": prompt_text, "buttons": buttons, "embed_body": True}
 
 
-def _action_mcq(lang_code: str, exclude_action: Optional[str] = None) -> Dict[str, Any]:
-    prompt, buttons = get_action_buttons(lang_code)
-    if exclude_action:
-        filtered = [b for b in buttons if b["id"] != f"action:{exclude_action}"]
-        if filtered:
-            buttons = filtered
+def _action_mcq(
+    lang_code: str,
+    *,
+    is_opd_only: bool = False,
+    exclude_action: Optional[str] = None,
+) -> Dict[str, Any]:
+    prompt, buttons = get_action_buttons(
+        lang_code,
+        is_opd_only=is_opd_only,
+        exclude_action=exclude_action,
+    )
     return {"prompt": prompt, "buttons": buttons, "embed_body": False}
+
+
+def _build_rendered_playbooks(
+    doc_data: Optional[Dict[str, Any]],
+    slots: Dict[str, Any],
+    audit_result: Optional[Dict[str, Any]],
+    eligibility_result: Optional[Dict[str, Any]],
+) -> List[Dict[str, Any]]:
+    """Renders matching hospital-refusal playbooks with real session context and ZERO [brackets]."""
+    state_name = (eligibility_result or {}).get("resolved_profile", {}).get("state") or slots.get("state")
+    district = (eligibility_result or {}).get("resolved_profile", {}).get("district") or slots.get("district")
+    hospital_name = (doc_data or {}).get("hospital_or_city") or (
+        f"the treating hospital in {district}" if district else None
+    )
+    procedure_name = (
+        ((audit_result or {}).get("matched_procedure") or {}).get("name")
+        or slots.get("procedure")
+        or (doc_data or {}).get("diagnosis_or_procedure")
+    )
+    schemes = (eligibility_result or {}).get("eligible_schemes") or []
+    scheme_name = schemes[0]["name"] if schemes else None
+
+    ids_to_render = ["cashless_refusal", "extra_cash_demand"]
+    if (state_name or "").strip().lower() == "maharashtra":
+        ids_to_render.append("charity_bed_refusal")
+
+    rendered: List[Dict[str, Any]] = []
+    for pbid in ids_to_render:
+        pb = render_playbook(
+            pbid,
+            hospital_name=hospital_name,
+            city_or_district=district or state_name,
+            state_name=state_name,
+            procedure_name=procedure_name,
+            scheme_name=scheme_name,
+        )
+        if pb:
+            rendered.append(pb)
+    return rendered
 
 
 def _run_audit_and_eligibility(
     doc_data: Optional[Dict[str, Any]],
     slots: Dict[str, Any],
 ) -> Tuple[Optional[Dict[str, Any]], Dict[str, Any], Dict[str, Any]]:
+    is_opd = bool(slots.get("is_opd_only"))
     audit_doc = _build_audit_doc_from_slots(doc_data, slots)
     audit_result = audit_medical_context(
         audit_doc,
@@ -90,8 +139,22 @@ def _run_audit_and_eligibility(
         normalized_procedure=slots.get("procedure"),
         quoted_amount_inr=slots.get("quote_inr"),
         medicines=slots.get("medicines"),
+        is_opd_only=is_opd,
     )
     eligibility_result = evaluate_eligibility(slots, audit_result, audit_doc)
+
+    # Combine TTL freshness across ALL matched records (procedure, medicines, implants, schemes, hospitals)
+    all_records: List[Dict[str, Any]] = []
+    if audit_result.get("matched_procedure"):
+        all_records.append(audit_result["matched_procedure"])
+    all_records.extend(audit_result.get("matched_medicines") or [])
+    all_records.extend(audit_result.get("nppa_implant_caps") or [])
+    all_records.extend(eligibility_result.get("eligible_schemes") or [])
+    all_records.extend(eligibility_result.get("nearby_hospitals") or [])
+    combined_freshness = check_freshness(all_records)
+    audit_result["freshness_summary"] = combined_freshness
+    eligibility_result["freshness_summary"] = combined_freshness
+
     return audit_doc, audit_result, eligibility_result
 
 
@@ -214,13 +277,20 @@ def run_turn(
         # Extract structured non-null slots strictly from Gemini's ParsedRequest
         if parsed.procedure_id:
             direct_slot_updates["procedure_id"] = parsed.procedure_id
+            direct_slot_updates["is_opd_only"] = False
             new_procedure_or_quote = True
         if parsed.normalized_procedure:
             direct_slot_updates["procedure"] = parsed.normalized_procedure
+            if not parsed.is_opd_only:
+                direct_slot_updates["is_opd_only"] = False
             new_procedure_or_quote = True
         if parsed.quoted_amount_inr is not None:
             direct_slot_updates["quote_inr"] = parsed.quoted_amount_inr
+            if not parsed.is_opd_only:
+                direct_slot_updates["is_opd_only"] = False
             new_procedure_or_quote = True
+        if parsed.is_opd_only and not parsed.procedure_id and parsed.quoted_amount_inr is None:
+            direct_slot_updates["is_opd_only"] = True
         if parsed.patient_age is not None:
             direct_slot_updates["age"] = parsed.patient_age
             if "age" not in asked_slots:
@@ -231,6 +301,11 @@ def run_turn(
                 asked_slots.append("state")
         if parsed.district:
             direct_slot_updates["district"] = parsed.district
+        if parsed.ration_card_type:
+            direct_slot_updates["ration_card_type"] = parsed.ration_card_type
+            direct_slot_updates["ration_card"] = True
+        if parsed.occupation_group:
+            direct_slot_updates["occupation_group"] = parsed.occupation_group
         if parsed.has_ration_card is not None:
             direct_slot_updates["ration_card"] = parsed.has_ration_card
         if parsed.has_ayushman_card is not None:
@@ -295,6 +370,10 @@ def run_turn(
         doc_data = extract_medical_document_gemini(image_bytes, image_mime, settings)
         update_doc = True
         new_procedure_or_quote = True
+        if doc_data.get("is_opd_only") and not doc_data.get("procedure_id") and doc_data.get("quoted_amount_inr") is None:
+            direct_slot_updates["is_opd_only"] = True
+        elif doc_data.get("procedure_id") or doc_data.get("quoted_amount_inr") is not None:
+            direct_slot_updates["is_opd_only"] = False
         if doc_data.get("procedure_id"):
             direct_slot_updates["procedure_id"] = doc_data["procedure_id"]
         if doc_data.get("diagnosis_or_procedure"):
@@ -359,6 +438,8 @@ def run_turn(
                 direct_slot_updates.get("district")
                 or direct_slot_updates.get("state")
                 or direct_slot_updates.get("medicines")
+                or direct_slot_updates.get("ration_card_type")
+                or direct_slot_updates.get("occupation_group")
             )
         )
         if needs_refresh:
@@ -372,7 +453,7 @@ def run_turn(
             )
 
         crowdfunding_kit = None
-        if should_generate_crowdfunding_kit(
+        if wants_crowdfunding and should_generate_crowdfunding_kit(
             wants_crowdfunding=wants_crowdfunding,
             audit_result=audit_result,
             eligibility_result=eligibility_result,
@@ -385,6 +466,15 @@ def run_turn(
                 settings=settings,
             )
 
+        is_opd_followup = bool(
+            (eligibility_result or {}).get("is_opd_only") or slots.get("is_opd_only")
+        )
+        rendered_playbooks = (
+            _build_rendered_playbooks(doc_data, slots, audit_result, eligibility_result)
+            if action_type == "refusal_playbook"
+            else None
+        )
+
         reply_pair = generate_followup_reply(
             user_query=effective_query,
             action_type=action_type,
@@ -395,6 +485,7 @@ def run_turn(
             eligibility_result=eligibility_result,
             history=session["history"],
             crowdfunding_kit=crowdfunding_kit,
+            playbooks=rendered_playbooks,
             settings=settings,
         )
 
@@ -432,7 +523,11 @@ def run_turn(
             "voice_script": reply_pair["voice_script"],
             "spoken_reply": reply_pair["voice_script"],
             "whatsapp_text": wa_text,
-            "interactive_mcq": _action_mcq(active_lang, exclude_action=action_type),
+            "interactive_mcq": _action_mcq(
+                active_lang,
+                is_opd_only=is_opd_followup,
+                exclude_action=action_type,
+            ),
             "card_token": session.get("last_card_token"),
             "card_url": (
                 f"{settings.public_base_url}/card/{session['last_card_token']}"
@@ -443,16 +538,18 @@ def run_turn(
             "audit": audit_result,
             "eligibility": eligibility_result,
             "crowdfunding_kit": crowdfunding_kit,
+            "playbooks": rendered_playbooks,
             "live_gov_notes": None,
         }
 
-    # 5. INTAKE-FIRST GATE — Ask at most 2 missing core slots (state, age), 1 per turn, ZERO scheme dump!
+    # 5. INTAKE-FIRST GATE — Skip inpatient State/Age intake for OPD-only medicine queries!
+    is_opd_only = bool(slots.get("is_opd_only"))
     missing_core = [
         s for s in CORE_INTAKE_SLOTS
         if slots.get(s) is None and s not in asked_slots
     ]
 
-    if missing_core and len(asked_slots) < 2:
+    if not is_opd_only and missing_core and len(asked_slots) < 2:
         next_slot = missing_core[0]  # 'state' first, then 'age'
         asked_slots_next = list(dict.fromkeys(asked_slots + [next_slot]))
 
@@ -505,16 +602,34 @@ def run_turn(
             "live_gov_notes": None,
         }
 
-    # 6. AUDIT STAGE — Core slots collected (or 2 intake turns done): run audit.py + eligibility.py!
+    # 6. AUDIT STAGE — Core slots collected (or OPD-only / 2 intake turns done): run audit.py + eligibility.py!
     audit_doc, audit_result, eligibility_result = _run_audit_and_eligibility(doc_data, slots)
 
+    # Layer 3 Stale-While-Revalidate / KB-miss / Non-focus state live official search fallback
     live_gov_notes = None
     resolved_state = eligibility_result["resolved_profile"].get("state")
-    if resolved_state and resolved_state not in FOCUS_STATES:
-        live_gov_notes = search_live_gov_policy_gemini(effective_query, resolved_state, settings)
+    freshness_summary = audit_result.get("freshness_summary") or {}
+    proc_kb_miss = bool(not is_opd_only and slots.get("procedure") and not audit_result.get("matched_procedure"))
+    scheme_kb_miss = bool(not is_opd_only and not eligibility_result.get("eligible_schemes"))
+
+    live_reason: Optional[str] = None
+    if freshness_summary.get("needs_live_check"):
+        live_reason = "stale_record_refresh"
+    elif resolved_state and resolved_state not in FOCUS_STATES:
+        live_reason = "non_focus_state"
+    elif proc_kb_miss or scheme_kb_miss:
+        live_reason = "kb_miss"
+
+    if live_reason:
+        live_gov_notes = search_live_gov_policy_gemini(
+            effective_query,
+            resolved_state,
+            settings,
+            reason=live_reason,
+        )
 
     crowdfunding_kit = None
-    if should_generate_crowdfunding_kit(
+    if not is_opd_only and should_generate_crowdfunding_kit(
         wants_crowdfunding=wants_crowdfunding,
         audit_result=audit_result,
         eligibility_result=eligibility_result,
@@ -542,14 +657,18 @@ def run_turn(
         settings=settings,
     )
 
+    is_opd_audit = bool(eligibility_result.get("is_opd_only") or is_opd_only)
+
     card_payload = {
         "lang_code": active_lang,
         "user_query": effective_query,
         "document": audit_doc,
+        "slots": slots,
         "audit": audit_result,
         "eligibility": eligibility_result,
         "crowdfunding_kit": crowdfunding_kit,
         "live_gov_notes": live_gov_notes,
+        "freshness_summary": freshness_summary,
         "spoken_reply": reply_pair["voice_script"],
     }
     card_token = encode_card_token(card_payload)
@@ -562,6 +681,10 @@ def run_turn(
     whatsapp_text = reply_pair["whatsapp_text"]
     if crowdfunding_kit:
         whatsapp_text += _format_crowdfunding_footer(crowdfunding_kit, active_lang)
+    if not doc_data:
+        photo_nudge = get_photo_nudge(active_lang)
+        if photo_nudge:
+            whatsapp_text += f"\n\n{photo_nudge}"
     if card_url:
         card_header = get_section_header("audit_card", active_lang)
         whatsapp_text += f"\n\n{card_header}\n{card_url}"
@@ -600,7 +723,7 @@ def run_turn(
         "voice_script": reply_pair["voice_script"],
         "spoken_reply": reply_pair["voice_script"],
         "whatsapp_text": whatsapp_text,
-        "interactive_mcq": _action_mcq(active_lang),
+        "interactive_mcq": _action_mcq(active_lang, is_opd_only=is_opd_audit),
         "card_token": card_token,
         "card_url": card_url,
         "document": audit_doc,
@@ -608,6 +731,7 @@ def run_turn(
         "eligibility": eligibility_result,
         "crowdfunding_kit": crowdfunding_kit,
         "live_gov_notes": live_gov_notes,
+        "freshness_summary": freshness_summary,
     }
 
 
@@ -616,6 +740,8 @@ def _build_audit_doc_from_slots(
     slots: Dict[str, Any],
 ) -> Optional[Dict[str, Any]]:
     merged = dict(doc_data) if doc_data else {}
+    if slots.get("is_opd_only"):
+        merged["is_opd_only"] = True
     if slots.get("procedure_id") and not merged.get("procedure_id"):
         merged["procedure_id"] = slots["procedure_id"]
     if slots.get("procedure") and not merged.get("diagnosis_or_procedure"):

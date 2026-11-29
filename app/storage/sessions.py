@@ -15,7 +15,10 @@ DEFAULT_SLOTS_TEMPLATE: Dict[str, Any] = {
     "state": None,
     "district": None,
     "age": None,
+    "is_opd_only": False,
     "ration_card": None,
+    "ration_card_type": None,
+    "occupation_group": None,
     "has_ayushman_card": None,
     "medicines": [],
 }
@@ -153,6 +156,18 @@ class SessionStore:
                     token TEXT PRIMARY KEY,
                     phone TEXT NOT NULL,
                     payload_json TEXT NOT NULL,
+                    created_at REAL NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS feedback (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    card_token TEXT,
+                    category TEXT NOT NULL,
+                    entity_name TEXT,
+                    details TEXT,
                     created_at REAL NOT NULL
                 )
                 """
@@ -338,3 +353,40 @@ class SessionStore:
             data = json.loads(row["payload_json"])
             data["created_at"] = row["created_at"]
             return data
+
+    def save_feedback(
+        self,
+        *,
+        category: str,
+        card_token: Optional[str] = None,
+        entity_name: Optional[str] = None,
+        details: Optional[str] = None,
+    ) -> int:
+        clean_category = (category or "outdated_info").strip()[:80] or "outdated_info"
+        clean_token = (card_token or "").strip()[:2400] or None
+        clean_entity = (entity_name or "").strip()[:200] or None
+        clean_details = (details or "").strip()[:1000] or None
+        now = time.time()
+        with self._connect() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO feedback (card_token, category, entity_name, details, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (clean_token, clean_category, clean_entity, clean_details, now),
+            )
+            return int(cur.lastrowid or 0)
+
+    def list_feedback(self, limit: int = 50) -> List[Dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, card_token, category, entity_name, details, created_at
+                FROM feedback
+                ORDER BY id DESC
+                LIMIT ?
+                """,
+                (int(limit),),
+            ).fetchall()
+            return [dict(r) for r in rows]
+

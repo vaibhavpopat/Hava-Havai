@@ -46,41 +46,43 @@ def _build_medical_keyterms(max_terms: int = SARVAM_MAX_KEYTERMS) -> List[str]:
         return json.loads((DATA_DIR / name).read_text(encoding="utf-8"))
 
     schemes_db = _load("schemes.json")
-    procs_db = _load("procedures_pmjay.json")
-    meds_db = _load("medicines_nppa.json")
+    procs_db = _load("procedures.json")
+    meds_db = _load("medicines.json")
     hosps_db = _load("hospitals.json")
 
-    # 1. Schemes & crowdfunding platforms
+    def _add_capped(term: Optional[str], cap_limit: int) -> None:
+        if len(terms) >= min(cap_limit, max_terms):
+            return
+        _add(term)
+
+    # 1. Schemes & crowdfunding platforms (up to 14 slots)
+    scheme_limit = 14
     for s in schemes_db.get("schemes", []):
-        _add(s.get("short_code"))
-        # Add clean prefix before parenthesis (e.g., "Ayushman Bharat")
-        base_name = str(s.get("name", "")).split("(")[0].strip()
-        _add(base_name)
+        _add_capped(s.get("short_code"), scheme_limit)
         for p in s.get("platforms", []):
-            _add(p.get("short_name"))
+            _add_capped(p.get("short_name"), scheme_limit)
 
-    # 2. Procedures (concise English names & top 2 ASCII aliases per procedure)
+    # 2. High-frequency procedures (up to 14 slots -> cumulative 28)
+    proc_limit = min(len(terms) + 14, max_terms)
     for proc in procs_db.get("procedures", []):
-        base_name = str(proc.get("name", "")).split("(")[0].strip()
-        _add(base_name)
-        added_alias = 0
+        base_name = str(proc.get("canonical_name") or "").split("(")[0].strip()
+        _add_capped(base_name, proc_limit)
         for alias in proc.get("aliases", []):
-            if added_alias >= 1:
-                break
             a = str(alias).strip()
-            if a.isascii() and len(a) >= 3:
-                _add(a.upper() if len(a) <= 4 else a.title())
-                added_alias += 1
+            if a.isascii() and 3 <= len(a) <= 16:
+                _add_capped(a.upper() if len(a) <= 4 else a.title(), proc_limit)
+                break
 
-    # 3. Top medicine brands from medicines_nppa.json
+    # 3. Top medicine brands (up to 12 slots -> cumulative 40)
+    med_limit = min(len(terms) + 12, max_terms)
     for med in meds_db.get("medicines", []):
         aliases = med.get("brand_aliases", [])
         if aliases:
             first = str(aliases[0]).strip()
             if first.isascii():
-                _add(first.title())
+                _add_capped(first.title(), med_limit)
 
-    # 4. Unique districts from hospitals.json
+    # 4. Unique hub districts from hospitals.json (remaining slots up to 50)
     for hosp in hosps_db.get("hospitals", []):
         _add(hosp.get("district"))
 

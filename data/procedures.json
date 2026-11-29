@@ -1,0 +1,2501 @@
+{
+  "metadata": {
+    "dataset": "PM-JAY Health Benefit Package (HBP 2022) & Public Diagnostic Reference Benchmarks",
+    "source_url": "https://pmjay.gov.in/",
+    "last_verified_date": "2026-11-29",
+    "note": "Indicative government benchmark ranges under NHA PM-JAY HBP 2022 and public/CGHS diagnostic rates. Actual approved package rates vary by city tier (Tier X/Y/Z), NABH accreditation, and implant add-ons.",
+    "default_doctor_questions": [
+      "Can you give us an itemized written cost estimate separating room, doctor fees, tests, and consumables?",
+      "Is this procedure covered cashlessly under Ayushman Bharat (PM-JAY) or our state health card here?",
+      "Can we get copies of all diagnostic reports so we can check empanelled government/charitable hospital options too?"
+    ],
+    "jan_aushadhi_doctor_question": "Can the pharmacist dispense the exact same generic salt from a Jan Aushadhi Kendra to reduce medicine costs?",
+    "cost_summary_templates": {
+      "EXCEEDS_5L_CAP": "Quoted ₹{quoted:,} exceeds the ₹{cap:,} standard {default_scheme} cap ({default_scheme} package reference: ₹{pm_min:,}–₹{pm_max:,}). Check state top-ups, {high_cost_scheme}, and crowdfunding.",
+      "EXCEEDS_5L_CAP_UNMATCHED": "Quoted ₹{quoted:,} exceeds the ₹{cap:,} {default_scheme} ceiling. Explore state top-up schemes, {high_cost_scheme}, and verified medical crowdfunding.",
+      "WITHIN_BENCHMARK": "Quoted ₹{quoted:,} is close to the indicative {default_scheme} HBP benchmark (₹{pm_min:,}–₹{pm_max:,}).",
+      "ELEVATED": "Quoted ₹{quoted:,} is noticeably above the indicative {default_scheme} package range (₹{pm_min:,}–₹{pm_max:,}). Ask for an itemized estimate and check cashless empanelled options.",
+      "SIGNIFICANTLY_HIGH": "Quoted ₹{quoted:,} is {ratio}x the upper {default_scheme} government package rate (₹{pm_min:,}–₹{pm_max:,}). Strongly advise requesting an itemized bill breakdown and checking an empanelled hospital.",
+      "UNMATCHED_PROCEDURE_QUOTE": "Quoted ₹{quoted:,}. This procedure was not matched in our local {default_scheme} table; ask the billing desk for the exact package code and an itemized written estimate."
+    }
+  },
+  "procedures": [
+    {
+      "id": "cardiac_ptca",
+      "canonical_name": "Coronary Angioplasty (PTCA with Stent)",
+      "specialty": "Cardiology",
+      "category": "inpatient",
+      "aliases": [
+        "ptca",
+        "angioplasty",
+        "stent",
+        "coronary stent",
+        "heart blockage",
+        "des stent",
+        "dil ki nas",
+        "एंजियोप्लास्टी",
+        "हार्ट ब्लॉकेज",
+        "ಆಂಜಿಯೋಪ್ಲ್ಯಾಸ್ಟಿ"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 50000,
+        "tier_y": 65000,
+        "tier_x": 120000,
+        "min_inr": 50000,
+        "max_inr": 120000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "Stent cost is regulated under NPPA ceiling (~₹38,933 for DES) and bundled as an add-on per stent within PM-JAY package rules—hospital cannot charge arbitrary private stent markups."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "A minimally invasive heart procedure using a balloon and wire mesh tube (stent) to open a blocked coronary artery.",
+      "doctor_questions": [
+        "Is this hospital empanelled under Ayushman Bharat / our state health card, and is PTCA covered cashlessly here?",
+        "Can you provide an itemized written estimate separating NPPA-capped stent cost, cath-lab charges, and ICU stay?",
+        "How many stents are planned, and are NPPA-regulated drug-eluting stents being used?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 benchmarks PTCA at ₹50,000–₹1,20,000 depending on city tier and stent count, with NPPA-capped stents."
+    },
+    {
+      "id": "cardiac_cabg",
+      "canonical_name": "Coronary Artery Bypass Grafting (CABG / Open Heart Bypass)",
+      "specialty": "Cardiothoracic Surgery",
+      "category": "inpatient",
+      "aliases": [
+        "cabg",
+        "bypass",
+        "bypass surgery",
+        "open heart",
+        "heart bypass",
+        "बायपास सर्जरी",
+        "ಬೈಪಾಸ್ ಸರ್ಜರಿ"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 110000,
+        "tier_y": 130000,
+        "tier_x": 160000,
+        "min_inr": 110000,
+        "max_inr": 160000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "All grafts, perfusion/heart-lung consumables, and standard ICU days are included in the PM-JAY CABG package."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Open-heart surgery that routes blood around blocked heart arteries using a healthy blood vessel graft.",
+      "doctor_questions": [
+        "Is CABG covered cashlessly under PM-JAY / our state scheme at this hospital?",
+        "Does the quoted estimate include ICU stay, blood products, perfusionist, and surgeon fees?",
+        "Can we receive all angiography films and reports to consult an empanelled cardiac centre too?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers Coronary Artery Bypass Grafting within ₹1,10,000–₹1,60,000 inclusive of OT, surgeon, and standard ICU stay."
+    },
+    {
+      "id": "cardiac_pacemaker",
+      "canonical_name": "Permanent Pacemaker Implantation (Single / Dual Chamber)",
+      "specialty": "Cardiology",
+      "category": "inpatient",
+      "aliases": [
+        "pacemaker",
+        "ppi",
+        "single chamber pacemaker",
+        "dual chamber pacemaker",
+        "पेसमेकर"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 75000,
+        "tier_y": 105000,
+        "tier_x": 145000,
+        "min_inr": 75000,
+        "max_inr": 145000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "Pacemaker pulse generator & leads follow PM-JAY ceiling add-on rates; ask for manufacturer invoice and warranty card."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Implanting a small battery-powered device under the collarbone to regulate a dangerously slow heartbeat.",
+      "doctor_questions": [
+        "Is a single-chamber or dual-chamber pacemaker planned, and what is the device invoice price separate from hospital fees?",
+        "Is pacemaker implantation covered cashlessly under Ayushman Bharat / Vay Vandana here?",
+        "Will we receive the original device warranty card and manufacturer invoice?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 indicative rates for permanent pacemaker implantation range from ₹75,000 (single) to ₹1,45,000 (dual chamber)."
+    },
+    {
+      "id": "cardiac_valve_replacement",
+      "canonical_name": "Heart Valve Replacement (Mitral / Aortic Valve — MVR / AVR)",
+      "specialty": "Cardiothoracic Surgery",
+      "category": "inpatient",
+      "aliases": [
+        "valve replacement",
+        "mvr",
+        "avr",
+        "mitral valve",
+        "aortic valve",
+        "heart valve surgery",
+        "वाल्व बदलना"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 125000,
+        "tier_y": 155000,
+        "tier_x": 195000,
+        "min_inr": 125000,
+        "max_inr": 195000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "Mechanical or bioprosthetic valve cost is itemized within PM-JAY valve add-on limits; ask for valve brand & ceiling rate."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Open-heart surgery replacing a damaged heart valve with a mechanical or tissue prosthetic valve.",
+      "doctor_questions": [
+        "Is MVR/AVR covered cashlessly under PM-JAY / state scheme, and is the prosthetic valve cost inside the package?",
+        "How many ICU days and blood units are included in this written estimate?",
+        "Are public super-specialty cardiac institutes (like Jayadeva, KEM, or U.N. Mehta) an option?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers heart valve replacement packages around ₹1,25,000–₹1,95,000 inclusive of surgery and ICU care."
+    },
+    {
+      "id": "cardiac_icd_implant",
+      "canonical_name": "AICD / ICD Implantation (Implantable Cardioverter Defibrillator)",
+      "specialty": "Cardiology",
+      "category": "inpatient",
+      "aliases": [
+        "icd",
+        "aicd",
+        "defibrillator",
+        "crt-d",
+        "heart shock device"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 180000,
+        "tier_y": 220000,
+        "tier_x": 275000,
+        "min_inr": 180000,
+        "max_inr": 275000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "High-value cardiac rhythm device; confirm exact PM-JAY/state pre-authorization ceiling for device + implantation."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Implanting a specialized cardiac device that detects and corrects life-threatening fast heart rhythms.",
+      "doctor_questions": [
+        "Is ICD/AICD implantation approved under PM-JAY / state scheme pre-authorization at this hospital?",
+        "Can you separate the device manufacturer MRP from cath-lab and hospitalisation charges?",
+        "Can we purchase the approved device through an AMRIT Pharmacy counter to save on MRP?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers ICD/AICD device implantation in the ₹1,80,000–₹2,75,000 range depending on device type and tier."
+    },
+    {
+      "id": "cardiac_asd_vsd_closure",
+      "canonical_name": "Congenital Heart Hole Closure (ASD / VSD / PDA Device or Surgical)",
+      "specialty": "Cardiothoracic Surgery",
+      "category": "inpatient",
+      "aliases": [
+        "asd",
+        "vsd",
+        "pda",
+        "hole in heart",
+        "dil mein chhed",
+        "दिल में छेद",
+        "congenital heart"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 85000,
+        "tier_y": 105000,
+        "tier_x": 135000,
+        "min_inr": 85000,
+        "max_inr": 135000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "Device occluder (for cath-lab closure) follows PM-JAY device sub-limits; surgical patch closure is bundled."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Repairing an opening in the wall between heart chambers either through a catheter device or surgery.",
+      "doctor_questions": [
+        "Is this planned as catheter device closure or open surgical repair, and is it covered under PM-JAY / RBSK?",
+        "Does the estimate include the occluder device and paediatric/cardiac ICU stay?",
+        "Are children eligible for free treatment under Rashtriya Bal Swasthya Karyakram (RBSK) / state schemes?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 benchmarks ASD/VSD/PDA closure between ₹85,000 and ₹1,35,000 across city tiers."
+    },
+    {
+      "id": "cardiac_balloon_valvuloplasty",
+      "canonical_name": "Balloon Mitral / Pulmonary Valvuloplasty (BMV / BMV-PTMC)",
+      "specialty": "Cardiology",
+      "category": "inpatient",
+      "aliases": [
+        "bmv",
+        "ptmc",
+        "balloon valvuloplasty",
+        "mitral stenosis",
+        "valve balloon"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 35000,
+        "tier_y": 45000,
+        "tier_x": 60000,
+        "min_inr": 35000,
+        "max_inr": 60000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "Valvuloplasty balloon catheter is included within package consumables under PM-JAY rules."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "A catheter procedure inflating a tiny balloon inside a narrowed heart valve to widen blood flow without open surgery.",
+      "doctor_questions": [
+        "Is BMV/PTMC covered cashlessly under PM-JAY or our state card here?",
+        "Are the balloon catheter and cath-lab charges fully included in the quoted rate?",
+        "How many days of hospital stay are expected in this estimate?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers Balloon Valvuloplasty procedures around ₹35,000–₹60,000."
+    },
+    {
+      "id": "onco_chemotherapy",
+      "canonical_name": "Chemotherapy (Per Cycle — Daycare / Inpatient)",
+      "specialty": "Medical Oncology",
+      "category": "inpatient",
+      "aliases": [
+        "chemotherapy",
+        "chemo",
+        "cancer chemo",
+        "oncology cycle",
+        "कीमोथेरेपी",
+        "ಕೀಮೋಥೆರಪಿ"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 5000,
+        "tier_y": 12000,
+        "tier_x": 25000,
+        "min_inr": 5000,
+        "max_inr": 25000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Standard regimen drugs, IV administration, and daycare bed are included in approved PM-JAY oncology cycle packages."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Medicine-based cancer therapy given in scheduled cycles via IV drip or tablets to destroy cancer cells.",
+      "doctor_questions": [
+        "Is this exact chemotherapy regimen listed under PM-JAY / state oncology packages?",
+        "If any drug is out-of-pocket, can we buy it from an AMRIT Pharmacy or Jan Aushadhi Kendra at 50–80% lower cost?",
+        "How many cycles are planned and what is the estimated cumulative cost?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 sets per-cycle chemotherapy packages from ₹5,000 to ₹25,000 depending on drug protocol."
+    },
+    {
+      "id": "onco_radiation",
+      "canonical_name": "Radiation Therapy (IMRT / 3D-CRT / Brachytherapy Full Course)",
+      "specialty": "Radiation Oncology",
+      "category": "inpatient",
+      "aliases": [
+        "radiation",
+        "radiotherapy",
+        "imrt",
+        "3dcrt",
+        "brachytherapy",
+        "cancer radiation",
+        "रेडिएशन",
+        "सेकाई"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 50000,
+        "tier_y": 75000,
+        "tier_x": 100000,
+        "min_inr": 50000,
+        "max_inr": 100000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Simulation CT planning, thermoplastic mould, and all scheduled radiation fractions are bundled in the full-course package."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Targeted high-energy beams delivered across multiple outpatient/inpatient sessions to shrink or eliminate tumours.",
+      "doctor_questions": [
+        "Is this radiation modality (3D-CRT / IMRT) covered cashlessly under PM-JAY or our state scheme?",
+        "How many total fractions (sessions) and planning scans are included in the quoted price?",
+        "Can we also consult a Regional Cancer Centre (Kidwai, Tata Memorial, or GCRI) for subsidized radiotherapy?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers full-course 3D-CRT/IMRT radiation therapy packages in the ₹50,000–₹1,00,000 range."
+    },
+    {
+      "id": "onco_major_surgery",
+      "canonical_name": "Major Oncology / Cancer Resection Surgery",
+      "specialty": "Surgical Oncology",
+      "category": "inpatient",
+      "aliases": [
+        "cancer surgery",
+        "tumor removal",
+        "radical surgery",
+        "oncology surgery",
+        "कैंसर सर्जरी",
+        "ಕ್ಯಾನ್ಸರ್ ಶಸ್ತ್ರಚಿಕಿತ್ಸೆ"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 80000,
+        "tier_y": 150000,
+        "tier_x": 250000,
+        "min_inr": 80000,
+        "max_inr": 250000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Surgery, anaesthesia, frozen section/histopathology, and standard post-op ICU stay are bundled under PM-JAY."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "A surgical operation to remove a cancerous tumour and surrounding affected lymph nodes or tissue.",
+      "doctor_questions": [
+        "Which exact PM-JAY / state oncology surgery package applies, and is it cashless here?",
+        "Can you issue a signed letterhead estimate so we can apply for RAN / HMCPF or CMRF if total multi-modal care exceeds ₹5L?",
+        "Can we get copies of the biopsy and scan reports to consult a government Regional Cancer Centre?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers major surgical oncology resections in the ₹80,000–₹2,50,000 range depending on organ and complexity."
+    },
+    {
+      "id": "onco_mastectomy",
+      "canonical_name": "Breast Cancer Surgery (Modified Radical Mastectomy / BCS)",
+      "specialty": "Surgical Oncology",
+      "category": "inpatient",
+      "aliases": [
+        "mastectomy",
+        "mrm",
+        "breast cancer surgery",
+        "lumpectomy",
+        "bcs",
+        "स्तन कैंसर सर्जरी"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 45000,
+        "tier_y": 60000,
+        "tier_x": 85000,
+        "min_inr": 45000,
+        "max_inr": 85000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Surgery, axillary clearance, histopathology, and inpatient stay are covered inside the package."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Surgery to remove breast tumour tissue (lumpectomy or mastectomy) along with nearby lymph nodes.",
+      "doctor_questions": [
+        "Is MRM / breast conservation surgery covered cashlessly under PM-JAY / our state health card here?",
+        "Does this estimate include final biopsy/receptor (ER/PR/HER2) pathology testing?",
+        "What follow-up chemo or radiation costs should our family budget for separately?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers Modified Radical Mastectomy and breast conservation surgeries around ₹45,000–₹85,000."
+    },
+    {
+      "id": "onco_head_neck_resection",
+      "canonical_name": "Head & Neck / Oral Cancer Composite Resection with Flap Reconstruction",
+      "specialty": "Surgical Oncology",
+      "category": "inpatient",
+      "aliases": [
+        "oral cancer",
+        "mouth cancer",
+        "head and neck surgery",
+        "commando surgery",
+        "mandibulectomy",
+        "मुंह का कैंसर"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 75000,
+        "tier_y": 110000,
+        "tier_x": 165000,
+        "min_inr": 75000,
+        "max_inr": 165000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Resection, neck dissection, flap reconstruction, and standard ICU/ward stay are bundled under PM-JAY."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Surgery to remove cancer of the mouth, jaw, or throat and rebuild the area using tissue flap reconstruction.",
+      "doctor_questions": [
+        "Does this package cover both tumour removal and flap reconstruction, or are they billed separately?",
+        "Is this hospital empanelled for surgical oncology under PM-JAY / state health scheme?",
+        "How many ICU days and speech/swallowing recovery sessions are included?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers composite head & neck cancer resection with reconstruction in the ₹75,000–₹1,65,000 range."
+    },
+    {
+      "id": "onco_colorectal_resection",
+      "canonical_name": "Colorectal / Gastrointestinal Cancer Surgery (Colectomy / LAR / Whipple)",
+      "specialty": "Surgical Oncology",
+      "category": "inpatient",
+      "aliases": [
+        "colon cancer",
+        "rectal cancer",
+        "colectomy",
+        "whipple",
+        "gastrectomy",
+        "stomach cancer surgery",
+        "आंत का कैंसर"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 80000,
+        "tier_y": 125000,
+        "tier_x": 190000,
+        "min_inr": 80000,
+        "max_inr": 190000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "Surgical staplers follow PM-JAY add-on rules; hospitals must not bill unapproved extra stapler markups."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Major abdominal surgery to remove cancerous segments of the stomach, colon, rectum, or pancreas.",
+      "doctor_questions": [
+        "Are surgical staplers, ICU stay, and histopathology included in this quote?",
+        "Is gastrointestinal oncology covered cashlessly under PM-JAY / state schemes here?",
+        "Can we consult an empanelled Regional Cancer Centre with our biopsy and CT scans?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 benchmarks major GI and colorectal cancer resections between ₹80,000 and ₹1,90,000."
+    },
+    {
+      "id": "onco_bone_marrow_transplant",
+      "canonical_name": "Bone Marrow / Stem Cell Transplant (Autologous / Allogeneic BMT)",
+      "specialty": "Hematology & Oncology",
+      "category": "inpatient",
+      "aliases": [
+        "bmt",
+        "bone marrow transplant",
+        "stem cell transplant",
+        "leukemia transplant",
+        "बोन मैरो ट्रांसप्लांट"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 350000,
+        "tier_y": 450000,
+        "tier_x": 500000,
+        "min_inr": 350000,
+        "max_inr": 500000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Costs often exceed the ₹5L PM-JAY cap in private centres; strongly combine PM-JAY/state top-up + RAN (at Govt/RCC) + CMRF + crowdfunding."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "A high-complexity procedure replacing damaged bone marrow with healthy blood-forming stem cells.",
+      "doctor_questions": [
+        "What portion of BMT is covered under PM-JAY / state scheme, and is a government/RCC BMT unit available for RAN funding?",
+        "Can you provide a signed letterhead cost estimate so we can apply for Rashtriya Arogya Nidhi, CMRF, and crowdfunding?",
+        "Does this estimate include isolation ICU stay, conditioning chemo, and donor HLA matching?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "needs_confirmation",
+      "supporting_quote": "High-complexity BMT often approaches or exceeds ₹5L–₹15L; PM-JAY covers eligible packages up to cap while RAN/HMCPF covers up to ₹15L at govt/RCC hospitals."
+    },
+    {
+      "id": "ortho_tkr",
+      "canonical_name": "Total Knee Replacement (TKR — Unilateral)",
+      "specialty": "Orthopaedics",
+      "category": "inpatient",
+      "aliases": [
+        "tkr",
+        "knee replacement",
+        "total knee",
+        "ghutna",
+        "ghutne ka operation",
+        "घुटना प्रत्यारोपण",
+        "ಮೊಣಕಾಲು ಬದಲಾವಣೆ"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 80000,
+        "tier_y": 95000,
+        "tier_x": 120000,
+        "min_inr": 80000,
+        "max_inr": 120000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "Knee implant prices are strictly NPPA-capped (Cobalt-Chromium ₹54,720; Titanium ₹76,600) and bundled in PM-JAY TKR packages."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Surgery replacing worn knee joint surfaces with an artificial NPPA-regulated metal and polyethylene joint.",
+      "doctor_questions": [
+        "Is the quoted estimate for one knee or both knees, and does it follow NPPA knee implant ceiling prices?",
+        "Is this hospital empanelled for joint replacement under Ayushman Bharat / Vay Vandana (70+)?",
+        "Does the package include inpatient physiotherapy and post-op medicines?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 benchmarks unilateral Total Knee Replacement at ₹80,000–₹1,20,000, with implants strictly NPPA-capped."
+    },
+    {
+      "id": "ortho_thr",
+      "canonical_name": "Total Hip Replacement (THR / Hemiarthroplasty)",
+      "specialty": "Orthopaedics",
+      "category": "inpatient",
+      "aliases": [
+        "thr",
+        "hip replacement",
+        "total hip",
+        "hemiarthroplasty",
+        "femur neck fracture",
+        "कूल्हे का ऑपरेशन"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 75000,
+        "tier_y": 92000,
+        "tier_x": 115000,
+        "min_inr": 75000,
+        "max_inr": 115000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "Prosthetic hip stem & cup are covered under PM-JAY implant sub-limits; request separate implant invoice."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Surgery replacing a fractured or severely arthritic hip joint with an artificial ball-and-socket implant.",
+      "doctor_questions": [
+        "Can you share an itemized breakdown showing implant invoice price separate from surgery and room charges?",
+        "Is hip replacement covered cashlessly under Ayushman Bharat / Ayushman Vay Vandana (70+)?",
+        "How many hospital stay days and physiotherapy sessions are included?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 sets Total Hip Replacement packages at ₹75,000–₹1,15,000 including surgery and standard implant."
+    },
+    {
+      "id": "ortho_arthroscopy_acl",
+      "canonical_name": "Arthroscopic ACL / Meniscus Ligament Reconstruction",
+      "specialty": "Orthopaedics",
+      "category": "inpatient",
+      "aliases": [
+        "acl",
+        "acl surgery",
+        "ligament tear",
+        "meniscus",
+        "knee arthroscopy",
+        "लिगामेंट सर्जरी"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 35000,
+        "tier_y": 48000,
+        "tier_x": 65000,
+        "min_inr": 35000,
+        "max_inr": 65000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "Interference screws / endobutton fixation implants follow PM-JAY add-on caps."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Keyhole knee surgery reconstructing a torn ligament (ACL) or repairing torn meniscus cartilage.",
+      "doctor_questions": [
+        "Are fixation screws/endobuttons included inside the quoted arthroscopy package?",
+        "Is ACL reconstruction covered under PM-JAY / our state health card here?",
+        "Does the quote include knee brace and initial physiotherapy?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers arthroscopic ACL/meniscus reconstruction in the ₹35,000–₹65,000 range."
+    },
+    {
+      "id": "ortho_femur_orif",
+      "canonical_name": "Femur / Thigh Bone Fracture Fixation (ORIF / Interlocking Nail)",
+      "specialty": "Orthopaedics",
+      "category": "inpatient",
+      "aliases": [
+        "femur fracture",
+        "thigh fracture",
+        "orif",
+        "interlocking nail",
+        "rod in leg",
+        "हड्डी में रॉड",
+        "पैर का फ्रैक्चर"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 28000,
+        "tier_y": 38000,
+        "tier_x": 52000,
+        "min_inr": 28000,
+        "max_inr": 52000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "Standard stainless-steel/titanium plate or intramedullary nail is bundled in PM-JAY trauma fixation packages."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Orthopaedic surgery aligning a broken thigh bone using an internal metal rod or plate and screws.",
+      "doctor_questions": [
+        "Is the metal rod/plate cost included inside this trauma fixation quote?",
+        "If this is a road accident in Maharashtra, does Category D MJPJAY (₹1L) or PM-JAY cover it cashlessly?",
+        "Does this estimate include X-rays, anaesthesia, and hospital stay?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers femur fracture ORIF / interlocking nailing between ₹28,000 and ₹52,000."
+    },
+    {
+      "id": "ortho_tibia_nailing",
+      "canonical_name": "Tibia / Arm / Forearm Fracture Surgery (ORIF Plating / Nailing)",
+      "specialty": "Orthopaedics",
+      "category": "inpatient",
+      "aliases": [
+        "tibia fracture",
+        "humerus fracture",
+        "radius ulna",
+        "fracture plating",
+        "bone plating",
+        "फ्रैक्चर ऑपरेशन"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 22000,
+        "tier_y": 30000,
+        "tier_x": 42000,
+        "min_inr": 22000,
+        "max_inr": 42000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "Standard orthopaedic plate/nail and screws are included in PM-JAY fracture packages."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Surgical fixation of a broken lower-leg or arm bone using an internal plate, screws, or rod.",
+      "doctor_questions": [
+        "Are implants (plates/screws/rods) included in the quoted package rate?",
+        "Is trauma fracture fixation covered cashlessly under PM-JAY / state scheme here?",
+        "Will we receive post-op X-rays and an itemized written estimate before surgery?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 benchmarks long-bone fracture plating/nailing at ₹22,000–₹42,000."
+    },
+    {
+      "id": "ortho_shoulder_rotator_cuff",
+      "canonical_name": "Shoulder Arthroscopy / Rotator Cuff / Bankart Repair",
+      "specialty": "Orthopaedics",
+      "category": "inpatient",
+      "aliases": [
+        "shoulder surgery",
+        "rotator cuff",
+        "bankart",
+        "shoulder dislocation surgery",
+        "कंधे का ऑपरेशन"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 40000,
+        "tier_y": 52000,
+        "tier_x": 70000,
+        "min_inr": 40000,
+        "max_inr": 70000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "Suture anchors follow PM-JAY implant caps; confirm number of anchors in writing."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Keyhole shoulder surgery repairing torn tendons or stabilizing a repeatedly dislocating shoulder.",
+      "doctor_questions": [
+        "How many suture anchors are included in this quote, and are they itemized separately?",
+        "Is arthroscopic shoulder repair covered under PM-JAY / state health scheme?",
+        "What post-op sling and rehab costs are outside this package?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers arthroscopic shoulder stabilization/rotator cuff repair around ₹40,000–₹70,000."
+    },
+    {
+      "id": "ophth_cataract",
+      "canonical_name": "Cataract Surgery (Phacoemulsification with Foldable IOL)",
+      "specialty": "Ophthalmology",
+      "category": "inpatient",
+      "aliases": [
+        "cataract",
+        "phaco",
+        "motiyabind",
+        "iol",
+        "eye lens",
+        "मोतियाबिंद",
+        "ಕಣ್ಣಿನ ಪೊರೆ",
+        "મોતિયો"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 7500,
+        "tier_y": 10500,
+        "tier_x": 15000,
+        "min_inr": 7500,
+        "max_inr": 15000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "Standard foldable intraocular lens (IOL) is INCLUDED in the PM-JAY cataract package; hospitals cannot push mandatory cash upgrades."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "A quick eye procedure removing a cloudy natural lens and placing a clear artificial intraocular lens (IOL).",
+      "doctor_questions": [
+        "Is phacoemulsification with a standard foldable IOL covered 100% cashlessly under Ayushman Bharat here?",
+        "Which exact lens brand/model is quoted, and is a covered standard IOL available without extra cash?",
+        "Are post-surgery eye drops and follow-up visits included?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers phacoemulsification cataract surgery with foldable IOL at ₹7,500–₹15,000 per eye."
+    },
+    {
+      "id": "ophth_vitrectomy",
+      "canonical_name": "Retinal Detachment / Vitrectomy Eye Surgery",
+      "specialty": "Ophthalmology",
+      "category": "inpatient",
+      "aliases": [
+        "vitrectomy",
+        "retina surgery",
+        "retinal detachment",
+        "eye retina",
+        "रेटिना सर्जरी"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 22000,
+        "tier_y": 30000,
+        "tier_x": 42000,
+        "min_inr": 22000,
+        "max_inr": 42000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "Silicone oil / gas tamponade consumables are included within PM-JAY vitreoretinal packages."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Microsurgery inside the back of the eye to repair a detached retina or clear bleeding (vitreous haemorrhage).",
+      "doctor_questions": [
+        "Is vitrectomy / retinal detachment repair covered cashlessly under PM-JAY / state scheme here?",
+        "Does the quote include silicone oil/gas injection and follow-up retinal OCT scans?",
+        "If silicone oil is placed, will a second removal surgery be required later and what does it cost?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers vitrectomy and retinal detachment surgery in the ₹22,000–₹42,000 range."
+    },
+    {
+      "id": "ophth_glaucoma_trabeculectomy",
+      "canonical_name": "Glaucoma Surgery (Trabeculectomy / Shunt)",
+      "specialty": "Ophthalmology",
+      "category": "inpatient",
+      "aliases": [
+        "glaucoma",
+        "trabeculectomy",
+        "kala motiya",
+        "eye pressure surgery",
+        "काला मोतिया"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 10000,
+        "tier_y": 14000,
+        "tier_x": 20000,
+        "min_inr": 10000,
+        "max_inr": 20000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Standard trabeculectomy surgery and OT consumables are bundled under PM-JAY."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Eye surgery creating a tiny drainage channel to relieve high eye pressure and protect the optic nerve.",
+      "doctor_questions": [
+        "Is trabeculectomy covered cashlessly under Ayushman Bharat / our state card?",
+        "Does this estimate include post-op eye pressure checks and eye drops?",
+        "Can we get a written itemized quote before scheduling surgery?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers glaucoma trabeculectomy surgery between ₹10,000 and ₹20,000."
+    },
+    {
+      "id": "ophth_corneal_transplant",
+      "canonical_name": "Corneal Transplant (Keratoplasty)",
+      "specialty": "Ophthalmology",
+      "category": "inpatient",
+      "aliases": [
+        "cornea transplant",
+        "keratoplasty",
+        "eye transplant",
+        "कॉर्निया ट्रांसप्लांट"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 18000,
+        "tier_y": 25000,
+        "tier_x": 35000,
+        "min_inr": 18000,
+        "max_inr": 35000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Donor corneal tissue comes via registered eye banks without commercial sale; surgery & eye-bank processing fall under PM-JAY."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Eye surgery replacing a scarred or cloudy cornea with clear donor corneal tissue to restore vision.",
+      "doctor_questions": [
+        "Is keratoplasty covered cashlessly under PM-JAY / state eye-care schemes here?",
+        "Is donor tissue sourced from a government/registered eye bank with transparent processing fees?",
+        "What follow-up eye drops and visits are needed after surgery?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers corneal transplantation (keratoplasty) around ₹18,000–₹35,000."
+    },
+    {
+      "id": "nephro_dialysis",
+      "canonical_name": "Hemodialysis (Per Session)",
+      "specialty": "Nephrology",
+      "category": "inpatient",
+      "aliases": [
+        "dialysis",
+        "hemodialysis",
+        "kidney dialysis",
+        "haemodialysis",
+        "डायलिसिस",
+        "ಡಯಾಲಿಸಿಸ್"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 1650,
+        "tier_y": 1800,
+        "tier_x": 2000,
+        "min_inr": 1650,
+        "max_inr": 2000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Dialyzer, blood tubing, heparin, and nursing monitoring are included inside the per-session PM-JAY / PMNDP rate."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Recurring blood-filtration treatment using a dialysis machine when kidneys cannot clear waste and fluid.",
+      "doctor_questions": [
+        "Is this centre part of PM-JAY or the Pradhan Mantri National Dialysis Programme (PMNDP) for free sessions?",
+        "Does the per-session quote include the dialyzer, tubing, and erythropoietin injections?",
+        "Can we enrol at the nearest district government dialysis unit for free ongoing sessions?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 and PMNDP benchmark hemodialysis at ₹1,650–₹2,000 per session inclusive of consumables."
+    },
+    {
+      "id": "nephro_kidney_transplant",
+      "canonical_name": "Kidney (Renal) Transplant",
+      "specialty": "Nephrology & Urology",
+      "category": "inpatient",
+      "aliases": [
+        "kidney transplant",
+        "renal transplant",
+        "किडनी ट्रांसप्लांट",
+        "ಕಿಡ್ನಿ ಕಸಿ"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 250000,
+        "tier_y": 300000,
+        "tier_x": 350000,
+        "min_inr": 250000,
+        "max_inr": 350000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Covers donor nephrectomy, recipient transplant surgery, and initial hospital stay; ongoing immunosuppressants can be bought via Jan Aushadhi/AMRIT."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Major surgery placing a healthy donor kidney into a patient with end-stage kidney disease.",
+      "doctor_questions": [
+        "Does this quote cover both donor and recipient surgery, ICU stay, and HLA tissue matching?",
+        "Can we combine PM-JAY / PMJAY-MA (up to ₹5L–₹10L) with RAN or CMRF at a government transplant institute (like IKDRC/KEM)?",
+        "Can ongoing post-transplant medicines be sourced through AMRIT Pharmacy or Jan Aushadhi?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 benchmarks renal transplantation at ₹2,50,000–₹3,50,000; government institutes like IKDRC offer heavily subsidized/free transplants."
+    },
+    {
+      "id": "uro_kidney_stone",
+      "canonical_name": "Kidney Stone Removal (PCNL / URSL / RIRS)",
+      "specialty": "Urology",
+      "category": "inpatient",
+      "aliases": [
+        "kidney stone",
+        "pcnl",
+        "ursl",
+        "rirs",
+        "lithotripsy",
+        "pathri",
+        "पथरी",
+        "ಕಿಡ್ನಿ ಸ್ಟೋನ್",
+        "પથરી"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 20000,
+        "tier_y": 27000,
+        "tier_x": 35000,
+        "min_inr": 20000,
+        "max_inr": 35000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "DJ stent placement & laser consumables are part of PM-JAY urology packages; ask whether later DJ stent removal is separate."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Minimally invasive procedure using an endoscope or laser to break and clear kidney or ureter stones.",
+      "doctor_questions": [
+        "Does the quote include DJ stent placement and later stent removal, or is removal billed separately?",
+        "Is PCNL / URSL covered cashlessly under PM-JAY / our state health card here?",
+        "Can you provide a written itemized breakdown separating laser consumables and room charges?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers PCNL/URSL kidney stone removal between ₹20,000 and ₹35,000."
+    },
+    {
+      "id": "uro_turp_prostate",
+      "canonical_name": "Prostate Surgery (TURP — Transurethral Resection of Prostate)",
+      "specialty": "Urology",
+      "category": "inpatient",
+      "aliases": [
+        "turp",
+        "prostate surgery",
+        "bph surgery",
+        "enlarged prostate",
+        "प्रोस्टेट ऑपरेशन"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 22000,
+        "tier_y": 28000,
+        "tier_x": 38000,
+        "min_inr": 22000,
+        "max_inr": 38000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Endoscopic resection, irrigation fluids, catheter, biopsy, and standard ward stay are bundled."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Endoscopic surgery removing excess prostate tissue blocking urine flow without an external incision.",
+      "doctor_questions": [
+        "Is TURP covered cashlessly under Ayushman Bharat / Ayushman Vay Vandana (70+)?",
+        "Does the package include tissue biopsy testing and post-op catheter care?",
+        "How many hospital stay days are included in this quote?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers TURP prostate surgery in the ₹22,000–₹38,000 range."
+    },
+    {
+      "id": "nephro_av_fistula",
+      "canonical_name": "AV Fistula Creation (for Hemodialysis Vascular Access)",
+      "specialty": "Nephrology & Urology",
+      "category": "inpatient",
+      "aliases": [
+        "av fistula",
+        "dialysis fistula",
+        "arteriovenous fistula",
+        "फिस्टुला"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 9000,
+        "tier_y": 12000,
+        "tier_x": 16000,
+        "min_inr": 9000,
+        "max_inr": 16000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Microvascular surgery and daycare/short inpatient stay are fully bundled."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "A minor vascular surgery in the arm connecting an artery and vein to create safe long-term access for dialysis.",
+      "doctor_questions": [
+        "Is AV fistula creation covered cashlessly under PM-JAY / our state scheme here?",
+        "Is this a daycare procedure and are all suture/OT charges included?",
+        "Can we get an itemized written estimate before admission?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers AV Fistula creation for dialysis access at ₹9,000–₹16,000."
+    },
+    {
+      "id": "gen_gallbladder",
+      "canonical_name": "Laparoscopic Gallbladder Removal (Cholecystectomy)",
+      "specialty": "General Surgery",
+      "category": "inpatient",
+      "aliases": [
+        "gallbladder",
+        "cholecystectomy",
+        "gallstone",
+        "lap chole",
+        "pitt ki thaili",
+        "पित्त की थैली",
+        "पित्ताशय"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 22000,
+        "tier_y": 26000,
+        "tier_x": 30000,
+        "min_inr": 22000,
+        "max_inr": 30000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Laparoscopic trocars/clips, anaesthesia, histopathology, and standard 2-day stay are bundled under PM-JAY."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Keyhole abdominal surgery to remove a gallbladder affected by painful stones or inflammation.",
+      "doctor_questions": [
+        "Is laparoscopic cholecystectomy covered cashlessly under PM-JAY / our state health card here?",
+        "Does this estimate include laparoscopic consumables, anaesthesia, pathology test, and 2-day stay?",
+        "Can we receive a written itemized breakdown before admission?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 benchmarks laparoscopic cholecystectomy at ₹22,000–₹30,000."
+    },
+    {
+      "id": "gen_hernia",
+      "canonical_name": "Hernia Repair Surgery (Inguinal / Ventral / Umbilical with Mesh)",
+      "specialty": "General Surgery",
+      "category": "inpatient",
+      "aliases": [
+        "hernia",
+        "inguinal hernia",
+        "umbilical hernia",
+        "incisional hernia",
+        "mesh repair",
+        "हर्निया",
+        "ಹರ್ನಿಯಾ"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 18000,
+        "tier_y": 24000,
+        "tier_x": 32000,
+        "min_inr": 18000,
+        "max_inr": 32000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "Standard polypropylene surgical mesh is included inside PM-JAY hernia packages; verify if specialized composite mesh is quoted."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Surgery returning bulging internal tissue back into place and reinforcing the muscle wall with surgical mesh.",
+      "doctor_questions": [
+        "Is the surgical mesh cost included in the quoted package, or billed separately?",
+        "Is hernia repair covered cashlessly under PM-JAY / our state scheme at this hospital?",
+        "Is this quoted as open or laparoscopic repair, and how many hospital days are included?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers hernia repair (with mesh) at ₹18,000–₹32,000."
+    },
+    {
+      "id": "gen_appendix",
+      "canonical_name": "Appendectomy (Open / Laparoscopic Appendix Removal)",
+      "specialty": "General Surgery",
+      "category": "inpatient",
+      "aliases": [
+        "appendix",
+        "appendectomy",
+        "appendicitis",
+        "अपेंडिक्स",
+        "ಅಪೆಂಡಿಕ್ಸ್"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 15000,
+        "tier_y": 20000,
+        "tier_x": 25000,
+        "min_inr": 15000,
+        "max_inr": 25000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Surgery, OT consumables, anaesthesia, and standard recovery stay are bundled."
+      },
+      "reserved_for_govt_hospital": true,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Emergency or planned surgery removing an inflamed appendix to prevent rupture and infection.",
+      "doctor_questions": [
+        "Is this quoted as open or laparoscopic surgery, and are all consumables included?",
+        "Note: simple appendectomy may be government-hospital reserved in some states—can we confirm PM-JAY / state eligibility here?",
+        "Can we get an itemized written estimate covering stay and medicines?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 benchmarks appendectomy at ₹15,000–₹25,000; select states reserve uncomplicated appendectomy for public hospitals."
+    },
+    {
+      "id": "gen_thyroidectomy",
+      "canonical_name": "Thyroid Surgery (Hemithyroidectomy / Total Thyroidectomy)",
+      "specialty": "General Surgery",
+      "category": "inpatient",
+      "aliases": [
+        "thyroidectomy",
+        "thyroid surgery",
+        "goiter surgery",
+        "thyroid nodule",
+        "थायरॉयड ऑपरेशन"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 22000,
+        "tier_y": 28000,
+        "tier_x": 38000,
+        "min_inr": 22000,
+        "max_inr": 38000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Surgery, anaesthesia, histopathology, and post-op monitoring are included in the PM-JAY package."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Surgical removal of part or all of the thyroid gland for large goitre, nodules, or thyroid cancer.",
+      "doctor_questions": [
+        "Is thyroidectomy covered cashlessly under PM-JAY / our state scheme here?",
+        "Does this estimate include final biopsy pathology and calcium monitoring after surgery?",
+        "Can we receive a written itemized breakdown separating room, surgeon, and OT fees?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers thyroidectomy procedures between ₹22,000 and ₹38,000."
+    },
+    {
+      "id": "gen_hemorrhoidectomy",
+      "canonical_name": "Piles / Fistula / Fissure Surgery (Haemorrhoidectomy / Fistulectomy)",
+      "specialty": "General Surgery",
+      "category": "inpatient",
+      "aliases": [
+        "piles",
+        "hemorrhoids",
+        "haemorrhoids",
+        "fistula",
+        "fissure",
+        "bawasir",
+        "बवासीर",
+        "पाइल्स"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 12000,
+        "tier_y": 16000,
+        "tier_x": 22000,
+        "min_inr": 12000,
+        "max_inr": 22000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Standard surgical excision is covered; private laser/stapler upgrades are often marketed separately—confirm if covered."
+      },
+      "reserved_for_govt_hospital": true,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Surgical treatment for severe piles (haemorrhoids) or anal fistula to stop bleeding and chronic pain.",
+      "doctor_questions": [
+        "Is standard surgical repair covered cashlessly under PM-JAY / our state health card, or is a public hospital required?",
+        "Why is laser/stapler quoted at a higher cost, and can we see an itemized breakdown?",
+        "Are follow-up dressings and medicines included in the estimate?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 benchmarks haemorrhoidectomy/fistulectomy at ₹12,000–₹22,000 (reserved for govt hospitals in several states)."
+    },
+    {
+      "id": "obgyn_csection",
+      "canonical_name": "Caesarean Delivery (C-Section / High-Risk Delivery)",
+      "specialty": "Obstetrics & Gynaecology",
+      "category": "inpatient",
+      "aliases": [
+        "c-section",
+        "caesarean",
+        "cesarean",
+        "lscs",
+        "delivery",
+        "सिजेरियन",
+        "सिसिरियन",
+        "ಸಿಸೇರಿಯನ್"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 11500,
+        "tier_y": 14500,
+        "tier_x": 18000,
+        "min_inr": 11500,
+        "max_inr": 18000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Delivery surgery, anaesthesia, standard ward stay, and routine newborn observation are bundled under PM-JAY/JSY."
+      },
+      "reserved_for_govt_hospital": true,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Surgical delivery of a baby through an incision in the mother's abdomen and uterus.",
+      "doctor_questions": [
+        "Does this quote cover paediatrician fees, newborn care, anaesthesia, and standard medicines?",
+        "Note: C-section in many states is reserved for government hospitals or high-risk referrals under PM-JAY—can we confirm cashless eligibility here?",
+        "What extra daily charges apply if NICU care is needed for the baby?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 benchmarks Caesarean delivery at ₹11,500–₹18,000 (public-hospital reserved in several states unless high-risk)."
+    },
+    {
+      "id": "obgyn_normal_delivery",
+      "canonical_name": "Normal / Assisted Vaginal Delivery",
+      "specialty": "Obstetrics & Gynaecology",
+      "category": "inpatient",
+      "aliases": [
+        "normal delivery",
+        "vaginal delivery",
+        "childbirth",
+        "प्रसव",
+        "डिलीवरी"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 6000,
+        "tier_y": 8500,
+        "tier_x": 11500,
+        "min_inr": 6000,
+        "max_inr": 11500
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Labour room, obstetrician, routine newborn check, and ward stay are bundled; free at all government hospitals under JSSK."
+      },
+      "reserved_for_govt_hospital": true,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Standard vaginal childbirth with obstetric monitoring and immediate newborn care (completely free at govt hospitals under JSSK).",
+      "doctor_questions": [
+        "Are labour room, paediatrician check, and newborn vaccinations included in this estimate?",
+        "Under Janani Shishu Suraksha Karyakram (JSSK), delivery is 100% free at government hospitals—does this hospital accept PM-JAY/JSY?",
+        "Can we get a written itemized quote for both normal and emergency C-section scenarios?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY/JSY reference package for normal delivery is ₹6,000–₹11,500; completely free at public health facilities under JSSK."
+    },
+    {
+      "id": "obgyn_hysterectomy",
+      "canonical_name": "Hysterectomy (Uterus Removal — Abdominal / Vaginal / Laparoscopic)",
+      "specialty": "Obstetrics & Gynaecology",
+      "category": "inpatient",
+      "aliases": [
+        "hysterectomy",
+        "uterus removal",
+        "fibroid surgery",
+        "bachchedani",
+        "बच्चेदानी का ऑपरेशन",
+        "गर्भाशय"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 20000,
+        "tier_y": 26000,
+        "tier_x": 35000,
+        "min_inr": 20000,
+        "max_inr": 35000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Surgery, OT consumables, anaesthesia, and biopsy histopathology are included under PM-JAY."
+      },
+      "reserved_for_govt_hospital": true,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Surgical removal of the uterus (for severe fibroids, bleeding, or prolapse); PM-JAY requires mandatory pre-auth audit for women under 40.",
+      "doctor_questions": [
+        "Is hysterectomy covered cashlessly under PM-JAY / state health scheme here, or is a government hospital mandatory?",
+        "Does this estimate include final pathology testing of the removed tissue?",
+        "Can we get an itemized written breakdown of OT, surgeon, and room charges?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers hysterectomy at ₹20,000–₹35,000 with strict pre-authorization norms and public-hospital reservation in select states."
+    },
+    {
+      "id": "obgyn_ectopic_pregnancy",
+      "canonical_name": "Ectopic Pregnancy Emergency Surgery (Salpingectomy / Laparoscopy)",
+      "specialty": "Obstetrics & Gynaecology",
+      "category": "inpatient",
+      "aliases": [
+        "ectopic pregnancy",
+        "ruptured ectopic",
+        "salpingectomy",
+        "ट्यूब में प्रेगनेंसी"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 16000,
+        "tier_y": 22000,
+        "tier_x": 30000,
+        "min_inr": 16000,
+        "max_inr": 30000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Emergency surgery, OT charges, anaesthesia, and standard ward stay are bundled under PM-JAY."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Emergency surgery to treat a pregnancy growing outside the uterus (typically in a fallopian tube) and prevent internal bleeding.",
+      "doctor_questions": [
+        "Since this is an emergency, can emergency cashless pre-authorization under PM-JAY / state card be initiated immediately?",
+        "Does the estimate include blood transfusion units if needed?",
+        "Can we receive an itemized bill breakdown for all emergency charges?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers emergency ectopic pregnancy surgery between ₹16,000 and ₹30,000."
+    },
+    {
+      "id": "neuro_spine",
+      "canonical_name": "Spine / Disc Surgery (Discectomy / Spinal Decompression / Fixation)",
+      "specialty": "Neurosurgery / Spine",
+      "category": "inpatient",
+      "aliases": [
+        "spine surgery",
+        "discectomy",
+        "slip disc",
+        "laminectomy",
+        "spinal fusion",
+        "रीढ़ की सर्जरी",
+        "स्लिप डिस्क"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 45000,
+        "tier_y": 70000,
+        "tier_x": 95000,
+        "min_inr": 45000,
+        "max_inr": 95000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "Pedicle screws, rods, and cages follow PM-JAY spine implant sub-limits; request itemized implant invoice."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Surgery on the backbone to relieve compressed spinal nerves or stabilize damaged vertebrae.",
+      "doctor_questions": [
+        "Are spinal implants (screws/rods/cages) included in this estimate, and can you list their separate invoice cost?",
+        "Is this spine procedure covered cashlessly under Ayushman Bharat / our state health card here?",
+        "Can we take our MRI films and report for a second consultation at an empanelled neurosurgery centre?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 benchmarks spine decompression/discectomy/fixation at ₹45,000–₹95,000."
+    },
+    {
+      "id": "neuro_craniotomy",
+      "canonical_name": "Brain Surgery / Craniotomy (Tumour / Trauma / Haemorrhage)",
+      "specialty": "Neurosurgery",
+      "category": "inpatient",
+      "aliases": [
+        "craniotomy",
+        "brain surgery",
+        "brain tumor",
+        "brain hemorrhage",
+        "subdural hematoma",
+        "दिमाग की सर्जरी",
+        "ब्रेन ट्यूमर"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 65000,
+        "tier_y": 95000,
+        "tier_x": 130000,
+        "min_inr": 65000,
+        "max_inr": 130000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Craniotomy, neuro-anaesthesia, standard ICU/ventilator days, and histopathology are bundled under PM-JAY."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Neurosurgery opening a portion of the skull to relieve brain bleeding/pressure or remove a tumour.",
+      "doctor_questions": [
+        "Is emergency/planned craniotomy covered cashlessly under PM-JAY / state schemes at this hospital?",
+        "How many neuro-ICU and ventilator days are included in the quoted estimate?",
+        "Can the billing desk provide a written daily cost sheet?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers craniotomy for trauma, haemorrhage, and brain tumours in the ₹65,000–₹1,30,000 range."
+    },
+    {
+      "id": "neuro_vp_shunt",
+      "canonical_name": "VP Shunt Surgery (Hydrocephalus Drainage)",
+      "specialty": "Neurosurgery",
+      "category": "inpatient",
+      "aliases": [
+        "vp shunt",
+        "hydrocephalus",
+        "brain shunt",
+        "दिमाग में पानी"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 25000,
+        "tier_y": 32000,
+        "tier_x": 45000,
+        "min_inr": 25000,
+        "max_inr": 45000
+      },
+      "implant_cost_separate": {
+        "applicable": true,
+        "note": "Standard programmable/fixed VP shunt valve is covered under PM-JAY shunt add-on rules."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Placing a thin drainage tube (shunt) to relieve excess fluid pressure inside the brain.",
+      "doctor_questions": [
+        "Is the VP shunt valve cost included inside the quoted rate?",
+        "Is this neurosurgery covered cashlessly under PM-JAY / state scheme here?",
+        "Does the estimate include post-op CT scan and ICU monitoring?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers VP shunt placement for hydrocephalus around ₹25,000–₹45,000."
+    },
+    {
+      "id": "neuro_stroke_thrombolysis",
+      "canonical_name": "Acute Ischemic Stroke Thrombolysis / ICU Management",
+      "specialty": "Neurology",
+      "category": "inpatient",
+      "aliases": [
+        "stroke",
+        "brain stroke",
+        "paralysis",
+        "thrombolysis",
+        "lakwa",
+        "लकवा",
+        "पक्षाघात",
+        "ಸ್ಟ್ರೋಕ್"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 35000,
+        "tier_y": 50000,
+        "tier_x": 75000,
+        "min_inr": 35000,
+        "max_inr": 75000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Clot-busting injection (Alteplase/Tenecteplase), urgent CT, and initial stroke ICU care are covered in PM-JAY stroke packages."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Time-critical emergency clot-dissolving therapy and stroke-unit monitoring for acute brain stroke.",
+      "doctor_questions": [
+        "Is emergency stroke thrombolysis covered cashlessly under PM-JAY / state scheme here?",
+        "Does this estimate include the clot-busting injection (Tenecteplase/Alteplase) and daily ICU charges?",
+        "Can we get daily itemized billing updates during ICU stay?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 covers acute ischemic stroke thrombolysis and initial stroke ICU care in the ₹35,000–₹75,000 range."
+    },
+    {
+      "id": "icu_ventilator_per_day",
+      "canonical_name": "ICU Care with Mechanical Ventilator (Per Day)",
+      "specialty": "Critical Care / ICU",
+      "category": "inpatient",
+      "aliases": [
+        "ventilator",
+        "icu with ventilator",
+        "mechanical ventilation",
+        "वेंटिलेटर",
+        "आईसीयू"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 4500,
+        "tier_y": 5400,
+        "tier_x": 7500,
+        "min_inr": 4500,
+        "max_inr": 7500
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Ventilator machine, ICU bed, intensivist, nursing, routine labs, and standard IV fluids/antibiotics are included in PM-JAY daily ICU rates."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Intensive care unit support using a breathing machine (ventilator) for critically ill patients.",
+      "doctor_questions": [
+        "What is the exact daily ICU + ventilator charge, and are routine labs and intensivist visits included?",
+        "Is medical ICU care covered cashlessly under PM-JAY / our state health card here?",
+        "Can we receive an itemized daily running bill every 24–48 hours?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 benchmarks daily ICU with ventilator support at ₹4,500–₹7,500/day (medical package per-diem)."
+    },
+    {
+      "id": "icu_non_ventilator_per_day",
+      "canonical_name": "ICU Care Without Ventilator / High Dependency Unit (Per Day)",
+      "specialty": "Critical Care / ICU",
+      "category": "inpatient",
+      "aliases": [
+        "icu",
+        "hdu",
+        "intensive care",
+        "ccu",
+        "cardiac icu",
+        "आईसीयू खर्च"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 2700,
+        "tier_y": 3600,
+        "tier_x": 5000,
+        "min_inr": 2700,
+        "max_inr": 5000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "ICU/HDU bed, multiparameter monitoring, intensivist fees, and routine drugs/diagnostics are bundled per day."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Continuous intensive monitoring and medical care in an ICU/HDU without mechanical ventilation.",
+      "doctor_questions": [
+        "Is this ICU stay covered under PM-JAY / state medical packages per day?",
+        "Which high-end antibiotics or scans are billed outside the daily ICU package?",
+        "Can we get a written daily running bill breakdown?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 benchmarks non-ventilator ICU/HDU medical packages at ₹2,700–₹5,000/day."
+    },
+    {
+      "id": "nicu_level3_per_day",
+      "canonical_name": "Neonatal ICU — NICU Level 3 Care (Per Day)",
+      "specialty": "Paediatrics / Critical Care",
+      "category": "inpatient",
+      "aliases": [
+        "nicu",
+        "newborn icu",
+        "baby icu",
+        "premature baby icu",
+        "एनआईसीयू"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 3500,
+        "tier_y": 4500,
+        "tier_x": 6500,
+        "min_inr": 3500,
+        "max_inr": 6500
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Warmer/incubator, phototherapy, CPAP/ventilator support, and neonatologist rounds are bundled per day under PM-JAY; SNCUs at govt hospitals are free under JSSK."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "General ward / ICU bed & nursing charges during standard package stay",
+        "Operation theatre / cath-lab charges and surgical consumables",
+        "Surgeon, anaesthetist, and specialist consultation fees",
+        "Routine pre-op & in-hospital diagnostics, blood tests, and standard medicines",
+        "Patient meals and standard post-discharge follow-up medicines (up to 15 days under PM-JAY)"
+      ],
+      "plain_english_summary": "Specialized intensive care for premature or critically ill newborn babies.",
+      "doctor_questions": [
+        "Is NICU care covered under PM-JAY / state newborn scheme (or free at a government SNCU under JSSK)?",
+        "What is the itemized daily NICU rate including surfactant or ventilator if required?",
+        "Can we get a written daily bill summary?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 benchmarks Level-3 NICU packages around ₹3,500–₹6,500/day; newborn care is free at public SNCUs under JSSK."
+    },
+    {
+      "id": "cardiac_angiography",
+      "canonical_name": "Coronary Angiography (CAG)",
+      "specialty": "Cardiology",
+      "category": "diagnostic",
+      "aliases": [
+        "angiography",
+        "cag",
+        "coronary angiogram",
+        "heart test",
+        "एंजियोग्राफी",
+        "ಆಂಜಿಯೋಗ್ರಫಿ"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 10000,
+        "tier_y": 12500,
+        "tier_x": 15000,
+        "min_inr": 10000,
+        "max_inr": 15000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Dye, catheter, cath-lab fee, and cardiologist reporting are bundled under PM-JAY."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "Scan/test acquisition and standard contrast/reagents (where specified)",
+        "Radiologist / pathologist / specialist reporting fee",
+        "Printed report and digital film / CD copy for the patient"
+      ],
+      "plain_english_summary": "A cath-lab X-ray test using contrast dye to inspect heart arteries for blockages.",
+      "doctor_questions": [
+        "Is this a standalone diagnostic angiography, and will we be informed before any stent is placed?",
+        "Will we receive the angiography CD/digital video and report immediately?",
+        "What is the all-inclusive rate including dye and daycare bed?"
+      ],
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "PM-JAY HBP 2022 benchmarks standalone Coronary Angiography (CAG) at ₹10,000–₹15,000."
+    },
+    {
+      "id": "diag_mri_brain_spine",
+      "canonical_name": "MRI Scan (Brain / Spine / Joint — Plain or Contrast)",
+      "specialty": "Diagnostics / Radiology",
+      "category": "diagnostic",
+      "aliases": [
+        "mri",
+        "mri scan",
+        "mri brain",
+        "mri spine",
+        "एमआरआई"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 2000,
+        "tier_y": 3500,
+        "tier_x": 5000,
+        "min_inr": 2000,
+        "max_inr": 5000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "CGHS / PM-JAY govt-aligned diagnostic rates are typically ₹2,000–₹5,000 vs ₹6,000–₹14,000 at private centres; public hospitals offer deeply subsidized MRIs."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "Scan/test acquisition and standard contrast/reagents (where specified)",
+        "Radiologist / pathologist / specialist reporting fee",
+        "Printed report and digital film / CD copy for the patient"
+      ],
+      "plain_english_summary": "A detailed magnetic imaging scan of the brain, spine, or joints without X-ray radiation.",
+      "doctor_questions": [
+        "Is this MRI plain or with contrast, and can we compare rates at a government hospital or CGHS-empanelled diagnostic centre?",
+        "Does the quoted rate include the contrast dye and radiologist report + CD?",
+        "Will the doctor accept an MRI performed at an NABL/govt-accredited centre?"
+      ],
+      "source_id": "mohfw_ran",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "Public/CGHS-aligned MRI Brain/Spine benchmarks range from ₹2,000 (plain) to ₹5,000 (contrast)."
+    },
+    {
+      "id": "diag_ct_scan_contrast",
+      "canonical_name": "CT Scan (Head / Chest / Abdomen — Plain or Contrast)",
+      "specialty": "Diagnostics / Radiology",
+      "category": "diagnostic",
+      "aliases": [
+        "ct scan",
+        "cect",
+        "ncct",
+        "hrct",
+        "सीटी स्कैन"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 1200,
+        "tier_y": 2500,
+        "tier_x": 4000,
+        "min_inr": 1200,
+        "max_inr": 4000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Government/CGHS-aligned CT rates range from ₹1,200 (plain head) to ₹4,000 (contrast chest/abdomen)."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "Scan/test acquisition and standard contrast/reagents (where specified)",
+        "Radiologist / pathologist / specialist reporting fee",
+        "Printed report and digital film / CD copy for the patient"
+      ],
+      "plain_english_summary": "A fast X-ray cross-sectional scan showing detailed views of the head, lungs, abdomen, or blood vessels.",
+      "doctor_questions": [
+        "Is contrast dye required, and is it included in this CT quote?",
+        "Can we get this CT done at a government hospital or accredited diagnostic centre at subsidized rates?",
+        "Will we get both printed films and digital report copies?"
+      ],
+      "source_id": "mohfw_ran",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "Government/CGHS-aligned CT scan rates range from ₹1,200 (plain) to ₹4,000 (contrast multi-region)."
+    },
+    {
+      "id": "diag_2d_echo",
+      "canonical_name": "2D Echocardiography with Colour Doppler (2D Echo)",
+      "specialty": "Cardiology",
+      "category": "diagnostic",
+      "aliases": [
+        "2d echo",
+        "echo",
+        "echocardiogram",
+        "heart ultrasound",
+        "इको टेस्ट"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 1000,
+        "tier_y": 1400,
+        "tier_x": 1800,
+        "min_inr": 1000,
+        "max_inr": 1800
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Public/CGHS-aligned 2D Echo benchmark is ₹1,000–₹1,800 (free/nominal at government cardiac hospitals)."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "Scan/test acquisition and standard contrast/reagents (where specified)",
+        "Radiologist / pathologist / specialist reporting fee",
+        "Printed report and digital film / CD copy for the patient"
+      ],
+      "plain_english_summary": "A painless ultrasound of the heart showing pumping strength (LVEF) and heart valve function.",
+      "doctor_questions": [
+        "Does this quote include Colour Doppler and a printed cardiologist report?",
+        "Can we get this 2D Echo done at a government or charitable hospital diagnostic desk?",
+        "Will we receive full report copies for any future hospital consultation?"
+      ],
+      "source_id": "mohfw_ran",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "Public/CGHS-aligned 2D Echocardiography + Colour Doppler benchmark ranges from ₹1,000 to ₹1,800."
+    },
+    {
+      "id": "diag_biopsy_histopath",
+      "canonical_name": "Tissue Biopsy + Histopathology / IHC Panel",
+      "specialty": "Diagnostics / Pathology",
+      "category": "diagnostic",
+      "aliases": [
+        "biopsy",
+        "histopathology",
+        "fnac",
+        "ihc",
+        "cancer biopsy",
+        "बायोप्सी"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 1500,
+        "tier_y": 3500,
+        "tier_x": 7500,
+        "min_inr": 1500,
+        "max_inr": 7500
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Basic biopsy + histopathology is ₹1,500–₹3,500; specialized IHC cancer markers add ₹3,000–₹4,000 (subsidized at RCCs like Tata Memorial / Kidwai / GCRI)."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "Scan/test acquisition and standard contrast/reagents (where specified)",
+        "Radiologist / pathologist / specialist reporting fee",
+        "Printed report and digital film / CD copy for the patient"
+      ],
+      "plain_english_summary": "Lab examination of a tiny tissue sample under a microscope to confirm the exact diagnosis.",
+      "doctor_questions": [
+        "Does this quote cover both biopsy collection and pathology/IHC lab reporting?",
+        "Can we collect the tissue paraffin blocks and slides so we never have to repeat the biopsy if we visit a Regional Cancer Centre?",
+        "How many days will the final report take?"
+      ],
+      "source_id": "mohfw_ran",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "Government/RCC-aligned biopsy + histopathology rates range from ₹1,500 to ₹7,500 (including basic IHC panel)."
+    },
+    {
+      "id": "diag_pet_ct_whole_body",
+      "canonical_name": "Whole-Body FDG PET-CT Scan (Oncology Staging)",
+      "specialty": "Diagnostics / Nuclear Medicine",
+      "category": "diagnostic",
+      "aliases": [
+        "pet ct",
+        "pet scan",
+        "fdg pet",
+        "cancer scan",
+        "पेट स्कैन"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 10000,
+        "tier_y": 13000,
+        "tier_x": 16500,
+        "min_inr": 10000,
+        "max_inr": 16500
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Private centres often charge ₹22,000–₹30,000; government/RCC/CGHS-aligned PET-CT rates are typically ₹10,000–₹16,500 (covered when bundled inside PM-JAY oncology pre-auth)."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "Scan/test acquisition and standard contrast/reagents (where specified)",
+        "Radiologist / pathologist / specialist reporting fee",
+        "Printed report and digital film / CD copy for the patient"
+      ],
+      "plain_english_summary": "A whole-body nuclear scan used in cancer care to see exact disease spread and treatment response.",
+      "doctor_questions": [
+        "Is this PET-CT covered under PM-JAY oncology pre-authorization or subsidized at a Regional Cancer Centre?",
+        "Does the quote include the FDG radiotracer and contrast CT together?",
+        "Will we receive the DICOM CD and printed report?"
+      ],
+      "source_id": "mohfw_ran",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "CGHS/RCC-aligned Whole-Body FDG PET-CT benchmarks range from ₹10,000 to ₹16,500 versus higher private MRPs."
+    },
+    {
+      "id": "diag_upper_gi_endoscopy",
+      "canonical_name": "Upper GI Endoscopy (OGD Scopy)",
+      "specialty": "Diagnostics / Gastroenterology",
+      "category": "diagnostic",
+      "aliases": [
+        "endoscopy",
+        "ogd",
+        "upper gi endoscopy",
+        "stomach endoscopy",
+        "एंडोस्कोपी"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 1200,
+        "tier_y": 2000,
+        "tier_x": 3000,
+        "min_inr": 1200,
+        "max_inr": 3000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Covers diagnostic endoscopy; biopsy add-on is usually separate (₹500–₹1,200)."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "Scan/test acquisition and standard contrast/reagents (where specified)",
+        "Radiologist / pathologist / specialist reporting fee",
+        "Printed report and digital film / CD copy for the patient"
+      ],
+      "plain_english_summary": "A short camera test examining the food pipe and stomach lining for ulcers, bleeding, or inflammation.",
+      "doctor_questions": [
+        "Does the quote include sedation/spray and biopsy testing if a sample is taken?",
+        "Can we compare this rate at a government medical college gastroenterology department?",
+        "Will we get printed colour images and the written report?"
+      ],
+      "source_id": "mohfw_ran",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "Government/CGHS-aligned Upper GI Endoscopy benchmarks range from ₹1,200 to ₹3,000."
+    },
+    {
+      "id": "diag_colonoscopy",
+      "canonical_name": "Diagnostic Colonoscopy",
+      "specialty": "Diagnostics / Gastroenterology",
+      "category": "diagnostic",
+      "aliases": [
+        "colonoscopy",
+        "lower gi endoscopy",
+        "colon scope",
+        "कोलोनोस्कोपी"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 1800,
+        "tier_y": 2800,
+        "tier_x": 4200,
+        "min_inr": 1800,
+        "max_inr": 4200
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Diagnostic colonoscopy fee; polyp removal (polypectomy) or biopsy is billed separately."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "Scan/test acquisition and standard contrast/reagents (where specified)",
+        "Radiologist / pathologist / specialist reporting fee",
+        "Printed report and digital film / CD copy for the patient"
+      ],
+      "plain_english_summary": "A flexible camera test inspecting the large intestine for bleeding, polyps, or chronic bowel issues.",
+      "doctor_questions": [
+        "Does this estimate include sedation and biopsy testing if needed?",
+        "Is this test available at lower rates at a government or charitable hospital?",
+        "Will we get the full printed report and images?"
+      ],
+      "source_id": "mohfw_ran",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "Government/CGHS-aligned Diagnostic Colonoscopy benchmarks range from ₹1,800 to ₹4,200."
+    },
+    {
+      "id": "diag_usg_abdomen_pelvis",
+      "canonical_name": "Ultrasound (USG Whole Abdomen & Pelvis)",
+      "specialty": "Diagnostics / Radiology",
+      "category": "diagnostic",
+      "aliases": [
+        "ultrasound",
+        "usg",
+        "sonography",
+        "abdomen scan",
+        "सोनोग्राफी",
+        "अल्ट्रासाउंड"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 400,
+        "tier_y": 650,
+        "tier_x": 900,
+        "min_inr": 400,
+        "max_inr": 900
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Standard USG Whole Abdomen benchmark is ₹400–₹900 (free/nominal at public hospitals)."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "Scan/test acquisition and standard contrast/reagents (where specified)",
+        "Radiologist / pathologist / specialist reporting fee",
+        "Printed report and digital film / CD copy for the patient"
+      ],
+      "plain_english_summary": "A safe, radiation-free sound-wave scan examining liver, gallbladder, kidneys, and pelvic organs.",
+      "doctor_questions": [
+        "Does this quote cover both whole abdomen and pelvis together?",
+        "Are printed scan images and radiologist report included?",
+        "Can this be done at a district government hospital or accredited diagnostic centre?"
+      ],
+      "source_id": "mohfw_ran",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "Government/CGHS-aligned Ultrasound Whole Abdomen & Pelvis rates range from ₹400 to ₹900."
+    },
+    {
+      "id": "diag_tmt_stress_test",
+      "canonical_name": "Treadmill Stress Test (TMT / Cardiac Stress ECG)",
+      "specialty": "Cardiology",
+      "category": "diagnostic",
+      "aliases": [
+        "tmt",
+        "stress test",
+        "treadmill test",
+        "cardiac stress test",
+        "टीएमटी"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 800,
+        "tier_y": 1200,
+        "tier_x": 1600,
+        "min_inr": 800,
+        "max_inr": 1600
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Standard public/CGHS-aligned TMT benchmark is ₹800–₹1,600."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "Scan/test acquisition and standard contrast/reagents (where specified)",
+        "Radiologist / pathologist / specialist reporting fee",
+        "Printed report and digital film / CD copy for the patient"
+      ],
+      "plain_english_summary": "A supervised walking-treadmill ECG test checking how the heart responds to physical exertion.",
+      "doctor_questions": [
+        "Is a supervising doctor present during the TMT, and is the full ECG printout included?",
+        "Can we compare this rate at a government or charitable cardiac centre?",
+        "What is the total all-inclusive charge?"
+      ],
+      "source_id": "mohfw_ran",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "Government/CGHS-aligned TMT stress test rates range from ₹800 to ₹1,600."
+    },
+    {
+      "id": "diag_ct_coronary_angio",
+      "canonical_name": "CT Coronary Angiography (Non-Invasive Heart CT)",
+      "specialty": "Cardiology",
+      "category": "diagnostic",
+      "aliases": [
+        "ct angiography",
+        "ct coronary",
+        "ct angio",
+        "non invasive angiography",
+        "सीटी एंजियोग्राफी"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 4500,
+        "tier_y": 6500,
+        "tier_x": 9000,
+        "min_inr": 4500,
+        "max_inr": 9000
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Public/CGHS-aligned CT Coronary Angiography benchmark is ₹4,500–₹9,000 including contrast dye."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "Scan/test acquisition and standard contrast/reagents (where specified)",
+        "Radiologist / pathologist / specialist reporting fee",
+        "Printed report and digital film / CD copy for the patient"
+      ],
+      "plain_english_summary": "A non-invasive contrast CT scan capturing detailed 3D pictures of the heart's arteries without a catheter.",
+      "doctor_questions": [
+        "Does the quote include contrast dye, heart-rate control medication, and 3D film reporting?",
+        "Can we compare rates at a government cardiac institute or CGHS-empanelled scan centre?",
+        "Will we receive the CD and detailed report?"
+      ],
+      "source_id": "mohfw_ran",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "Government/CGHS-aligned CT Coronary Angiography rates range from ₹4,500 to ₹9,000."
+    },
+    {
+      "id": "diag_mammography_bilateral",
+      "canonical_name": "Digital Mammography (Bilateral Breast Screening)",
+      "specialty": "Diagnostics / Radiology",
+      "category": "diagnostic",
+      "aliases": [
+        "mammography",
+        "mammogram",
+        "breast scan",
+        "मैमोग्राफी"
+      ],
+      "pmjay_tier_rates": {
+        "tier_z": 1000,
+        "tier_y": 1500,
+        "tier_x": 2200,
+        "min_inr": 1000,
+        "max_inr": 2200
+      },
+      "implant_cost_separate": {
+        "applicable": false,
+        "note": "Public/RCC/CGHS-aligned bilateral mammography benchmark is ₹1,000–₹2,200 (free/nominal at government cancer centres)."
+      },
+      "reserved_for_govt_hospital": false,
+      "package_inclusions": [
+        "Scan/test acquisition and standard contrast/reagents (where specified)",
+        "Radiologist / pathologist / specialist reporting fee",
+        "Printed report and digital film / CD copy for the patient"
+      ],
+      "plain_english_summary": "Low-dose breast X-ray imaging used to screen or evaluate breast lumps early.",
+      "doctor_questions": [
+        "Does this quote cover both breasts (bilateral) plus sono-mammography if advised?",
+        "Are subsidized mammograms available at our district hospital or Regional Cancer Centre?",
+        "Will we get both films and written radiologist report?"
+      ],
+      "source_id": "mohfw_ran",
+      "verified_date": "2026-11-29",
+      "ttl_days": 90,
+      "verification_status": "verified",
+      "supporting_quote": "Government/RCC-aligned bilateral digital mammography rates range from ₹1,000 to ₹2,200."
+    }
+  ]
+}

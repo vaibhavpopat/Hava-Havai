@@ -1,0 +1,180 @@
+{
+  "metadata": {
+    "description": "Trusted official government, statutory regulator, and institutional allowlist for Raahat healthcare knowledge base.",
+    "last_verified_date": "2026-11-29",
+    "focus_geographies": ["National", "Karnataka", "Maharashtra", "Gujarat"]
+  },
+  "sources": [
+    {
+      "source_id": "nha_pmjay",
+      "name": "National Health Authority — Ayushman Bharat PM-JAY",
+      "base_domain": "pmjay.gov.in",
+      "url": "https://pmjay.gov.in/",
+      "geography": "National",
+      "categories": ["schemes", "procedures", "playbooks", "eligibility"],
+      "trust_level": "official_central_gov"
+    },
+    {
+      "source_id": "nha_beneficiary",
+      "name": "NHA Beneficiary Portal (Ayushman Bharat / Vay Vandana eKYC)",
+      "base_domain": "beneficiary.nha.gov.in",
+      "url": "https://beneficiary.nha.gov.in/",
+      "geography": "National",
+      "categories": ["schemes", "eligibility", "handoff"],
+      "trust_level": "official_central_gov"
+    },
+    {
+      "source_id": "nha_hospitals",
+      "name": "PM-JAY Hospital Empanelment & Directory Portal (HEM)",
+      "base_domain": "hospitals.pmjay.gov.in",
+      "url": "https://hospitals.pmjay.gov.in/",
+      "geography": "National",
+      "categories": ["hospitals", "playbooks"],
+      "trust_level": "official_central_gov"
+    },
+    {
+      "source_id": "myscheme_gov",
+      "name": "myScheme — National Government Schemes Platform (MeitY)",
+      "base_domain": "myscheme.gov.in",
+      "url": "https://www.myscheme.gov.in/search/category/Health%20&%20Wellness",
+      "geography": "National",
+      "categories": ["schemes", "eligibility"],
+      "trust_level": "official_central_gov"
+    },
+    {
+      "source_id": "pmbi_janaushadhi",
+      "name": "Pharmaceuticals & Medical Devices Bureau of India (Jan Aushadhi / PMBJP)",
+      "base_domain": "pmbi.co.in",
+      "url": "https://pmbi.co.in/",
+      "geography": "National",
+      "categories": ["medicines", "pharmacies"],
+      "trust_level": "official_central_gov"
+    },
+    {
+      "source_id": "hll_amrit",
+      "name": "HLL Lifecare Limited — AMRIT Deendayal Pharmacies (MoHFW)",
+      "base_domain": "lifecarehll.com",
+      "url": "https://www.lifecarehll.com/",
+      "geography": "National",
+      "categories": ["medicines", "implants", "pharmacies"],
+      "trust_level": "official_psu"
+    },
+    {
+      "source_id": "nppa_india",
+      "name": "National Pharmaceutical Pricing Authority (NPPA — DPCO Price Ceilings)",
+      "base_domain": "nppaindia.nic.in",
+      "url": "https://www.nppaindia.nic.in/",
+      "geography": "National",
+      "categories": ["medicines", "implants", "price_caps"],
+      "trust_level": "official_regulator"
+    },
+    {
+      "source_id": "mh_mjpjay",
+      "name": "State Health Assurance Society — Maharashtra MJPJAY & Integrated PM-JAY",
+      "base_domain": "jeevandayee.gov.in",
+      "url": "https://www.jeevandayee.gov.in/",
+      "geography": "Maharashtra",
+      "categories": ["schemes", "hospitals", "playbooks", "procedures"],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "ka_abark",
+      "name": "Suvarna Arogya Suraksha Trust (SAST) — Ayushman Bharat Arogya Karnataka (AB-ArK)",
+      "base_domain": "arogyakarnataka.gov.in",
+      "url": "https://arogyakarnataka.gov.in/",
+      "geography": "Karnataka",
+      "categories": ["schemes", "hospitals", "playbooks", "procedures"],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "gj_pmjay_ma",
+      "name": "State Health Agency Gujarat — PMJAY-MA (Mukhyamantri Amrutam)",
+      "base_domain": "ma.gujarat.gov.in",
+      "url": "https://ma.gujarat.gov.in/",
+      "geography": "Gujarat",
+      "categories": ["schemes", "hospitals", "playbooks"],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "mohfw_ran",
+      "name": "Ministry of Health & Family Welfare (RAN / HMCPF / CGHS / Patient Charter)",
+      "base_domain": "mohfw.gov.in",
+      "url": "https://mohfw.gov.in/",
+      "geography": "National",
+      "categories": ["schemes", "playbooks", "hospitals"],
+      "trust_level": "official_central_gov"
+    },
+    {
+      "source_id": "pib_gov",
+      "name": "Press Information Bureau (Government of India Official Releases)",
+      "base_domain": "pib.gov.in",
+      "url": "https://pib.gov.in/",
+      "geography": "National",
+      "categories": ["schemes", "policy_updates"],
+      "trust_level": "official_central_gov"
+    },
+    {
+      "source_id": "mh_charity_comm",
+      "name": "Office of the Charity Commissioner, Maharashtra State (Section 41AA Indigent Beds)",
+      "base_domain": "charity.maharashtra.gov.in",
+      "url": "https://charity.maharashtra.gov.in/",
+      "geography": "Maharashtra",
+      "categories": ["schemes", "playbooks", "hospitals", "patient_rights"],
+      "trust_level": "official_state_regulator"
+    },
+    {
+      "source_id": "ka_yeshasvini",
+      "name": "Department of Co-operation, Government of Karnataka — Yeshasvini Health Scheme",
+      "base_domain": "sahakara.kar.gov.in",
+      "url": "https://sahakara.kar.gov.in/",
+      "geography": "Karnataka",
+      "categories": ["schemes"],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "esic_gov",
+      "name": "Employees' State Insurance Corporation (Ministry of Labour & Employment)",
+      "base_domain": "esic.gov.in",
+      "url": "https://www.esic.gov.in/",
+      "geography": "National",
+      "categories": ["schemes"],
+      "trust_level": "official_central_gov"
+    },
+    {
+      "source_id": "ka_cmrf",
+      "name": "Chief Minister's Relief Fund — Government of Karnataka",
+      "base_domain": "cmrf.karnataka.gov.in",
+      "url": "https://cmrf.karnataka.gov.in/",
+      "geography": "Karnataka",
+      "categories": ["schemes"],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "mh_cmrf",
+      "name": "Chief Minister's Relief Fund — Government of Maharashtra",
+      "base_domain": "cmrf.maharashtra.gov.in",
+      "url": "https://cmrf.maharashtra.gov.in/",
+      "geography": "Maharashtra",
+      "categories": ["schemes"],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "gj_cmrf",
+      "name": "Chief Minister's Relief Fund — Government of Gujarat",
+      "base_domain": "cmogujarat.gov.in",
+      "url": "https://cmogujarat.gov.in/",
+      "geography": "Gujarat",
+      "categories": ["schemes"],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "milaap_crowdfund",
+      "name": "Verified Indian Medical Crowdfunding Platforms (Milaap / Ketto / ImpactGuru)",
+      "base_domain": "milaap.org",
+      "url": "https://milaap.org/",
+      "geography": "National",
+      "categories": ["schemes", "crowdfunding"],
+      "trust_level": "verified_institutional"
+    }
+  ]
+}

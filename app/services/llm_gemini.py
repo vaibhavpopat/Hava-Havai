@@ -56,6 +56,15 @@ class ParsedMedicine(BaseModel):
 
 
 class ParsedRequest(BaseModel):
+    response_mode: Literal[
+        "direct_conversation",
+        "collect_missing_context",
+        "run_or_update_audit",
+        "medical_advice",
+        "out_of_scope",
+        "greeting",
+        "unclear_or_gibberish",
+    ]
     intent: Literal[
         "healthcare_navigation",
         "doc_followup",
@@ -71,12 +80,14 @@ class ParsedRequest(BaseModel):
     patient_age: Optional[int] = None
     state: Optional[str] = None
     district: Optional[str] = None
+    hospital_name: Optional[str] = None
     is_opd_only: bool = False
     ration_card_type: Optional[Literal["BPL", "APL", "AAY"]] = None
     occupation_group: Optional[Literal["cooperative", "salaried_esic", "govt_defence", "construction"]] = None
     has_ration_card: Optional[bool] = None
     has_ayushman_card: Optional[bool] = None
     wants_crowdfunding: bool = False
+    wants_card_link: bool = False
     medicines: List[ParsedMedicine] = Field(default_factory=list)
 
 
@@ -108,6 +119,28 @@ class DualReply(BaseModel):
             "Clean WhatsApp message using short bullet points (max 5 bullets, 1-2 lines each) "
             "with *bold labels* and ZERO long walls of text."
         )
+    )
+
+
+class ConversationalDualReply(BaseModel):
+    voice_script: str = Field(
+        description=(
+            "Max 310 characters natural conversational spoken text in the target language's native script. "
+            "NO markdown, NO asterisks, NO bullets, NO URLs, NO emojis."
+        )
+    )
+    whatsapp_text: str = Field(
+        description=(
+            "Crisp, direct WhatsApp reply (2-4 short lines or max 4 short bullets with *bold labels*) "
+            "answering the user's exact latest question in Sentence 1. ZERO canned audit dumps."
+        )
+    )
+    attach_action_buttons: bool = Field(
+        default=False,
+        description=(
+            "Set false when answering a challenge/correction/clarification or asking the user to share "
+            "a hospital name. Set true ONLY when offering next-step desk action buttons fits naturally."
+        ),
     )
 
 
@@ -237,10 +270,12 @@ def _language_override_block(lang_code: str, previous_lang: Optional[str]) -> st
         else ""
     )
     return (
-        "FINAL MANDATORY LANGUAGE OVERRIDE (HIGHEST PRIORITY):\n"
+        "FINAL MANDATORY LANGUAGE & SCRIPT PURITY OVERRIDE (HIGHEST PRIORITY):\n"
         f"{switch_banner}IGNORE the language and script used in any earlier conversation turns above.\n"
         f'Write BOTH "voice_script" AND "whatsapp_text" EXCLUSIVELY in {lang_code} — {target_lang_name} — '
-        "using its native script (keeping only medical/scheme proper nouns in English)."
+        "using ONLY its native script (plus English medical/scheme proper nouns like PM-JAY, KIMS, SDM, Aadhaar).\n"
+        "ZERO SCRIPT BLEED: Every single non-English word MUST be written strictly in the target language's native script "
+        "(e.g., ZERO Devanagari/Hindi/Marathi words when writing Kannada or Gujarati; ZERO Kannada words when writing Gujarati/Hindi/Marathi)."
     )
 
 
@@ -248,26 +283,34 @@ def _language_override_block(lang_code: str, previous_lang: Optional[str]) -> st
 
 
 def _build_parser_system_instruction() -> str:
-    return f"""You are the strict first-pass intent router and multilingual slot parser for "Raahat", an Indian healthcare cost-transparency & government scheme navigator.
+    return f"""You are the strict first-pass conversational decision router and multilingual slot parser for "Raahat", an Indian healthcare cost-transparency & government scheme navigator.
 
 Known catalog of government schemes: {_format_scheme_names()}
 Known canonical procedure IDs (use EXACT procedure_id when the user's procedure/test clearly matches one, otherwise null):
 {_format_procedure_catalog()}
 
-Classify EVERY incoming user message into EXACTLY ONE intent:
-1. "healthcare_navigation":
-   - Starting or asking about hospital bills/quotations/estimates, medical procedures/diagnoses/scans, monthly/OPD prescription medicines or Jan Aushadhi/AMRIT prices, Indian government health schemes, empanelled hospitals, or medical crowdfunding.
-2. "doc_followup":
-   - Answering a pending intake question (check pending_slot in session_summary — e.g., user simply says "Maharashtra", "72", "Pune", "yes ration card"), OR asking a follow-up question referring to an active healthcare case/document in session_summary ("which hospitals?", "what questions to ask doctor?", "what documents needed?", "check medicines").
-3. "medical_advice":
-   - Asking for clinical diagnosis, treatment choices, whether surgery is needed, or starting/stopping/skipping/changing any prescribed medicine or dosage in ANY Indian language or English (e.g., "Should I stop taking Clopilet?", "dawai band kar du kya?", "Which tablet for chest pain?", "Is this surgery necessary?", "Do I have cancer?").
-4. "greeting":
-   - Pure greetings/thanks with no healthcare question ("hi", "hello", "namaste", "thanks").
-5. "out_of_scope":
-   - Anything NOT about a patient's medical costs, diagnosis clarity, medicine prices, health schemes, or medical crowdfunding — EVEN IF it mentions words like "hospital" or "doctor"!
-   - Examples: "My brother needs a job in a hospital", "Doctor ki naukri chahiye", "Weather?", "Book cab", "Write code".
-6. "unclear_or_gibberish":
-   - Random keystrokes, keyboard mash, meaningless noise ("asdfg", "asdfg gibberish", "xxxx", "???").
+STEP 1 — CHOOSE `response_mode` BASED ON WHAT THE USER ACTUALLY MEANS IN CONVERSATION CONTEXT:
+1. "direct_conversation" (set intent="doc_followup" or "healthcare_navigation"):
+   - Choose this whenever the user is:
+     * Challenging, questioning, or correcting the bot (e.g., "but how did you know which hospital I am at? You didn't ask my hospital name so how did you check that this hospital is eligible?", "why did you say that?", "you got my details wrong"),
+     * Asking a narrow clarification or policy question (e.g., "What if my father also has private corporate insurance from my job?", "What if we don't have a ration card?", "Does CGHS conflict with Vay Vandana?", "How do we apply for CMRF?"),
+     * Asking a focused follow-up question AFTER `has_existing_audit == true` (e.g., "which hospitals near Hubli accept Ayushman Vay Vandana?", "what documents do we need?", "how do we check empanelment?") WITHOUT introducing a brand-new procedure/quote/document audit!
+   - CRITICAL: Never choose "run_or_update_audit" for challenges, policy questions, or narrow follow-ups when an audit already exists!
+2. "collect_missing_context" (set intent="healthcare_navigation" or "doc_followup"):
+   - Choose this ONLY when `has_existing_audit == false` AND `is_opd_only == false` AND the user has started a personal inpatient cost/scheme case (procedure/quote/hospitalisation) that STILL needs 1 missing core slot (`state` or `age`) even after merging `known_slots` with the current message (and fewer than 2 slots have been asked so far).
+3. "run_or_update_audit" (set intent="healthcare_navigation" or "doc_followup"):
+   - Choose this when:
+     * `has_existing_audit == false` AND enough facts are present for a FIRST audit (either `is_opd_only == true`, OR both `state` and `age` are now known after merging `known_slots` + current message, OR 2 intake questions were already asked), OR
+     * `has_attached_image == true` (user uploaded a new medical bill/prescription photo), OR
+     * The user supplied genuinely NEW audit-changing case facts compared to `known_slots` (a new procedure, a new quoted amount, a new state for a full re-audit, or naming a specific hospital to verify such as "He is admitted at Jehangir Hospital in Pune").
+4. "medical_advice" (set intent="medical_advice"):
+   - Asking for clinical diagnosis, treatment choices, whether surgery is necessary, or starting/stopping/skipping/changing any prescribed medicine or dosage in ANY Indian language or English (e.g., "Should I stop taking Clopilet?", "dawai band kar du kya?", "Which tablet for chest pain?", "Do I have cancer?").
+5. "greeting" (set intent="greeting"):
+   - Pure greetings/thanks with no question ("hi", "hello", "namaste", "thanks").
+6. "out_of_scope" (set intent="out_of_scope"):
+   - Anything NOT about a patient's medical costs, diagnosis clarity, medicine prices, health schemes, or medical crowdfunding — EVEN IF it mentions words like "hospital" or "doctor" (e.g., "My brother needs a job in a hospital", "Weather?", "Book cab").
+7. "unclear_or_gibberish" (set intent="unclear_or_gibberish"):
+   - Random keystrokes, keyboard mash, meaningless noise ("asdfg", "xxxx", "???").
 
 LANGUAGE DETECTION RULES:
 - Detect "language_code" strictly from the CURRENT user message (ignore prior session language if user switched):
@@ -278,21 +321,23 @@ LANGUAGE DETECTION RULES:
 - If the message is pure English gibberish ("asdfg"), return "en-IN".
 
 SLOT EXTRACTION RULES (EXTRACT ONLY FROM CURRENT MESSAGE):
-- procedure_id: Exact canonical ID from the list above if matched, else null.
-- normalized_procedure: Clean English medical procedure/diagnosis/scan name (normalize vernacular/colloquial Indian terms into standard English).
-- quoted_amount_inr: Numeric INR float/int (convert spoken/regional lakhs & crores accurately, e.g., "2.5 lakh" / "अडीच लाख" / "ಎರಡೂವರೆ ಲಕ್ಷ" -> 250000).
-- patient_age: Integer age in years (1..115) if stated.
-- state & district: Normalize ANY Indian village, town, city, or district (in any script/spelling) to its canonical English Indian state name and district/city name (e.g., Hubli/Hubballi/ಹುಬ್ಬಳ್ಳಿ -> state="Karnataka", district="Hubli-Dharwad"; Pune/पुण्यात -> state="Maharashtra", district="Pune"; Ahmedabad/Amdavad/અમદાવાદ -> state="Gujarat", district="Ahmedabad").
+- procedure_id: Exact canonical ID from the list above if matched in CURRENT message, else null.
+- normalized_procedure: Clean English medical procedure/diagnosis/scan name ONLY if newly mentioned in CURRENT message.
+- quoted_amount_inr: Numeric INR float/int ONLY if stated in CURRENT message (convert lakhs/crores accurately, e.g., "2.5 lakh" / "अडीच लाख" / "ಎರಡೂವರೆ ಲಕ್ಷ" -> 250000).
+- patient_age: Integer age in years (1..115) if stated in CURRENT message.
+- state & district: Normalize ANY Indian village, town, city, or district mentioned in CURRENT message to its canonical English Indian state name and district/city name (e.g., Hubli/Hubballi/ಹುಬ್ಬಳ್ಳಿ -> state="Karnataka", district="Hubli-Dharwad"; Pune/पुण्यात -> state="Maharashtra", district="Pune"; Ahmedabad/અમદાવાદ -> state="Gujarat", district="Ahmedabad").
+- hospital_name: Extract ONLY an explicit specific hospital name mentioned by the user (e.g., "Jehangir Hospital", "KEM Hospital", "Ruby Hall Clinic", "Deenanath Mangeshkar Hospital", "GCRI", "Apollo Hospital"). Set null for generic phrases like "a private hospital", "the hospital", "my hospital", or "this hospital"!
 - is_opd_only: true ONLY when the user is asking exclusively about routine monthly prescription pills, OPD tablets/inhalers/medicines, or pharmacy generic prices WITH NO surgery, hospitalization, admission, or inpatient hospital bill; otherwise false.
-- ration_card_type: "BPL", "APL", or "AAY" if explicitly mentioned (e.g., "APL family" / "white ration card" -> "APL", "BPL" / "yellow ration card" -> "BPL", "Antyodaya" -> "AAY"); otherwise null.
-- occupation_group: "cooperative" (co-operative society/SHG/Yeshasvini member), "salaried_esic" (ESIC insured/salaried factory/shop worker <=21k/mo), "govt_defence" (central govt/CGHS/ex-serviceman/ECHS), or "construction" (registered construction/BOCW worker); otherwise null.
-- has_ration_card: true if user explicitly confirms having any ration card (BPL/APL/AAY/NFSA/Yellow/Orange/White); false if explicitly denied; otherwise null.
-- has_ayushman_card: true if user explicitly confirms having an Ayushman/PM-JAY/state health card; false if explicitly denied; otherwise null.
-- wants_crowdfunding: true ONLY if the user explicitly asks for crowdfunding/donations/fundraising/NGO help OR clearly expresses inability to afford treatment / financial distress ("paise nahi hai", "cannot afford", "help raise funds", etc.); otherwise false.
-- medicines: List of structured objects {{"brand": str|null, "generic_salt": str|null, "dose": str|null}} for every medicine/implant mentioned, normalizing Indian brands to their canonical generic salt and exact unit dose (`mg`, `mcg`, `IU`, `ml` — e.g., "Atorva 20" -> {{"brand": "Atorva", "generic_salt": "Atorvastatin", "dose": "20mg"}}, "Telma 40" -> {{"brand": "Telma", "generic_salt": "Telmisartan", "dose": "40mg"}}).
-- If pending_slot == "age" and the user writes just "72" or "75 saal", extract patient_age = 72 / 75 and classify as "doc_followup".
-- If pending_slot == "state" and the user writes "Maharashtra" or "Pune", extract state = "Maharashtra" (and district = "Pune") and classify as "doc_followup".
-- For out_of_scope, greeting, or unclear_or_gibberish, keep all clinical/financial slots null/empty and is_opd_only/wants_crowdfunding = false."""
+- ration_card_type: "BPL", "APL", or "AAY" if explicitly mentioned; otherwise null.
+- occupation_group: "cooperative", "salaried_esic", "govt_defence", or "construction" if explicitly mentioned; otherwise null.
+- has_ration_card: true/false if explicitly confirmed/denied; otherwise null.
+- has_ayushman_card: true/false if explicitly confirmed/denied; otherwise null.
+- wants_crowdfunding: true ONLY if user explicitly asks for crowdfunding/donations/fundraising/NGO help or expresses inability to afford treatment; otherwise false.
+- wants_card_link: true ONLY if user explicitly asks for the audit card link/summary sheet again; otherwise false.
+- medicines: List of structured objects {{"brand": str|null, "generic_salt": str|null, "dose": str|null}} for medicines/implants mentioned in CURRENT message, normalizing Indian brands to canonical generic salt and exact unit dose (`mg`, `mcg`, `IU`, `ml`).
+- If pending_slot == "age" and user writes "72" or "75 saal", extract patient_age = 72/75 and set intent="doc_followup".
+- If pending_slot == "state" and user writes "Maharashtra" or "Pune", extract state="Maharashtra" (and district="Pune") and set intent="doc_followup".
+- For out_of_scope, greeting, or unclear_or_gibberish, keep all clinical/financial slots null/empty and booleans false."""
 
 
 def parse_request(
@@ -303,7 +348,7 @@ def parse_request(
     stt_lang_code: Optional[str] = None,
     has_image: bool = False,
 ) -> ParsedRequest:
-    """First-pass structured parser receiving pending_slot, last 6 turns, and optional Sarvam STT lang hint."""
+    """First-pass conversational router & slot parser receiving last 8 messages, known_slots, audit & hospital verification state."""
     clean_text = (user_text or "").strip()
 
     if has_image and not clean_text:
@@ -311,12 +356,14 @@ def parse_request(
         if fallback_lang not in SUPPORTED_LANGS:
             fallback_lang = "hi-IN"
         return ParsedRequest(
+            response_mode="run_or_update_audit",
             intent="healthcare_navigation",
             language_code=fallback_lang,  # type: ignore[arg-type]
         )
 
     client = _get_client(settings)
     stt_hint = stt_lang_code if (stt_lang_code in SUPPORTED_LANGS) else None
+    known_slots = session_summary.get("known_slots") or {}
     payload = {
         "current_user_message": clean_text,
         "has_attached_image": has_image,
@@ -326,9 +373,12 @@ def parse_request(
             "pending_slot": session_summary.get("pending_slot"),
             "asked_slots": session_summary.get("asked_slots") or [],
             "has_uploaded_doc": bool(session_summary.get("has_doc")),
+            "has_existing_audit": bool(session_summary.get("has_existing_audit")),
+            "hospital_name": known_slots.get("hospital_name"),
+            "hospital_verified": bool(session_summary.get("hospital_verified") or known_slots.get("hospital_verified")),
             "previous_lang": session_summary.get("previous_lang"),
-            "known_slots": session_summary.get("known_slots") or {},
-            "recent_history_last_6_turns": (session_summary.get("history") or [])[-12:],
+            "known_slots": known_slots,
+            "recent_history_last_8_messages": (session_summary.get("history") or [])[-8:],
         },
     }
 
@@ -341,7 +391,7 @@ def parse_request(
             response_mime_type="application/json",
             response_schema=ParsedRequest,
             temperature=0.0,
-            thinking_config=_low_thinking_config(128),
+            thinking_config=_low_thinking_config(192),
         ),
     )
 
@@ -351,11 +401,14 @@ def parse_request(
         parsed = ParsedRequest.model_validate(_safe_json_loads(resp.text))
 
     # Only deterministic attachment safeguard: if user attached a medical photo with a short greeting caption
-    if has_image and parsed.intent in {"greeting", "unclear_or_gibberish"}:
-        parsed = parsed.model_copy(update={"intent": "healthcare_navigation"})
+    if has_image and parsed.response_mode in {"greeting", "unclear_or_gibberish"}:
+        parsed = parsed.model_copy(
+            update={"intent": "healthcare_navigation", "response_mode": "run_or_update_audit"}
+        )
 
     logger.info(
-        "Parsed request: intent=%s lang=%s proc_id=%s proc=%s quote=%s age=%s state=%s district=%s opd=%s rc=%s occ=%s cf=%s meds=%d",
+        "Parsed request: mode=%s intent=%s lang=%s proc_id=%s proc=%s quote=%s age=%s state=%s district=%s hosp=%s opd=%s rc=%s occ=%s cf=%s meds=%d",
+        parsed.response_mode,
         parsed.intent,
         parsed.language_code,
         parsed.procedure_id,
@@ -364,6 +417,7 @@ def parse_request(
         parsed.patient_age,
         parsed.state,
         parsed.district,
+        parsed.hospital_name,
         parsed.is_opd_only,
         parsed.ration_card_type,
         parsed.occupation_group,
@@ -511,6 +565,7 @@ def generate_audit_reply(
     crowdfunding_kit: Optional[Dict[str, Any]],
     disclaimer_shown: bool,
     settings: Settings,
+    hospital_verification: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, str]:
     """Delivers the tailored cost audit & matched schemes (or OPD-only 3-channel medicine savings) in crisp bullets."""
     client = _get_client(settings)
@@ -533,12 +588,28 @@ def generate_audit_reply(
     verified_facts = {
         "is_opd_only": is_opd_only,
         "patient_slots": slots,
+        "hospital_verification": hospital_verification,
         "uploaded_document": doc_data,
         "deterministic_cost_audit": audit_result,
         "deterministic_scheme_eligibility": eligibility_result,
         "crowdfunding_kit_generated": bool(crowdfunding_kit),
         "live_gov_search_notes": live_gov_notes,
     }
+
+    hospital_honesty_rule = ""
+    if hospital_verification and hospital_verification.get("hospital_name"):
+        if hospital_verification.get("hospital_verified"):
+            hospital_honesty_rule = (
+                f"\n   - HOSPITAL VERIFICATION: Lead with the exact verified status of `{hospital_verification['hospital_name']}` "
+                "from VERIFIED_FACTS.hospital_verification (and advise confirming active specialty empanelment at its Ayushman Mitra desk)."
+            )
+        else:
+            hospital_honesty_rule = (
+                f"\n   - HOSPITAL VERIFICATION (CRITICAL HONESTY): `{hospital_verification['hospital_name']}` is NOT listed in Raahat's "
+                "curated local directory (`hospital_verified: false`). State this honestly in Bullet 1 / Sentence 1 — NEVER fabricate or "
+                "assume that it is empanelled or non-empanelled! Explain how to verify live at `hospitals.pmjay.gov.in` or helpline `14555` "
+                "(and mention 2-3 verified nearby empanelled options from `eligibility_result.nearby_hospitals`)."
+            )
 
     if is_opd_only:
         formatting_rules = """FORMATTING RULES (OPD PRESCRIPTION ONLY — ZERO INPATIENT HOSPITAL SCHEMES):
@@ -549,13 +620,13 @@ def generate_audit_reply(
    - Include Jan Aushadhi Sugam app / toll-free `1800-180-8080` and 1 short line advising to confirm exact salt & strength with a licensed pharmacist or doctor before switching brands."""
     else:
         formatting_rules = f"""FORMATTING RULES (STRICT — NO WALLS OF TEXT):
-1. "voice_script": MAX 310 CHARACTERS (plain natural speech in native script, ZERO markdown, ZERO bullets, ZERO emojis, ZERO URLs). Summarize the cost verdict + top 1-2 eligible schemes (or funding waterfall if >₹5L) from VERIFIED_FACTS warmly.
-2. "whatsapp_text": Clean WhatsApp format using AT MOST 5 SHORT BULLET POINTS (each bullet 1-2 short lines max, starting with a *Bold Label:*). ZERO long paragraphs!
+1. "voice_script": MAX 310 CHARACTERS (plain natural speech in native script, ZERO markdown, ZERO bullets, ZERO emojis, ZERO URLs). Summarize the cost verdict + top 1-2 eligible schemes (or hospital verification status if a hospital was just named, or funding waterfall if >₹5L) from VERIFIED_FACTS warmly.
+2. "whatsapp_text": Clean WhatsApp format using AT MOST 5 SHORT BULLET POINTS (each bullet 1-2 short lines max, starting with a *Bold Label:*). ZERO long paragraphs!{hospital_honesty_rule}
    - Bullet 1 (*Rate Check:*): Quoted cost vs indicative government package range from VERIFIED_FACTS (mention NPPA implant caps or govt-reserved/double-billing protection if present in VERIFIED_FACTS).
    - Bullet 2 (*Best Free Cover:*): Highlight matched schemes from VERIFIED_FACTS.deterministic_scheme_eligibility.eligible_schemes (senior 70+ universal cover, state scheme such as {state_scheme_codes}, APL co-pay/referral rules if APL, Section 41AA charity beds if Maharashtra). If `funding_waterfall` is present, show the 3-step waterfall (Primary Cover -> RAN/CMRF at Govt/RCC -> Remaining Gap). If `conditional_tier_c_check` is present, include that single brief check without dumping unrelated occupational schemes.
    - Bullet 3 (*Documents:*): Exact short doc list taken from matched schemes' `required_docs`.
    - Bullet 4 (*Next Step:*): Mention Ayushman Mitra desk + official portal (`{beneficiary_portal}` / WhatsApp `{sarathi_wa}`). If `live_gov_search_notes` is present, transparently note it was freshly checked from official `.gov.in` sources.
-   - Do NOT ask again for State or Age (already collected!). Do NOT dump all doctor questions or full hospital list here (user has action buttons right below)."""
+   - Do NOT ask again for State or Age (already collected!). NEVER claim the user's current hospital is empanelled unless `hospital_verification.hospital_verified == true`."""
 
     user_prompt = f"""Target Language Code: {lang_code}
 Target Script Rule: {lang_instruction}
@@ -567,7 +638,7 @@ DISCLAIMER_DIRECTIVE:
 {disclaimer_directive}
 
 Recent Conversation History (context ONLY):
-{json.dumps(history[-12:], ensure_ascii=False)}
+{json.dumps(history[-8:], ensure_ascii=False)}
 
 Current User Input:
 {user_query}
@@ -594,7 +665,139 @@ VERIFIED_FACTS (GROUND TRUTH — NEVER INVENT NUMBERS OR SCHEMES):
     return _finalize_dual_reply(resp)
 
 
-# ---------- 3C. FOLLOW-UP STAGE REPLY (Focused ONLY on requested action / question) ----------
+# ---------- 3C. DIRECT CONVERSATION REPLY (Honest, flexible Q&A — ZERO canned audit re-dumps) ----------
+
+
+def _has_foreign_indic_script(text: str, lang_code: str) -> bool:
+    """Detects stray cross-script Indic characters (e.g., Devanagari bleeding into Kannada/Gujarati)."""
+    if not text:
+        return False
+    allowed_ranges = {
+        "hi-IN": ("\u0900", "\u097F"),
+        "mr-IN": ("\u0900", "\u097F"),
+        "kn-IN": ("\u0C80", "\u0CFF"),
+        "gu-IN": ("\u0A80", "\u0AFF"),
+        "en-IN": None,
+    }
+    indic_ranges = [("\u0900", "\u097F"), ("\u0C80", "\u0CFF"), ("\u0A80", "\u0AFF")]
+    allowed = allowed_ranges.get(lang_code)
+    for ch in text:
+        for lo, hi in indic_ranges:
+            if lo <= ch <= hi and (allowed is None or (lo, hi) != allowed):
+                return True
+    return False
+
+
+def generate_conversational_reply(
+    *,
+    user_query: str,
+    history: List[Dict[str, str]],
+    slots: Dict[str, Any],
+    audit_result: Optional[Dict[str, Any]],
+    eligibility_result: Optional[Dict[str, Any]],
+    kb_facts: Dict[str, Any],
+    lang_code: str,
+    previous_lang: Optional[str],
+    disclaimer_shown: bool,
+    settings: Settings,
+) -> Dict[str, Any]:
+    """Answers the user's exact latest message directly in Sentence 1 with complete honesty and zero canned re-dumps."""
+    client = _get_client(settings)
+    lang_instruction = LANGUAGE_SCRIPT_INSTRUCTIONS.get(
+        lang_code, LANGUAGE_SCRIPT_INSTRUCTIONS["hi-IN"]
+    )
+    disclaimer_directive = (
+        "SHOW_ONCE_FIRST_TURN: Include ONE ultra-short phrase noting Raahat helps with hospital costs and schemes, not medical advice."
+        if not disclaimer_shown
+        else "OMIT_DISCLAIMER: The disclaimer was ALREADY given earlier. DO NOT repeat 'not a doctor' or 'not medical advice' anywhere."
+    )
+
+    context_payload = {
+        "patient_slots": slots,
+        "audit_result": audit_result,
+        "eligibility_result": eligibility_result,
+        "kb_facts": kb_facts,
+    }
+
+    user_prompt = f"""Target Language Code: {lang_code}
+Target Script Rule: {lang_instruction}
+
+TARGET_LANGUAGE_GLOSSARY:
+{get_language_glossary(lang_code)}
+
+DISCLAIMER_DIRECTIVE:
+{disclaimer_directive}
+
+CORE CONVERSATIONAL RULES (HIGHEST PRIORITY):
+1. ANSWER THE USER'S EXACT LATEST MESSAGE DIRECTLY IN SENTENCE 1.
+2. BE COMPLETELY HONEST ABOUT WHAT YOU KNOW AND DO NOT KNOW:
+   - Inspect `kb_facts.hospital_verification` carefully!
+   - If `hospital_name` is null or `hospital_verified` is false, NEVER claim you checked or verified their hospital's empanelment.
+   - If the user challenges or corrects you (e.g., "how did you know which hospital I am at? You didn't ask my hospital name"), admit immediately and sincerely in Sentence 1 that you do NOT know their hospital name yet and have not checked their hospital, then invite them to share the hospital name so you can check our directory or help verify via `hospitals.pmjay.gov.in` / `14555`.
+   - If the user named a specific hospital and `hospital_verified` is false, clearly state that this hospital is NOT listed in Raahat's curated local hospital directory—do NOT claim it is empanelled or non-empanelled! Explain how to verify live empanelment at `hospitals.pmjay.gov.in` or `14555` / state helpline, and optionally mention 2-3 verified nearby hospitals from `eligibility_result.nearby_hospitals`.
+3. GROUND EVERY SCHEME, STACKABILITY, RATE, AND HOSPITAL FACT STRICTLY IN THE PROVIDED JSON (`kb_facts`, `audit_result`, `eligibility_result`, `patient_slots`). Never invent numbers, coverage rules, or empanelment status.
+4. ZERO CANNED TEMPLATE RE-DUMPS:
+   - NEVER repeat `"Rate Check:"`, `"Best Free Cover:"`, `"Documents:"`, or the full earlier audit unless the user explicitly asked for a cost breakdown!
+   - NEVER invent or output `/card/` URLs.
+   - NEVER re-ask already collected State or Age slots.
+5. CONCISE FORMAT & SMART BUTTONS:
+   - `voice_script`: MAX 310 CHARACTERS natural spoken native script, ZERO markdown/asterisks/bullets/URLs/emojis.
+   - `whatsapp_text`: Crisp 2–4 short lines OR at most 4 short bullet points (`*Bold Labels*`) directly answering ONLY what the user asked.
+   - `attach_action_buttons`: Set `false` when answering a challenge/correction/clarification or asking for the user's hospital name; set `true` ONLY if post-audit desk buttons naturally fit as the next step.
+
+Recent Conversation History (last 8 messages):
+{json.dumps(history[-8:], ensure_ascii=False)}
+
+USER'S EXACT LATEST MESSAGE (ANSWER THIS DIRECTLY):
+{user_query}
+
+GROUNDED CONTEXT & KB FACTS:
+{json.dumps(context_payload, ensure_ascii=False)}
+
+{_language_override_block(lang_code, previous_lang)}"""
+
+    def _call(prompt_text: str, temp: float = 0.2) -> ConversationalDualReply:
+        resp = _generate_with_model_fallback(
+            client=client,
+            models=[settings.gemini_model, settings.gemini_fallback_model],
+            contents=prompt_text,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_GUARDRAIL,
+                response_mime_type="application/json",
+                response_schema=ConversationalDualReply,
+                temperature=temp,
+                thinking_config=_low_thinking_config(192),
+            ),
+        )
+        if getattr(resp, "parsed", None) is not None and isinstance(resp.parsed, ConversationalDualReply):
+            return resp.parsed
+        return ConversationalDualReply.model_validate(_safe_json_loads(resp.text))
+
+    parsed = _call(user_prompt, temp=0.2)
+    if _has_foreign_indic_script(parsed.voice_script, lang_code) or _has_foreign_indic_script(parsed.whatsapp_text, lang_code):
+        logger.warning("Detected cross-script bleed in conversational reply for %s; running 1 script-purity retry...", lang_code)
+        fix_prompt = (
+            f"Rewrite BOTH `voice_script` and `whatsapp_text` below STRICTLY in {lang_code} "
+            f"({LANGUAGE_DISPLAY_NAMES.get(lang_code, lang_code)}) using ONLY its native script "
+            "(plus English acronyms like PM-JAY/KIMS/SDM/SVP). Replace EVERY stray word from any other Indian script "
+            "(such as Devanagari/Hindi/Marathi characters inside Gujarati or Kannada). Preserve the exact meaning and keep `attach_action_buttons` unchanged.\n\n"
+            f"INPUT JSON:\n{json.dumps(parsed.model_dump(), ensure_ascii=False)}"
+        )
+        parsed = _call(fix_prompt, temp=0.0)
+
+    voice_script = clean_spoken_for_tts(parsed.voice_script, max_chars=345)
+    wa_text = (parsed.whatsapp_text or voice_script).strip()
+    if not voice_script:
+        voice_script = clean_spoken_for_tts(wa_text, max_chars=345)
+
+    return {
+        "voice_script": voice_script,
+        "whatsapp_text": wa_text,
+        "attach_action_buttons": bool(parsed.attach_action_buttons),
+    }
+
+
+# ---------- 3D. FOLLOW-UP ACTION REPLY (Focused ONLY on requested button action) ----------
 
 
 def generate_followup_reply(
@@ -661,11 +864,16 @@ def generate_followup_reply(
         ),
         "refusal_playbook": (
             "FOCUS EXCLUSIVELY ON HOSPITAL REFUSAL COUNTER-SCRIPT & ESCALATION (FROM VERIFIED_CONTEXT.playbooks): "
-            "Using ONLY VERIFIED_CONTEXT.playbooks, output at most 5 concise bold-labeled bullets covering: "
-            "1) *What to Say at Desk:* polite, firm counter-script from `what_to_say_at_desk`; "
-            "2) *Immediate Steps:* 2 key rights/steps (written denial slip / itemized receipt); "
-            "3) *Escalation Helplines:* exact state SHA helpline + National `14555` (and Maharashtra Charity Commissioner `1800-222-270` if applicable); "
-            "4) *Ready Grievance Message:* concise copy-ready complaint from `grievance_template` using actual hospital/city/procedure. "
+            "CRITICAL HONESTY RULE: Inspect `VERIFIED_CONTEXT.playbooks[0].hospital_verified` and `verification_caveat`! "
+            "If `hospital_verified` is false, you MUST NEVER say 'We checked that this hospital is empanelled' or claim we confirmed empanelment. "
+            "Instead, Bullet 1 (*Verify First:*) MUST honestly state `verification_caveat` (that Raahat has not verified their specific hospital yet, inviting them to share the hospital name or confirm on `hospitals.pmjay.gov.in` / `14555`), "
+            "and phrase the desk script conditionally ('If this hospital is empanelled under ...'). "
+            "Output at most 5 concise bold-labeled bullets covering: "
+            "1) *Verify First:* (when `hospital_verified == false`) honest note + invite hospital name; "
+            "2) *What to Say at Desk:* polite, firm counter-script taken strictly from `what_to_say_at_desk`; "
+            "3) *Immediate Steps:* 2 key rights/steps (written denial slip / itemized receipt); "
+            "4) *Escalation Helplines:* exact state SHA helpline + National `14555` (and Maharashtra Charity Commissioner `1800-222-270` if applicable); "
+            "5) *Ready Grievance Message:* concise copy-ready complaint from `grievance_template` using actual city/procedure (and hospital name only if known). "
             "STRICT RULE: ZERO square-bracket placeholders like [Hospital] or [Name]! Translate cleanly into the target language."
         ),
         "jan_aushadhi_finder": (
@@ -715,8 +923,8 @@ OMIT_DISCLAIMER (already shown earlier in this session — never repeat "not a d
 FOLLOW_UP_FOCUS (STRICT):
 {focus_instruction}
 
-Recent Conversation History (last 6 turns):
-{json.dumps(history[-12:], ensure_ascii=False)}
+Recent Conversation History (last 8 messages):
+{json.dumps(history[-8:], ensure_ascii=False)}
 
 User's Follow-Up Input:
 {user_query}

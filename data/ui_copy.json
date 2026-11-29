@@ -3,10 +3,10 @@
     "description": "Localized UI copy, WhatsApp MCQ button labels/prompts (all titles strictly <= 20 chars for Meta Cloud API), photo nudges, glossaries, fallback messages, and templates for Raahat."
   },
   "glossary_by_lang": {
-    "kn-IN": "- \"cashless\" -> ALWAYS write \"ನಗದು ರಹಿತ\" (NEVER \"ನಗದು\" alone, which means cash!)\n- \"empanelled hospital\" -> \"ನೋಂದಾಯಿತ (empanelled) ಆಸ್ಪತ್ರೆ\"\n- \"itemized estimate\" -> \"ವಿವರವಾದ ಬಿಲ್ ಅಂದಾಜು\"",
-    "hi-IN": "- \"cashless\" -> \"कैशलेस\" or \"मुफ्त कैशलेस\"\n- \"empanelled hospital\" -> \"पंजीकृत (empanelled) अस्पताल\"\n- \"itemized estimate\" -> \"विस्तृत बिल एस्टिमेट\"",
-    "mr-IN": "- \"cashless\" -> \"कॅशलेस\" or \"रोखरहित\"\n- \"empanelled hospital\" -> \"नोंदणीकृत (empanelled) रुग्णालय\"\n- \"itemized estimate\" -> \"तपशीलवार खर्चाचा अंदाज\"",
-    "gu-IN": "- \"cashless\" -> \"કેશલેસ\"\n- \"empanelled hospital\" -> \"નોંધાયેલ (empanelled) હોસ્પિટલ\"\n- \"itemized estimate\" -> \"વિગતવાર ખર્ચનો અંદાજ\"",
+    "kn-IN": "- \"cashless\" -> ALWAYS write \"ನಗದು ರಹಿತ\" (NEVER \"ನಗದು\" alone, which means cash!)\n- \"empanelled hospital\" -> \"ನೋಂದಾಯಿತ (empanelled) ಆಸ್ಪತ್ರೆ\"\n- \"itemized estimate\" -> \"ವಿವರವಾದ ಬಿಲ್ ಅಂದಾಜು\"\n- \"Ayushman Vay Vandana\" -> \"ಆಯುಷ್ಮಾನ್ ವಯ ವಂದನಾ\"",
+    "hi-IN": "- \"cashless\" -> \"कैशलेस\" or \"मुफ्त कैशलेस\"\n- \"empanelled hospital\" -> \"पंजीकृत (empanelled) अस्पताल\"\n- \"itemized estimate\" -> \"विस्तृत बिल एस्टिमेट\"\n- \"Ayushman Vay Vandana\" -> \"आयुष्मान वय वंदना\"",
+    "mr-IN": "- \"cashless\" -> \"कॅशलेस\" or \"रोखरहित\"\n- \"empanelled hospital\" -> \"नोंदणीकृत (empanelled) रुग्णालय\"\n- \"itemized estimate\" -> \"तपशीलवार खर्चाचा अंदाज\"\n- \"Ayushman Vay Vandana\" -> \"आयुष्मान वय वंदना\"",
+    "gu-IN": "- \"cashless\" -> \"કેશલેસ\"\n- \"empanelled hospital\" -> \"નોંધાયેલ (empanelled) હોસ્પિટલ\"\n- \"itemized estimate\" -> \"વિગતવાર ખર્ચનો અંદાજ\"\n- \"Ayushman Vay Vandana\" -> \"આયુષ્માન વય વંદના\"",
     "en-IN": "- Use clean, plain Indian English ONLY (do NOT mix Devanagari, Kannada, or Gujarati scripts).\n- Keep terms simple: \"cashless treatment\", \"empanelled hospital\", \"itemized written estimate\"."
   },
   "buttons": {

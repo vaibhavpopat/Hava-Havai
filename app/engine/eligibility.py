@@ -121,6 +121,173 @@ def format_hospital_for_display(hosp: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+_HOSPITAL_GENERIC_TOKENS = {
+    "hospital", "hospitals", "medical", "college", "centre", "center", "clinic",
+    "institute", "research", "foundation", "trust", "charitable", "multi",
+    "specialty", "speciality", "multispecialty", "multispeciality", "super",
+    "private", "govt", "government", "general", "district", "civil", "city",
+    "nursing", "home", "care", "health", "healthcare", "heart", "cancer",
+    "memorial", "sciences", "science", "of", "and", "the", "in", "at", "near",
+    "for", "regional", "super-speciality", "super-specialty", "local", "treating",
+    "current", "this", "my", "our",
+}
+
+_KNOWN_LOCATION_TOKENS: Set[str] = set()
+for _h in HOSPITALS_DB.get("hospitals", []):
+    for _tok in re.findall(r"[a-z]+", f"{_h.get('state', '')} {_h.get('district', '')}".lower()):
+        if len(_tok) >= 3:
+            _KNOWN_LOCATION_TOKENS.add(_tok)
+    for _al in _h.get("city_aliases", []):
+        for _tok in re.findall(r"[a-z]+", str(_al).lower()):
+            if len(_tok) >= 3:
+                _KNOWN_LOCATION_TOKENS.add(_tok)
+
+
+def _extract_distinctive_hospital_tokens(text: str) -> Set[str]:
+    tokens = re.findall(r"[a-z0-9]+", (text or "").lower())
+    return {
+        t
+        for t in tokens
+        if len(t) >= 3 and t not in _HOSPITAL_GENERIC_TOKENS and t not in _KNOWN_LOCATION_TOKENS
+    }
+
+
+def verify_hospital_in_kb(
+    hospital_name: Optional[str],
+    *,
+    state: Optional[str] = None,
+    district: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Deterministically verifies whether a user-named hospital exists in data/hospitals.json.
+
+    Never fabricates empanelment status:
+    - Returns hospital_verified=True ONLY when a real hospital name clearly matches an entry in data/hospitals.json.
+    - Returns hospital_verified=False when no hospital was named OR the named hospital is not in our curated directory.
+    """
+    raw = (hospital_name or "").strip()
+    if not raw:
+        return {
+            "hospital_name": None,
+            "hospital_verified": False,
+            "matched_hospital": None,
+            "verification_note": (
+                "No hospital name has been provided by the user yet. "
+                "Do NOT claim you checked or verified their hospital's empanelment."
+            ),
+        }
+
+    query_tokens = _extract_distinctive_hospital_tokens(raw)
+    if not query_tokens:
+        # Generic phrase like "private hospital in Pune" — NOT an actual named hospital
+        return {
+            "hospital_name": None,
+            "hospital_verified": False,
+            "matched_hospital": None,
+            "verification_note": (
+                "The user only mentioned a generic hospital/location without a specific hospital name. "
+                "Do NOT claim their hospital is verified or empanelled; ask for the exact hospital name."
+            ),
+        }
+
+    raw_norm = re.sub(r"[^a-z0-9\s]+", " ", raw.lower()).strip()
+    state_norm = (state or "").strip().lower()
+    dist_norm = (district or "").strip().lower()
+
+    best_score = 0
+    best_hosp: Optional[Dict[str, Any]] = None
+
+    for hosp in HOSPITALS_DB.get("hospitals", []):
+        h_name_norm = re.sub(r"[^a-z0-9\s]+", " ", hosp["name"].lower()).strip()
+        h_tokens = _extract_distinctive_hospital_tokens(hosp["name"])
+        overlap = query_tokens & h_tokens
+
+        score = 0
+        if raw_norm == h_name_norm:
+            score += 100
+        elif len(raw_norm) >= 6 and (raw_norm in h_name_norm or h_name_norm in raw_norm):
+            score += 60
+        elif overlap:
+            # Require either >=2 overlapping distinctive tokens, OR 1 strong distinctive token
+            # that isn't overly short unless it's a known acronym in h_tokens
+            score += len(overlap) * 25
+            if overlap == query_tokens:
+                score += 15
+
+        if score <= 0:
+            continue
+
+        # Disambiguate same-name hospitals across cities (e.g., KEM Pune vs KEM Mumbai)
+        h_state = hosp["state"].lower()
+        h_dist = hosp["district"].lower()
+        aliases = [str(a).lower() for a in hosp.get("city_aliases", [])]
+        if dist_norm and (
+            dist_norm in h_dist or h_dist in dist_norm or any(dist_norm in a or a in dist_norm for a in aliases)
+        ):
+            score += 20
+        elif state_norm and state_norm == h_state:
+            score += 10
+        elif state_norm and state_norm != h_state:
+            score -= 15
+
+        if score > best_score:
+            best_score = score
+            best_hosp = hosp
+
+    if best_hosp and best_score >= 25:
+        formatted = format_hospital_for_display(best_hosp)
+        schemes_str = ", ".join(formatted.get("schemes") or [])
+        return {
+            "hospital_name": best_hosp["name"],
+            "hospital_verified": True,
+            "matched_hospital": formatted,
+            "verification_note": (
+                f"Matched '{best_hosp['name']}' ({best_hosp['district']}, {best_hosp['state']}) in Raahat's "
+                f"verified directory ({best_hosp.get('facility_type')}; listed for: {schemes_str}). "
+                "Always advise confirming active specialty empanelment at the hospital's Ayushman Mitra desk "
+                "or hospitals.pmjay.gov.in."
+            ),
+        }
+
+    return {
+        "hospital_name": raw,
+        "hospital_verified": False,
+        "matched_hospital": None,
+        "verification_note": (
+            f"'{raw}' is NOT listed in Raahat's curated local directory of 50 major government, RCC, and "
+            "charitable hospitals. NEVER claim it is empanelled or non-empanelled — tell the user honestly "
+            "that it is not in Raahat's directory yet and explain how to verify live empanelment at "
+            "hospitals.pmjay.gov.in or by calling 14555 / the state helpline."
+        ),
+    }
+
+
+def get_compact_policy_facts(state: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Returns compact grounded scheme rules (stackability, exclusivity, eligibility) for direct Q&A."""
+    state_norm = (state or "").strip().lower()
+    facts: List[Dict[str, Any]] = []
+    for s in SCHEMES_DB.get("schemes", []):
+        s_states = {st.strip().lower() for st in s.get("states", [])}
+        if "all" in s_states or (state_norm and state_norm in s_states):
+            facts.append(
+                {
+                    "id": s["id"],
+                    "name": s["name"],
+                    "annual_cap_inr": s.get("annual_cap_inr"),
+                    "requires_bpl_or_ration": s.get("requires_bpl_or_ration"),
+                    "opd_covered": s.get("opd_covered"),
+                    "hospital_restriction": s.get("hospital_restriction"),
+                    "stackable_with": s.get("stackable_with", []),
+                    "exclusivity_note": s.get("exclusivity_note"),
+                    "eligibility_summary": s.get("eligibility_summary"),
+                    "benefit_summary": s.get("benefit_summary"),
+                    "required_docs": s.get("required_docs", []),
+                    "helpline": s.get("helpline"),
+                    "official_url": s.get("official_url"),
+                }
+            )
+    return facts
+
+
 def find_empanelled_hospitals(
     state: Optional[str] = None,
     district: Optional[str] = None,

@@ -14,6 +14,8 @@ DEFAULT_SLOTS_TEMPLATE: Dict[str, Any] = {
     "quote_inr": None,
     "state": None,
     "district": None,
+    "hospital_name": None,
+    "hospital_verified": False,
     "age": None,
     "is_opd_only": False,
     "ration_card": None,

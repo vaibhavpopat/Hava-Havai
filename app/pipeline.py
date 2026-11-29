@@ -1,10 +1,13 @@
-"""Raahat Hybrid Intake-First State Machine Pipeline:
+"""Raahat Hybrid Conversational & Desk-Ready Pipeline:
   - Voice I/O: Sarvam AI (saaras:v4 STT + bulbul:v4-flash TTS on EVERY turn)
-  - First-pass Request Parser: Gemini Structured Outputs (two-step lookup + OPD/APL/Occupation detection)
-  - Direct Deterministic MCQ Button Handling: slot:<field>:<value> and action:<name>
-  - Intake-First State Machine: INTAKE (1 question/turn, zero scheme dump) -> AUDIT (tailored bullets + /card/) -> FOLLOW_UP
+  - First-pass Conversational Router & Slot Parser: Gemini Structured Outputs
+    with explicit `response_mode` (direct_conversation | collect_missing_context |
+    run_or_update_audit | medical_advice | out_of_scope | greeting | unclear_or_gibberish)
+  - Strict response_mode routing: NEVER hijacks direct user questions/challenges with
+    canned audit templates or /card/ re-dumps
+  - Deterministic hospital verification against data/hospitals.json (zero fabricated empanelment)
   - Provenance TTL Freshness Engine + Stale-While-Revalidate / KB-miss Live Official Search Fallback
-  - Non-destructive SQLite session memory (never overwrites filled slots with null)
+  - Non-destructive SQLite session memory
 """
 from __future__ import annotations
 
@@ -16,11 +19,14 @@ from app.engine.audit import audit_medical_context
 from app.engine.crowdfunding import should_generate_crowdfunding_kit
 from app.engine.eligibility import (
     evaluate_eligibility,
+    get_compact_policy_facts,
     get_crowdfunding_platform_names,
     get_focus_states,
+    get_handoff_links,
+    verify_hospital_in_kb,
 )
 from app.engine.freshness import check_freshness
-from app.engine.playbooks import render_playbook
+from app.engine.playbooks import PLAYBOOKS_DB, render_playbook
 from app.engine.ui_copy import (
     get_action_buttons,
     get_photo_nudge,
@@ -31,6 +37,7 @@ from app.engine.ui_copy import (
 from app.services.llm_gemini import (
     extract_medical_document_gemini,
     generate_audit_reply,
+    generate_conversational_reply,
     generate_crowdfunding_kit_gemini,
     generate_followup_reply,
     generate_intake_reply,
@@ -49,7 +56,7 @@ FOCUS_STATES = get_focus_states()
 
 # True deterministic config constants (KEEP_IN_CONFIG)
 RESET_COMMANDS = {"reset", "/reset", "restart", "clear", "new case"}
-HEALTHCARE_INTENTS = {"healthcare_navigation", "doc_followup"}
+NON_NAV_MODES = {"medical_advice", "out_of_scope", "greeting", "unclear_or_gibberish"}
 CORE_INTAKE_SLOTS = ("state", "age")
 
 
@@ -94,12 +101,15 @@ def _build_rendered_playbooks(
     audit_result: Optional[Dict[str, Any]],
     eligibility_result: Optional[Dict[str, Any]],
 ) -> List[Dict[str, Any]]:
-    """Renders matching hospital-refusal playbooks with real session context and ZERO [brackets]."""
+    """Renders hospital-refusal playbooks honestly using verified hospital status and ZERO [brackets]."""
     state_name = (eligibility_result or {}).get("resolved_profile", {}).get("state") or slots.get("state")
     district = (eligibility_result or {}).get("resolved_profile", {}).get("district") or slots.get("district")
-    hospital_name = (doc_data or {}).get("hospital_or_city") or (
-        f"the treating hospital in {district}" if district else None
-    )
+
+    raw_hosp = slots.get("hospital_name") or (doc_data or {}).get("hospital_or_city")
+    hv = verify_hospital_in_kb(raw_hosp, state=state_name, district=district)
+    verified_hosp_name = hv.get("hospital_name")
+    hospital_verified = bool(hv.get("hospital_verified"))
+
     procedure_name = (
         ((audit_result or {}).get("matched_procedure") or {}).get("name")
         or slots.get("procedure")
@@ -116,7 +126,8 @@ def _build_rendered_playbooks(
     for pbid in ids_to_render:
         pb = render_playbook(
             pbid,
-            hospital_name=hospital_name,
+            hospital_name=verified_hosp_name,
+            hospital_verified=hospital_verified,
             city_or_district=district or state_name,
             state_name=state_name,
             procedure_name=procedure_name,
@@ -125,6 +136,23 @@ def _build_rendered_playbooks(
         if pb:
             rendered.append(pb)
     return rendered
+
+
+def _build_kb_facts(
+    slots: Dict[str, Any],
+    eligibility_result: Optional[Dict[str, Any]],
+    hospital_verification: Dict[str, Any],
+) -> Dict[str, Any]:
+    resolved_state = (
+        (eligibility_result or {}).get("resolved_profile", {}).get("state")
+        or slots.get("state")
+    )
+    return {
+        "hospital_verification": hospital_verification,
+        "policy_rules": get_compact_policy_facts(state=resolved_state),
+        "handoff_links": (eligibility_result or {}).get("handoff_links") or get_handoff_links(),
+        "escalation_helplines": PLAYBOOKS_DB.get("metadata", {}).get("escalation_helplines", {}),
+    }
 
 
 def _run_audit_and_eligibility(
@@ -179,7 +207,7 @@ def run_turn(
     image_mime: str = "image/jpeg",
     button_id: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Executes one complete Intake-First Hybrid turn (INTAKE -> AUDIT -> FOLLOW_UP)."""
+    """Executes one conversational/audit turn routed strictly by Gemini's response_mode."""
     raw_query = (user_query or "").strip()
 
     # 0. Direct reset/restart/clear handling BEFORE calling any LLM
@@ -189,6 +217,7 @@ def run_turn(
         reset_copy = get_reset_copy(reset_lang)
         return {
             "stage": "INTAKE",
+            "response_mode": "reset",
             "intent": "reset",
             "parsed": None,
             "lang_code": reset_lang,
@@ -216,45 +245,49 @@ def run_turn(
     asked_slots: List[str] = list(session.get("asked_slots") or [])
     pending_slot: Optional[str] = session.get("pending_slot")
     disclaimer_already_shown = bool(session.get("disclaimer_shown", False))
+    has_existing_audit = bool(session.get("audit_result") and session.get("eligibility_result"))
+    prior_slots = session.get("slots") or {}
 
     btn_kind, btn_key, btn_val = _parse_deterministic_button(button_id)
 
-    # 1. DETERMINE INTENT, LANGUAGE & SLOT UPDATES
+    # 1. DETERMINE RESPONSE MODE, INTENT, LANGUAGE & SLOT UPDATES
     direct_slot_updates: Dict[str, Any] = {}
     action_type: Optional[str] = None
     parsed_dict: Optional[Dict[str, Any]] = None
-    new_procedure_or_quote = False
     wants_crowdfunding = False
+    wants_card_link = False
+    response_mode = "run_or_update_audit"
 
     if btn_kind == "slot" and btn_key and btn_val:
-        # Deterministic button tap: update slot immediately in Python, keep active user language!
         direct_slot_updates[btn_key] = btn_val
         if btn_key not in asked_slots:
             asked_slots.append(btn_key)
         pending_slot = None
         active_lang = previous_lang
         resolved_intent = "doc_followup"
+        response_mode = "slot_tap"
         effective_query = raw_query or f"Selected {btn_key}: {btn_val}"
         logger.info("Deterministic slot button for %s: %s=%s (lang=%s)", phone, btn_key, btn_val, active_lang)
 
     elif btn_kind == "action" and btn_key:
-        # Deterministic post-audit action tap: stay in FOLLOW_UP, keep active user language!
         action_type = btn_key
         pending_slot = None
         active_lang = previous_lang
         resolved_intent = "doc_followup"
+        response_mode = "action_followup"
         effective_query = raw_query or f"Action: {btn_key}"
         logger.info("Deterministic action button for %s: action:%s (lang=%s)", phone, btn_key, active_lang)
 
     else:
-        # Free-text / voice / photo turn -> run Gemini First-Pass Structured Parser
         session_summary = {
             "stage": current_stage,
             "pending_slot": pending_slot,
             "asked_slots": asked_slots,
             "has_doc": bool(doc_data),
+            "has_existing_audit": has_existing_audit,
+            "hospital_verified": bool(prior_slots.get("hospital_verified")),
             "previous_lang": previous_lang,
-            "known_slots": session.get("slots") or {},
+            "known_slots": prior_slots,
             "history": session.get("history") or [],
         }
         parsed = parse_request(
@@ -265,9 +298,11 @@ def run_turn(
             has_image=bool(image_bytes),
         )
         parsed_dict = parsed.model_dump()
+        response_mode = parsed.response_mode
         resolved_intent = parsed.intent
         active_lang = parsed.language_code
         wants_crowdfunding = bool(parsed.wants_crowdfunding)
+        wants_card_link = bool(parsed.wants_card_link)
         effective_query = raw_query or (
             "I uploaded this medical document. Please check the cost and relevant schemes."
             if image_bytes
@@ -278,17 +313,14 @@ def run_turn(
         if parsed.procedure_id:
             direct_slot_updates["procedure_id"] = parsed.procedure_id
             direct_slot_updates["is_opd_only"] = False
-            new_procedure_or_quote = True
         if parsed.normalized_procedure:
             direct_slot_updates["procedure"] = parsed.normalized_procedure
             if not parsed.is_opd_only:
                 direct_slot_updates["is_opd_only"] = False
-            new_procedure_or_quote = True
         if parsed.quoted_amount_inr is not None:
             direct_slot_updates["quote_inr"] = parsed.quoted_amount_inr
             if not parsed.is_opd_only:
                 direct_slot_updates["is_opd_only"] = False
-            new_procedure_or_quote = True
         if parsed.is_opd_only and not parsed.procedure_id and parsed.quoted_amount_inr is None:
             direct_slot_updates["is_opd_only"] = True
         if parsed.patient_age is not None:
@@ -301,6 +333,15 @@ def run_turn(
                 asked_slots.append("state")
         if parsed.district:
             direct_slot_updates["district"] = parsed.district
+        if parsed.hospital_name:
+            hv_parsed = verify_hospital_in_kb(
+                parsed.hospital_name,
+                state=parsed.state or prior_slots.get("state"),
+                district=parsed.district or prior_slots.get("district"),
+            )
+            if hv_parsed.get("hospital_name"):
+                direct_slot_updates["hospital_name"] = hv_parsed["hospital_name"]
+                direct_slot_updates["hospital_verified"] = bool(hv_parsed["hospital_verified"])
         if parsed.ration_card_type:
             direct_slot_updates["ration_card_type"] = parsed.ration_card_type
             direct_slot_updates["ration_card"] = True
@@ -313,7 +354,6 @@ def run_turn(
         if parsed.medicines:
             direct_slot_updates["medicines"] = [m.model_dump() for m in parsed.medicines]
 
-        # If user answered the pending slot in free text, mark pending_slot satisfied
         if pending_slot and direct_slot_updates.get(pending_slot) is not None:
             if pending_slot not in asked_slots:
                 asked_slots.append(pending_slot)
@@ -325,10 +365,11 @@ def run_turn(
     # Immediately persist updated active language BEFORE generating any reply
     session = store.save_session(phone, lang_code=active_lang)
 
-    # 2. HARD GATE — Non-navigation intents NEVER touch audit.py, eligibility.py, schemes.json, or session["doc"]
-    if resolved_intent not in HEALTHCARE_INTENTS and not btn_kind:
+    # 2. HARD GATE — Non-navigation modes NEVER touch audit.py, eligibility.py, schemes.json, or session["doc"]
+    if (response_mode in NON_NAV_MODES or resolved_intent in NON_NAV_MODES) and not btn_kind and not image_bytes:
+        non_nav_intent = response_mode if response_mode in NON_NAV_MODES else resolved_intent
         reply_pair = generate_non_navigation_reply(
-            intent=resolved_intent,
+            intent=non_nav_intent,
             user_query=effective_query,
             lang_code=active_lang,
             settings=settings,
@@ -336,12 +377,13 @@ def run_turn(
         updated_history = list(session["history"])
         if raw_query:
             updated_history.append({"role": "user", "text": raw_query[:300]})
-        updated_history.append({"role": "assistant", "text": reply_pair["voice_script"][:300]})
+        updated_history.append({"role": "assistant", "text": reply_pair["whatsapp_text"][:400]})
         store.save_session(phone, lang_code=active_lang, history=updated_history)
 
         return {
             "stage": current_stage,
-            "intent": resolved_intent,
+            "response_mode": non_nav_intent,
+            "intent": non_nav_intent,
             "parsed": parsed_dict,
             "lang_code": active_lang,
             "previous_lang": previous_lang,
@@ -369,7 +411,6 @@ def run_turn(
     if image_bytes:
         doc_data = extract_medical_document_gemini(image_bytes, image_mime, settings)
         update_doc = True
-        new_procedure_or_quote = True
         if doc_data.get("is_opd_only") and not doc_data.get("procedure_id") and doc_data.get("quoted_amount_inr") is None:
             direct_slot_updates["is_opd_only"] = True
         elif doc_data.get("procedure_id") or doc_data.get("quoted_amount_inr") is not None:
@@ -390,6 +431,15 @@ def run_turn(
             direct_slot_updates["state"] = doc_data["state"]
             if "state" not in asked_slots:
                 asked_slots.append("state")
+        if doc_data.get("hospital_or_city") and not direct_slot_updates.get("hospital_name"):
+            hv_doc = verify_hospital_in_kb(
+                doc_data["hospital_or_city"],
+                state=direct_slot_updates.get("state") or doc_data.get("state"),
+                district=direct_slot_updates.get("district") or doc_data.get("district"),
+            )
+            if hv_doc.get("hospital_name"):
+                direct_slot_updates["hospital_name"] = hv_doc["hospital_name"]
+                direct_slot_updates["hospital_verified"] = bool(hv_doc["hospital_verified"])
         if doc_data.get("medicines"):
             existing_m = list(direct_slot_updates.get("medicines") or [])
             for m in doc_data["medicines"]:
@@ -411,38 +461,21 @@ def run_turn(
     slots = session["slots"]
     asked_slots = list(session["asked_slots"])
 
-    # Also mark any core slot that is already filled as asked so we NEVER re-ask it
     for core_slot in CORE_INTAKE_SLOTS:
         if slots.get(core_slot) is not None and core_slot not in asked_slots:
             asked_slots.append(core_slot)
 
-    # 4. CHECK FOR DIRECT FOLLOW-UP STAGE (action:* button OR doc_followup after AUDIT already exists)
-    has_existing_audit = bool(session.get("audit_result") and session.get("eligibility_result"))
-    is_followup_turn = (
-        btn_kind == "action"
-        or (
-            resolved_intent == "doc_followup"
-            and has_existing_audit
-            and btn_kind != "slot"
-            and not new_procedure_or_quote
-        )
+    hospital_verification = verify_hospital_in_kb(
+        slots.get("hospital_name"),
+        state=slots.get("state") or (doc_data or {}).get("state"),
+        district=slots.get("district") or (doc_data or {}).get("district"),
     )
 
-    if is_followup_turn:
+    # 4. DETERMINISTIC ACTION BUTTON TAP (action:hospitals / action:doc_checklist / action:refusal_playbook / ...)
+    if btn_kind == "action":
         audit_result = session.get("audit_result")
         eligibility_result = session.get("eligibility_result")
-        needs_refresh = (
-            not audit_result
-            or not eligibility_result
-            or bool(
-                direct_slot_updates.get("district")
-                or direct_slot_updates.get("state")
-                or direct_slot_updates.get("medicines")
-                or direct_slot_updates.get("ration_card_type")
-                or direct_slot_updates.get("occupation_group")
-            )
-        )
-        if needs_refresh:
+        if not audit_result or not eligibility_result:
             _, audit_result, eligibility_result = _run_audit_and_eligibility(doc_data, slots)
             store.save_session(
                 phone,
@@ -450,20 +483,6 @@ def run_turn(
                 update_audit_result=True,
                 eligibility_result=eligibility_result,
                 update_eligibility_result=True,
-            )
-
-        crowdfunding_kit = None
-        if wants_crowdfunding and should_generate_crowdfunding_kit(
-            wants_crowdfunding=wants_crowdfunding,
-            audit_result=audit_result,
-            eligibility_result=eligibility_result,
-        ):
-            crowdfunding_kit = generate_crowdfunding_kit_gemini(
-                user_story=effective_query,
-                doc_data=_build_audit_doc_from_slots(doc_data, slots),
-                slots=slots,
-                audit_result=audit_result,
-                settings=settings,
             )
 
         is_opd_followup = bool(
@@ -484,18 +503,15 @@ def run_turn(
             audit_result=audit_result,
             eligibility_result=eligibility_result,
             history=session["history"],
-            crowdfunding_kit=crowdfunding_kit,
+            crowdfunding_kit=None,
             playbooks=rendered_playbooks,
             settings=settings,
         )
 
         wa_text = reply_pair["whatsapp_text"]
-        if crowdfunding_kit:
-            wa_text += _format_crowdfunding_footer(crowdfunding_kit, active_lang)
-
         updated_history = list(session["history"])
         updated_history.append({"role": "user", "text": effective_query[:300]})
-        updated_history.append({"role": "assistant", "text": reply_pair["voice_script"][:300]})
+        updated_history.append({"role": "assistant", "text": wa_text[:450]})
         store.save_session(
             phone,
             stage="FOLLOW_UP",
@@ -509,6 +525,7 @@ def run_turn(
 
         return {
             "stage": "FOLLOW_UP",
+            "response_mode": "action_followup",
             "intent": resolved_intent,
             "action": action_type,
             "parsed": parsed_dict,
@@ -518,6 +535,7 @@ def run_turn(
             "slots": slots,
             "asked_slots": asked_slots,
             "pending_slot": None,
+            "hospital_verification": hospital_verification,
             "disclaimer_shown_before_turn": disclaimer_already_shown,
             "disclaimer_shown": True,
             "voice_script": reply_pair["voice_script"],
@@ -537,19 +555,160 @@ def run_turn(
             "document": doc_data,
             "audit": audit_result,
             "eligibility": eligibility_result,
-            "crowdfunding_kit": crowdfunding_kit,
+            "crowdfunding_kit": None,
             "playbooks": rendered_playbooks,
             "live_gov_notes": None,
         }
 
-    # 5. INTAKE-FIRST GATE — Skip inpatient State/Age intake for OPD-only medicine queries!
+    # 5. RESOLVE EFFECTIVE ROUTING MODE STRICTLY FROM `response_mode`
     is_opd_only = bool(slots.get("is_opd_only"))
     missing_core = [
         s for s in CORE_INTAKE_SLOTS
         if slots.get(s) is None and s not in asked_slots
     ]
 
-    if not is_opd_only and missing_core and len(asked_slots) < 2:
+    if image_bytes:
+        effective_mode = (
+            "collect_missing_context"
+            if (not is_opd_only and missing_core and len(asked_slots) < 2 and not has_existing_audit)
+            else "run_or_update_audit"
+        )
+    elif btn_kind == "slot":
+        effective_mode = (
+            "collect_missing_context"
+            if (not is_opd_only and missing_core and len(asked_slots) < 2)
+            else "run_or_update_audit"
+        )
+    elif response_mode == "direct_conversation":
+        effective_mode = "direct_conversation"
+    elif response_mode == "collect_missing_context":
+        effective_mode = (
+            "collect_missing_context"
+            if (not is_opd_only and missing_core and len(asked_slots) < 2)
+            else "run_or_update_audit"
+        )
+    else:
+        # response_mode == "run_or_update_audit"
+        if not has_existing_audit and not is_opd_only and missing_core and len(asked_slots) < 2:
+            effective_mode = "collect_missing_context"
+        else:
+            effective_mode = "run_or_update_audit"
+
+    # 6. BRANCH A — DIRECT CONVERSATION (Honest, flexible Q&A — NO audit re-dump, NO unrequested /card/)
+    if effective_mode == "direct_conversation":
+        audit_result = session.get("audit_result")
+        eligibility_result = session.get("eligibility_result")
+        needs_silent_refresh = bool(
+            has_existing_audit
+            and (
+                direct_slot_updates.get("district")
+                or direct_slot_updates.get("state")
+                or direct_slot_updates.get("hospital_name")
+                or direct_slot_updates.get("medicines")
+                or direct_slot_updates.get("ration_card_type")
+                or direct_slot_updates.get("occupation_group")
+            )
+        )
+        if needs_silent_refresh:
+            _, audit_result, eligibility_result = _run_audit_and_eligibility(doc_data, slots)
+            store.save_session(
+                phone,
+                audit_result=audit_result,
+                update_audit_result=True,
+                eligibility_result=eligibility_result,
+                update_eligibility_result=True,
+            )
+
+        kb_facts = _build_kb_facts(slots, eligibility_result, hospital_verification)
+        conv_reply = generate_conversational_reply(
+            user_query=effective_query,
+            history=session["history"],
+            slots=slots,
+            audit_result=audit_result,
+            eligibility_result=eligibility_result,
+            kb_facts=kb_facts,
+            lang_code=active_lang,
+            previous_lang=previous_lang,
+            disclaimer_shown=disclaimer_already_shown,
+            settings=settings,
+        )
+
+        wa_text = conv_reply["whatsapp_text"]
+        crowdfunding_kit = None
+        if wants_crowdfunding and audit_result and eligibility_result and should_generate_crowdfunding_kit(
+            wants_crowdfunding=True,
+            audit_result=audit_result,
+            eligibility_result=eligibility_result,
+        ):
+            crowdfunding_kit = generate_crowdfunding_kit_gemini(
+                user_story=effective_query,
+                doc_data=_build_audit_doc_from_slots(doc_data, slots),
+                slots=slots,
+                audit_result=audit_result,
+                settings=settings,
+            )
+            wa_text += _format_crowdfunding_footer(crowdfunding_kit, active_lang)
+
+        card_token_out = None
+        card_url_out = None
+        if wants_card_link and session.get("last_card_token"):
+            card_token_out = session["last_card_token"]
+            if settings.public_base_url:
+                card_url_out = f"{settings.public_base_url}/card/{card_token_out}"
+                card_header = get_section_header("audit_card", active_lang)
+                wa_text += f"\n\n{card_header}\n{card_url_out}"
+
+        is_opd_conv = bool((eligibility_result or {}).get("is_opd_only") or is_opd_only)
+        mcq_out = (
+            _action_mcq(active_lang, is_opd_only=is_opd_conv)
+            if (conv_reply.get("attach_action_buttons") and has_existing_audit)
+            else None
+        )
+
+        updated_history = list(session["history"])
+        updated_history.append({"role": "user", "text": effective_query[:300]})
+        updated_history.append({"role": "assistant", "text": wa_text[:450]})
+        next_stage = "FOLLOW_UP" if has_existing_audit else current_stage
+        store.save_session(
+            phone,
+            stage=next_stage,
+            lang_code=active_lang,
+            asked_slots=asked_slots,
+            pending_slot=None,
+            update_pending_slot=True,
+            history=updated_history,
+            disclaimer_shown=True,
+        )
+
+        return {
+            "stage": next_stage,
+            "response_mode": "direct_conversation",
+            "intent": resolved_intent,
+            "parsed": parsed_dict,
+            "lang_code": active_lang,
+            "previous_lang": previous_lang,
+            "tts_speaker": get_speaker_for_lang(active_lang, settings),
+            "slots": slots,
+            "asked_slots": asked_slots,
+            "pending_slot": None,
+            "hospital_verification": hospital_verification,
+            "disclaimer_shown_before_turn": disclaimer_already_shown,
+            "disclaimer_shown": True,
+            "voice_script": conv_reply["voice_script"],
+            "spoken_reply": conv_reply["voice_script"],
+            "whatsapp_text": wa_text,
+            "interactive_mcq": mcq_out,
+            "card_token": card_token_out,
+            "card_url": card_url_out,
+            "document": doc_data,
+            "audit": audit_result,
+            "eligibility": eligibility_result,
+            "crowdfunding_kit": crowdfunding_kit,
+            "live_gov_notes": None,
+        }
+
+    # 7. BRANCH B — COLLECT MISSING CONTEXT (1 question/turn, zero scheme dump)
+    if effective_mode == "collect_missing_context" and missing_core:
         next_slot = missing_core[0]  # 'state' first, then 'age'
         asked_slots_next = list(dict.fromkeys(asked_slots + [next_slot]))
 
@@ -565,7 +724,7 @@ def run_turn(
 
         updated_history = list(session["history"])
         updated_history.append({"role": "user", "text": effective_query[:300]})
-        updated_history.append({"role": "assistant", "text": reply_pair["voice_script"][:300]})
+        updated_history.append({"role": "assistant", "text": reply_pair["whatsapp_text"][:400]})
         store.save_session(
             phone,
             stage="INTAKE",
@@ -579,6 +738,7 @@ def run_turn(
 
         return {
             "stage": "INTAKE",
+            "response_mode": "collect_missing_context",
             "intent": resolved_intent,
             "parsed": parsed_dict,
             "lang_code": active_lang,
@@ -587,6 +747,7 @@ def run_turn(
             "slots": slots,
             "asked_slots": asked_slots_next,
             "pending_slot": next_slot,
+            "hospital_verification": hospital_verification,
             "disclaimer_shown_before_turn": disclaimer_already_shown,
             "disclaimer_shown": True,
             "voice_script": reply_pair["voice_script"],
@@ -602,7 +763,7 @@ def run_turn(
             "live_gov_notes": None,
         }
 
-    # 6. AUDIT STAGE — Core slots collected (or OPD-only / 2 intake turns done): run audit.py + eligibility.py!
+    # 8. BRANCH C — RUN OR UPDATE AUDIT (First audit OR genuinely new audit-changing facts/photo)
     audit_doc, audit_result, eligibility_result = _run_audit_and_eligibility(doc_data, slots)
 
     # Layer 3 Stale-While-Revalidate / KB-miss / Non-focus state live official search fallback
@@ -655,6 +816,7 @@ def run_turn(
         crowdfunding_kit=crowdfunding_kit,
         disclaimer_shown=disclaimer_already_shown,
         settings=settings,
+        hospital_verification=hospital_verification,
     )
 
     is_opd_audit = bool(eligibility_result.get("is_opd_only") or is_opd_only)
@@ -691,7 +853,7 @@ def run_turn(
 
     updated_history = list(session["history"])
     updated_history.append({"role": "user", "text": effective_query[:300]})
-    updated_history.append({"role": "assistant", "text": reply_pair["voice_script"][:300]})
+    updated_history.append({"role": "assistant", "text": reply_pair["whatsapp_text"][:450]})
     store.save_session(
         phone,
         stage="AUDIT",
@@ -710,6 +872,7 @@ def run_turn(
 
     return {
         "stage": "AUDIT",
+        "response_mode": "run_or_update_audit",
         "intent": resolved_intent,
         "parsed": parsed_dict,
         "lang_code": active_lang,
@@ -718,6 +881,7 @@ def run_turn(
         "slots": slots,
         "asked_slots": asked_slots,
         "pending_slot": None,
+        "hospital_verification": hospital_verification,
         "disclaimer_shown_before_turn": disclaimer_already_shown,
         "disclaimer_shown": True,
         "voice_script": reply_pair["voice_script"],
@@ -752,7 +916,11 @@ def _build_audit_doc_from_slots(
         merged["state"] = slots["state"]
     if slots.get("district") and not merged.get("district"):
         merged["district"] = slots["district"]
-    if slots.get("district") or slots.get("state"):
+    if slots.get("hospital_name"):
+        merged["hospital_or_city"] = ", ".join(
+            filter(None, [slots.get("hospital_name"), slots.get("district"), slots.get("state")])
+        )
+    elif slots.get("district") or slots.get("state"):
         if not merged.get("hospital_or_city"):
             merged["hospital_or_city"] = ", ".join(
                 filter(None, [slots.get("district"), slots.get("state")])

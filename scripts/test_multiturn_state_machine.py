@@ -21,25 +21,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.config import get_settings
 from app.pipeline import run_turn
-from app.services.sarvam import sarvam_tts_sync
 from app.storage.sessions import SessionStore
+from scripts._sarvam_test_helpers import verify_tts_sync
 
 PREMATURE_SCHEME_RE = re.compile(
-    r"(pm-?jay|mjpjay|ab-ark|pmjay-ma|ayushman|आयुष्मान|पीएम-?जय|5\s*lakh|5,00,000|5 लाख)",
+    r"(pm-?jay|mjpjay|ab-ark|pmjay-ma|ayushman|आयुष्मान|पीएम-?जय|(?<![.\d])5\s*lakh|5,00,000|(?<![.\d])5\s*लाख)",
     re.IGNORECASE,
 )
 
 
 def assert_real_tts(label: str, voice_script: str, lang_code: str, settings) -> None:
-    assert voice_script and len(voice_script) < 350, (
-        f"{label}: voice_script must be non-empty and <350 chars (got {len(voice_script)}): {voice_script}"
-    )
-    t0 = time.perf_counter()
-    ogg = sarvam_tts_sync(voice_script, lang_code, settings)
-    assert ogg and len(ogg) > 1000, f"{label}: Bulbul TTS failed or returned empty audio!"
-    assert ogg[:4] == b"OggS", f"{label}: Expected OggS header, got {ogg[:4]!r}"
-    assert len(ogg) <= 512 * 1024, f"{label}: Voice note exceeded 512 KB WhatsApp limit ({len(ogg)} bytes)"
-    print(f"  [TTS OK] {len(voice_script)} chars -> {len(ogg):,} bytes OggS ({time.perf_counter()-t0:.2f}s)")
+    verify_tts_sync(label, voice_script, lang_code, settings)
 
 
 def main() -> None:
@@ -138,7 +130,7 @@ def main() -> None:
         assert "mjpjay_maharashtra" in scheme_ids_3, scheme_ids_3
         t3_all = t3["voice_script"] + " " + t3["whatsapp_text"]
         assert re.search(r"(vay\s*vandana|वय\s*वंदना)", t3_all, re.IGNORECASE), f"Missing Ayushman Vay Vandana in Turn 3: {t3_all}"
-        assert re.search(r"(mjpjay|महात्मा\s*ज्योतिराव|फुले)", t3_all, re.IGNORECASE), f"Missing MJPJAY in Turn 3: {t3_all}"
+        assert re.search(r"(mjpjay|एमजेपीजे[एअ]?वा[ईय]|महात्मा\s*ज्योतिराव|फुले)", t3_all, re.IGNORECASE), f"Missing MJPJAY in Turn 3: {t3_all}"
         btn_ids_3 = [b["id"] for b in t3["interactive_mcq"]["buttons"]]
         assert all(bid.startswith("action:") for bid in btn_ids_3), f"Expected action:* buttons after AUDIT, got {btn_ids_3}"
         assert_real_tts("Turn 3", t3["voice_script"], t3["lang_code"], settings)

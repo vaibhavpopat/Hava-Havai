@@ -14,6 +14,10 @@ DEFAULT_SLOTS_TEMPLATE: Dict[str, Any] = {
     "quote_inr": None,
     "state": None,
     "district": None,
+    "pincode": None,
+    "lat": None,
+    "lng": None,
+    "pending_action": None,
     "hospital_name": None,
     "hospital_verified": False,
     "age": None,
@@ -95,7 +99,21 @@ class SessionStore:
 
     def __init__(self, db_path: str) -> None:
         self.db_path = db_path
+        if db_path and db_path != ":memory:":
+            from pathlib import Path
+
+            parent = Path(db_path).expanduser().parent
+            if str(parent) and str(parent) != ".":
+                parent.mkdir(parents=True, exist_ok=True)
         self._init_db()
+
+    def health_check(self) -> bool:
+        try:
+            with self._connect() as conn:
+                conn.execute("SELECT 1").fetchone()
+            return True
+        except Exception:
+            return False
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -119,6 +137,9 @@ class SessionStore:
                     slots_json TEXT NOT NULL DEFAULT '{}',
                     asked_slots_json TEXT NOT NULL DEFAULT '[]',
                     pending_slot TEXT,
+                    pending_action TEXT,
+                    completed_actions_json TEXT NOT NULL DEFAULT '[]',
+                    covered_topics_json TEXT NOT NULL DEFAULT '[]',
                     audit_result_json TEXT,
                     eligibility_result_json TEXT,
                     history_json TEXT NOT NULL DEFAULT '[]',
@@ -137,6 +158,9 @@ class SessionStore:
                 ("stage", "TEXT NOT NULL DEFAULT 'INTAKE'"),
                 ("asked_slots_json", "TEXT NOT NULL DEFAULT '[]'"),
                 ("pending_slot", "TEXT"),
+                ("pending_action", "TEXT"),
+                ("completed_actions_json", "TEXT NOT NULL DEFAULT '[]'"),
+                ("covered_topics_json", "TEXT NOT NULL DEFAULT '[]'"),
                 ("audit_result_json", "TEXT"),
                 ("eligibility_result_json", "TEXT"),
             ]
@@ -148,10 +172,19 @@ class SessionStore:
                 """
                 CREATE TABLE IF NOT EXISTS processed_messages (
                     message_id TEXT PRIMARY KEY,
+                    received_at INTEGER NOT NULL,
                     created_at REAL NOT NULL
                 )
                 """
             )
+            pm_cols = {
+                row["name"]
+                for row in conn.execute("PRAGMA table_info(processed_messages)").fetchall()
+            }
+            if "received_at" not in pm_cols:
+                conn.execute(
+                    "ALTER TABLE processed_messages ADD COLUMN received_at INTEGER NOT NULL DEFAULT 0"
+                )
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS audit_cards (
@@ -175,14 +208,21 @@ class SessionStore:
                 """
             )
 
-    def mark_message_processed(self, message_id: str) -> bool:
-        """Returns True if message_id is new and marked processed; False if duplicate."""
+    def mark_message_processed(self, message_id: str, received_at: Optional[int] = None) -> bool:
+        """Atomically INSERT OR IGNORE a WhatsApp wamid into SQLite.
+        Returns True if message_id is new; False if duplicate (survives restarts/redeploys).
+        """
         if not message_id:
             return True
+        now_f = time.time()
+        recv_i = int(received_at) if received_at is not None else int(now_f)
         with self._connect() as conn:
             cur = conn.execute(
-                "INSERT OR IGNORE INTO processed_messages (message_id, created_at) VALUES (?, ?)",
-                (message_id, time.time()),
+                """
+                INSERT OR IGNORE INTO processed_messages (message_id, received_at, created_at)
+                VALUES (?, ?, ?)
+                """,
+                (message_id, recv_i, now_f),
             )
             return cur.rowcount == 1
 
@@ -198,10 +238,12 @@ class SessionStore:
                     """
                     INSERT INTO sessions (
                         phone, stage, lang_code, doc_json, slots_json,
-                        asked_slots_json, pending_slot, audit_result_json,
-                        eligibility_result_json, history_json, disclaimer_shown, updated_at
+                        asked_slots_json, pending_slot, pending_action,
+                        completed_actions_json, covered_topics_json,
+                        audit_result_json, eligibility_result_json,
+                        history_json, disclaimer_shown, updated_at
                     )
-                    VALUES (?, 'INTAKE', 'hi-IN', NULL, ?, '[]', NULL, NULL, NULL, '[]', 0, ?)
+                    VALUES (?, 'INTAKE', 'hi-IN', NULL, ?, '[]', NULL, NULL, '[]', '[]', NULL, NULL, '[]', 0, ?)
                     """,
                     (phone, json.dumps(default_slots, ensure_ascii=False), now),
                 )
@@ -214,6 +256,9 @@ class SessionStore:
                     "slots": default_slots,
                     "asked_slots": [],
                     "pending_slot": None,
+                    "pending_action": None,
+                    "completed_actions": [],
+                    "covered_topics": [],
                     "audit_result": None,
                     "eligibility_result": None,
                     "history": [],
@@ -222,15 +267,31 @@ class SessionStore:
                     "updated_at": now,
                 }
             raw_slots = json.loads(row["slots_json"]) if row["slots_json"] else {}
+            merged_slots = merge_slots_non_destructive(raw_slots, None)
+            pending_action = row["pending_action"]
+            merged_slots["pending_action"] = pending_action
+            completed_actions = (
+                json.loads(row["completed_actions_json"])
+                if row["completed_actions_json"]
+                else []
+            )
+            covered_topics = (
+                json.loads(row["covered_topics_json"])
+                if row["covered_topics_json"]
+                else []
+            )
             return {
                 "phone": row["phone"],
                 "stage": row["stage"] or "INTAKE",
                 "lang": row["lang_code"],
                 "lang_code": row["lang_code"],
                 "doc": json.loads(row["doc_json"]) if row["doc_json"] else None,
-                "slots": merge_slots_non_destructive(raw_slots, None),
+                "slots": merged_slots,
                 "asked_slots": json.loads(row["asked_slots_json"]) if row["asked_slots_json"] else [],
                 "pending_slot": row["pending_slot"],
+                "pending_action": pending_action,
+                "completed_actions": list(dict.fromkeys(completed_actions)),
+                "covered_topics": list(dict.fromkeys(covered_topics)),
                 "audit_result": json.loads(row["audit_result_json"]) if row["audit_result_json"] else None,
                 "eligibility_result": (
                     json.loads(row["eligibility_result_json"])
@@ -255,6 +316,10 @@ class SessionStore:
         asked_slots: Optional[List[str]] = None,
         pending_slot: Optional[str] = None,
         update_pending_slot: bool = False,
+        pending_action: Optional[str] = None,
+        update_pending_action: bool = False,
+        completed_actions: Optional[List[str]] = None,
+        covered_topics: Optional[List[str]] = None,
         audit_result: Optional[Dict[str, Any]] = None,
         update_audit_result: bool = False,
         eligibility_result: Optional[Dict[str, Any]] = None,
@@ -269,14 +334,28 @@ class SessionStore:
         new_doc = doc if update_doc else current["doc"]
         new_slots = merge_slots_non_destructive(current["slots"], slots)
         if asked_slots is not None:
-            # Preserve unique ordered list
             new_asked = list(dict.fromkeys(asked_slots))
         else:
             new_asked = list(current["asked_slots"])
         new_pending = pending_slot if update_pending_slot else current["pending_slot"]
+        new_pending_action = (
+            pending_action if update_pending_action else current["pending_action"]
+        )
+        new_slots["pending_action"] = new_pending_action
+
+        if completed_actions is not None:
+            new_completed = list(dict.fromkeys(completed_actions))
+        else:
+            new_completed = list(current["completed_actions"])
+
+        if covered_topics is not None:
+            new_topics = list(dict.fromkeys(covered_topics))
+        else:
+            new_topics = list(current["covered_topics"])
+
         new_audit = audit_result if update_audit_result else current["audit_result"]
         new_elig = eligibility_result if update_eligibility_result else current["eligibility_result"]
-        new_history = history[-12:] if history is not None else current["history"]
+        new_history = history[-20:] if history is not None else current["history"]
         new_token = last_card_token or current["last_card_token"]
         new_disclaimer = (
             bool(disclaimer_shown)
@@ -290,9 +369,11 @@ class SessionStore:
                 """
                 UPDATE sessions
                 SET stage = ?, lang_code = ?, doc_json = ?, slots_json = ?,
-                    asked_slots_json = ?, pending_slot = ?, audit_result_json = ?,
-                    eligibility_result_json = ?, history_json = ?,
-                    last_card_token = ?, disclaimer_shown = ?, updated_at = ?
+                    asked_slots_json = ?, pending_slot = ?, pending_action = ?,
+                    completed_actions_json = ?, covered_topics_json = ?,
+                    audit_result_json = ?, eligibility_result_json = ?,
+                    history_json = ?, last_card_token = ?,
+                    disclaimer_shown = ?, updated_at = ?
                 WHERE phone = ?
                 """,
                 (
@@ -302,6 +383,9 @@ class SessionStore:
                     json.dumps(new_slots, ensure_ascii=False),
                     json.dumps(new_asked, ensure_ascii=False),
                     new_pending,
+                    new_pending_action,
+                    json.dumps(new_completed, ensure_ascii=False),
+                    json.dumps(new_topics, ensure_ascii=False),
                     json.dumps(new_audit, ensure_ascii=False) if new_audit else None,
                     json.dumps(new_elig, ensure_ascii=False) if new_elig else None,
                     json.dumps(new_history, ensure_ascii=False),
@@ -320,6 +404,9 @@ class SessionStore:
             "slots": new_slots,
             "asked_slots": new_asked,
             "pending_slot": new_pending,
+            "pending_action": new_pending_action,
+            "completed_actions": new_completed,
+            "covered_topics": new_topics,
             "audit_result": new_audit,
             "eligibility_result": new_elig,
             "history": new_history,

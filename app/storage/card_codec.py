@@ -30,6 +30,7 @@ from app.engine.eligibility import (
 )
 from app.engine.freshness import OFFICIAL_GOV_TRUST_LEVELS, SOURCES_DB, check_freshness
 from app.engine.playbooks import PLAYBOOKS_DB
+from app.engine.ui_copy import get_card_ui
 
 TOKEN_PREFIX = "v1."
 MAX_DECOMPRESSED_BYTES = 32768
@@ -86,7 +87,8 @@ def _build_helplines(
     is_opd_only: bool = False,
     has_medicines: bool = False,
 ) -> List[Dict[str, Any]]:
-    """Builds tap-to-call tel: helplines from data/playbooks.json metadata."""
+    """Builds tap-to-call tel: helplines from data/playbooks.json metadata.
+    On OPD-only cards, inpatient PM-JAY/state SHA helplines are strictly omitted."""
     helpline_meta = PLAYBOOKS_DB.get("metadata", {}).get("escalation_helplines", {})
     out: List[Dict[str, Any]] = []
     seen_tel: set[str] = set()
@@ -106,39 +108,40 @@ def _build_helplines(
             }
         )
 
-    nat = helpline_meta.get("National", {})
-    _add(
-        "National PM-JAY",
-        str(nat.get("helpline") or "14555"),
-        portal=nat.get("portal") or "https://cgrms.pmjay.gov.in/",
-        primary=True,
-    )
+    if not is_opd_only:
+        nat = helpline_meta.get("National", {})
+        _add(
+            "National PM-JAY",
+            str(nat.get("helpline") or "14555"),
+            portal=nat.get("portal") or "https://cgrms.pmjay.gov.in/",
+            primary=True,
+        )
 
-    if state:
-        state_norm = state.strip().lower()
-        for key, entry in helpline_meta.items():
-            if key.lower() == state_norm:
-                scheme_short = key
-                if key == "Maharashtra":
-                    scheme_short = "MJPJAY Maharashtra"
-                elif key == "Karnataka":
-                    scheme_short = "SAST / AB-ArK"
-                elif key == "Gujarat":
-                    scheme_short = "PMJAY-MA Gujarat"
+        if state:
+            state_norm = state.strip().lower()
+            for key, entry in helpline_meta.items():
+                if key.lower() == state_norm:
+                    scheme_short = key
+                    if key == "Maharashtra":
+                        scheme_short = "MJPJAY Maharashtra"
+                    elif key == "Karnataka":
+                        scheme_short = "SAST / AB-ArK"
+                    elif key == "Gujarat":
+                        scheme_short = "PMJAY-MA Gujarat"
 
-                raw_nums = [p.strip() for p in str(entry.get("helpline") or "").split("/") if p.strip()]
-                for idx, num in enumerate(raw_nums):
-                    lbl = scheme_short if idx == 0 else f"{scheme_short} Toll-Free"
-                    _add(lbl, num, portal=entry.get("portal"), primary=(idx == 0))
+                    raw_nums = [p.strip() for p in str(entry.get("helpline") or "").split("/") if p.strip()]
+                    for idx, num in enumerate(raw_nums):
+                        lbl = scheme_short if idx == 0 else f"{scheme_short} Toll-Free"
+                        _add(lbl, num, portal=entry.get("portal"), primary=(idx == 0))
 
-                if entry.get("charity_commissioner_helpline"):
-                    _add(
-                        "MH Charity Commissioner",
-                        str(entry["charity_commissioner_helpline"]),
-                        portal=entry.get("charity_portal"),
-                        primary=False,
-                    )
-                break
+                    if entry.get("charity_commissioner_helpline"):
+                        _add(
+                            "MH Charity Commissioner",
+                            str(entry["charity_commissioner_helpline"]),
+                            portal=entry.get("charity_portal"),
+                            primary=False,
+                        )
+                    break
 
     if is_opd_only or has_medicines:
         _add(
@@ -299,32 +302,57 @@ def _infer_state(card: Dict[str, Any]) -> Optional[str]:
 
 
 def enrich_card_for_display(card: Dict[str, Any]) -> Dict[str, Any]:
-    """Ensures any card (stateless token or legacy DB payload) has all desk-ready companion fields."""
+    """Ensures any card (stateless token or legacy DB payload) has all desk-ready companion fields
+    and clean conditional visibility flags for a decluttered mobile experience."""
     out = dict(card)
     audit = dict(out.get("audit") or {})
     elig = dict(out.get("eligibility") or {})
     doc = dict(out.get("document") or {})
 
+    lang_code = out.get("lang_code") or "en-IN"
     is_opd_only = bool(elig.get("is_opd_only") or audit.get("is_opd_only"))
     state = _infer_state(out)
+    quoted_inr = audit.get("quoted_amount_inr")
+    wants_cf = bool(out.get("wants_crowdfunding"))
+    allow_high_cost = bool((quoted_inr is not None and quoted_inr > 500000) or wants_cf)
 
-    # Hydrate Tap-to-Navigate hospital cards
-    raw_hospitals = elig.get("nearby_hospitals") or []
+    # Hydrate full scheme eligibility criteria (including legacy cards)
+    hydrated_schemes: List[Dict[str, Any]] = []
+    for raw_s in elig.get("eligible_schemes") or []:
+        s_copy = dict(raw_s)
+        cat = _SCHEMES_BY_ID.get(s_copy.get("id") or "")
+        if cat:
+            s_copy.setdefault("eligibility_summary", cat.get("eligibility_summary"))
+            s_copy.setdefault(
+                "exclusions_or_conditions",
+                cat.get("exclusions_or_conditions") or cat.get("exclusivity_note"),
+            )
+            s_copy.setdefault("hospital_restriction", cat.get("hospital_restriction"))
+            s_copy.setdefault("required_docs", list(cat.get("required_docs") or []))
+        hydrated_schemes.append(s_copy)
+    elig["eligible_schemes"] = hydrated_schemes
+
+    # Hydrate Tap-to-Navigate hospital cards (suppressed on OPD-only display)
+    raw_hospitals = [] if is_opd_only else (elig.get("nearby_hospitals") or [])
     hydrated_hospitals = [_format_hospital_card(h) for h in raw_hospitals]
     elig["nearby_hospitals"] = hydrated_hospitals
     elig.setdefault("handoff_links", get_handoff_links())
     elig.setdefault("last_verified_date", SCHEMES_DB["metadata"]["last_verified_date"])
 
-    # Hydrate Funding Waterfall bar metrics
-    wf = _enrich_funding_waterfall(
-        elig.get("funding_waterfall"),
-        state=state,
-        nearby_hospitals=hydrated_hospitals,
+    # Hydrate Funding Waterfall bar metrics ONLY when >₹5L or explicitly requested
+    wf = (
+        _enrich_funding_waterfall(
+            elig.get("funding_waterfall"),
+            state=state,
+            nearby_hospitals=hydrated_hospitals,
+        )
+        if allow_high_cost
+        else None
     )
     elig["funding_waterfall"] = wf
 
-    # Sanitize crowdfunding kit & ensure zero-bracket fundraiser draft exists whenever waterfall or kit is present
-    cf = out.get("crowdfunding_kit")
+    # Sanitize crowdfunding kit ONLY when >₹5L or explicitly requested
+    cf = out.get("crowdfunding_kit") if allow_high_cost else None
     if isinstance(cf, dict):
         cf = {
             **cf,
@@ -332,7 +360,7 @@ def enrich_card_for_display(card: Dict[str, Any]) -> Dict[str, Any]:
             "english_story": sanitize_crowdfunding_text(str(cf.get("english_story") or "")),
         }
         out["crowdfunding_kit"] = cf
-    elif wf is not None:
+    elif allow_high_cost and wf is not None:
         fallback_cf = build_crowdfunding_fallback_draft(
             doc,
             {"state": state, "procedure": doc.get("diagnosis_or_procedure")},
@@ -340,13 +368,16 @@ def enrich_card_for_display(card: Dict[str, Any]) -> Dict[str, Any]:
         )
         out["crowdfunding_kit"] = fallback_cf
         cf = fallback_cf
+    else:
+        out["crowdfunding_kit"] = None
+        cf = None
 
     # Collect provenance records for Freshness Stamp & official .gov.in source links
     prov_records: List[Dict[str, Any]] = []
     if audit.get("matched_procedure"):
         prov_records.append(audit["matched_procedure"])
     prov_records.extend(audit.get("matched_medicines") or [])
-    prov_records.extend(elig.get("eligible_schemes") or [])
+    prov_records.extend(hydrated_schemes)
     prov_records.extend(hydrated_hospitals)
 
     existing_fresh = out.get("freshness") or elig.get("freshness_summary") or {}
@@ -359,8 +390,10 @@ def enrich_card_for_display(card: Dict[str, Any]) -> Dict[str, Any]:
     )
     verified_sources = _collect_verified_sources(prov_records, is_opd_only=is_opd_only)
 
+    out["lang_code"] = lang_code
     out["state"] = state
     out["is_opd_only"] = is_opd_only
+    out["wants_crowdfunding"] = wants_cf
     out["audit"] = audit
     out["eligibility"] = elig
     out["helplines"] = _build_helplines(
@@ -372,38 +405,58 @@ def enrich_card_for_display(card: Dict[str, Any]) -> Dict[str, Any]:
         "oldest_verified_date": oldest_verified_date,
         "verified_sources": verified_sources,
     }
+    out["sections"] = {
+        "show_cost_audit": bool(quoted_inr is not None or audit.get("matched_procedure")),
+        "show_medicines": bool(audit.get("matched_medicines")),
+        "show_waterfall": bool(allow_high_cost and wf is not None),
+        "show_crowdfunding": bool(allow_high_cost and cf is not None),
+        "show_hospitals": bool((not is_opd_only) and hydrated_hospitals),
+        "show_schemes": bool((not is_opd_only) and hydrated_schemes),
+        "show_opd_channels": bool(is_opd_only and (elig.get("opd_savings_channels") or [])),
+        "show_doctor_questions": bool(audit.get("doctor_questions")),
+    }
     return out
 
 
-def build_share_wa_url(card: Dict[str, Any], card_url: str) -> str:
-    """Builds a 1-tap WhatsApp Family Group share URL (https://wa.me/?text=...)."""
+def build_share_wa_url(
+    card: Dict[str, Any],
+    card_url: str,
+    lang_code: Optional[str] = None,
+) -> str:
+    """Builds a localized 1-tap WhatsApp Family Group share URL (https://wa.me/?text=...)."""
+    active_lang = lang_code or card.get("lang_code") or "en-IN"
+    share_copy = get_card_ui(active_lang)["share_wa"]
+
     audit = card.get("audit") or {}
     elig = card.get("eligibility") or {}
     doc = card.get("document") or {}
     proc = audit.get("matched_procedure") or {}
 
-    title = proc.get("name") or doc.get("diagnosis_or_procedure") or "Hospital Cost & Scheme Sheet"
-    parts = [f"Raahat Desk Action Sheet — {title}"]
+    title = proc.get("name") or doc.get("diagnosis_or_procedure") or share_copy["default_title"]
+    parts = [share_copy["header"].format(title=title)]
     if audit.get("quoted_amount_inr"):
-        parts.append(f"Quoted Estimate: Rs.{int(audit['quoted_amount_inr']):,}")
+        parts.append(share_copy["quoted"].format(amount=f"{int(audit['quoted_amount_inr']):,}"))
     if proc.get("pmjay_max_inr"):
         parts.append(
-            f"PM-JAY Benchmark: Rs.{int(proc.get('pmjay_min_inr') or 0):,}–Rs.{int(proc['pmjay_max_inr']):,}"
+            share_copy["benchmark"].format(
+                min_amt=f"{int(proc.get('pmjay_min_inr') or 0):,}",
+                max_amt=f"{int(proc['pmjay_max_inr']):,}",
+            )
         )
     schemes = elig.get("eligible_schemes") or []
-    if schemes:
+    if schemes and not card.get("is_opd_only"):
         scheme_names = ", ".join(s.get("short_code") or s.get("name") for s in schemes[:2])
-        parts.append(f"Schemes to Check: {scheme_names}")
+        parts.append(share_copy["schemes"].format(schemes=scheme_names))
     elif card.get("is_opd_only"):
-        parts.append("OPD Generic Savings: Jan Aushadhi / AMRIT Pharmacy")
-    parts.append(f"Full Card & Maps: {card_url}")
+        parts.append(share_copy["opd_savings"])
+    parts.append(share_copy["full_card"].format(url=card_url))
 
     message = "\n".join(parts)
     return f"https://wa.me/?text={quote(message, safe='')}"
 
 
 def _pack_minimal(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """Packs only dynamic turn data + compact catalog IDs so stateless URLs stay well < 2,000 chars."""
+    """Packs only dynamic turn data + compact catalog IDs + lang_code ('l') so stateless URLs stay well < 2,000 chars."""
     doc = payload.get("document") or {}
     slots = payload.get("slots") or {}
     audit = payload.get("audit") or {}
@@ -419,12 +472,16 @@ def _pack_minimal(payload: Dict[str, Any]) -> Dict[str, Any]:
     )
 
     packed: Dict[str, Any] = {
-        "l": payload.get("lang_code", "hi-IN"),
+        "l": payload.get("lang_code") or "en-IN",
     }
 
     is_opd = bool(elig.get("is_opd_only") or audit.get("is_opd_only") or slots.get("is_opd_only"))
     if is_opd:
         packed["opd"] = 1
+
+    wants_cf = bool(payload.get("wants_crowdfunding"))
+    if wants_cf:
+        packed["wcf"] = 1
 
     state = profile.get("state") or slots.get("state") or doc.get("state")
     if state:
@@ -440,8 +497,9 @@ def _pack_minimal(payload: Dict[str, Any]) -> Dict[str, Any]:
     if doc.get("raw_summary_en") and not (proc and proc.get("id") in _PROCS_BY_ID):
         packed["rs"] = str(doc["raw_summary_en"])[:160]
 
-    if audit.get("quoted_amount_inr") is not None:
-        packed["q"] = int(audit["quoted_amount_inr"])
+    quoted_amount = audit.get("quoted_amount_inr")
+    if quoted_amount is not None:
+        packed["q"] = int(quoted_amount)
     if audit.get("cost_verdict"):
         packed["v"] = audit["cost_verdict"]
 
@@ -453,23 +511,25 @@ def _pack_minimal(payload: Dict[str, Any]) -> Dict[str, Any]:
     if med_ids:
         packed["m"] = med_ids
 
-    scheme_pairs = []
-    for s in (elig.get("eligible_schemes") or [])[:5]:
-        sid = s.get("id")
-        if sid in _SCHEMES_BY_ID:
-            scheme_pairs.append([sid, s.get("status", "CHECK_ELIGIBILITY")])
-    if scheme_pairs:
-        packed["s"] = scheme_pairs
+    if not is_opd:
+        scheme_pairs = []
+        for s in (elig.get("eligible_schemes") or [])[:5]:
+            sid = s.get("id")
+            if sid in _SCHEMES_BY_ID:
+                scheme_pairs.append([sid, s.get("status", "CHECK_ELIGIBILITY")])
+        if scheme_pairs:
+            packed["s"] = scheme_pairs
 
-    hosp_names = [
-        h["name"]
-        for h in (elig.get("nearby_hospitals") or [])[:4]
-        if h.get("name") in _HOSPITALS_BY_NAME
-    ]
-    if hosp_names:
-        packed["h"] = hosp_names
+        hosp_names = [
+            h["name"]
+            for h in (elig.get("nearby_hospitals") or [])[:4]
+            if h.get("name") in _HOSPITALS_BY_NAME
+        ]
+        if hosp_names:
+            packed["h"] = hosp_names
 
-    wf = elig.get("funding_waterfall")
+    allow_high_cost = bool((quoted_amount is not None and quoted_amount > 500000) or wants_cf)
+    wf = elig.get("funding_waterfall") if allow_high_cost else None
     if isinstance(wf, dict) and wf.get("total_estimated_bill_inr"):
         ggr = wf.get("govt_gap_relief") or {}
         packed["wf"] = {
@@ -485,7 +545,7 @@ def _pack_minimal(payload: Dict[str, Any]) -> Dict[str, Any]:
     if oldest_date:
         packed["ovd"] = str(oldest_date)[:10]
 
-    if cf:
+    if allow_high_cost and cf:
         clean_title = sanitize_crowdfunding_text(str(cf.get("campaign_title") or ""))[:110]
         clean_story = sanitize_crowdfunding_text(str(cf.get("english_story") or ""))[:600]
         packed["cf"] = {"t": clean_title, "s": clean_story}
@@ -495,7 +555,9 @@ def _pack_minimal(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 def _hydrate_minimal(packed: Dict[str, Any]) -> Dict[str, Any]:
     """Rebuilds the full desk-ready template context from a compact stateless payload + local catalogs."""
+    lang_code = packed.get("l") or "en-IN"
     is_opd = bool(packed.get("opd"))
+    wants_cf = bool(packed.get("wcf"))
     state = packed.get("st")
     raw_proc = _PROCS_BY_ID.get(packed.get("p")) if packed.get("p") else None
     proc = enrich_procedure(raw_proc) if raw_proc else None
@@ -527,27 +589,33 @@ def _hydrate_minimal(packed: Dict[str, Any]) -> Dict[str, Any]:
             doctor_questions.append(ja_q)
 
     eligible_schemes: List[Dict[str, Any]] = []
-    for pair in packed.get("s") or []:
-        if isinstance(pair, list) and len(pair) == 2 and pair[0] in _SCHEMES_BY_ID:
-            s_obj = dict(_SCHEMES_BY_ID[pair[0]])
-            s_obj["status"] = pair[1]
-            s_obj["required_documents"] = list(s_obj.get("required_docs") or [])
-            eligible_schemes.append(s_obj)
-    if not is_opd and not eligible_schemes:
-        default_scheme = get_default_fallback_scheme()
-        if default_scheme:
-            s_obj = dict(default_scheme)
-            s_obj["status"] = "CHECK_ELIGIBILITY"
-            s_obj["required_documents"] = list(s_obj.get("required_docs") or [])
-            eligible_schemes.append(s_obj)
+    if not is_opd:
+        for pair in packed.get("s") or []:
+            if isinstance(pair, list) and len(pair) == 2 and pair[0] in _SCHEMES_BY_ID:
+                s_obj = dict(_SCHEMES_BY_ID[pair[0]])
+                s_obj["status"] = pair[1]
+                s_obj["required_documents"] = list(s_obj.get("required_docs") or [])
+                eligible_schemes.append(s_obj)
+        if not eligible_schemes:
+            default_scheme = get_default_fallback_scheme()
+            if default_scheme:
+                s_obj = dict(default_scheme)
+                s_obj["status"] = "CHECK_ELIGIBILITY"
+                s_obj["required_documents"] = list(s_obj.get("required_docs") or [])
+                eligible_schemes.append(s_obj)
 
-    nearby_hospitals = [
-        _format_hospital_card(_HOSPITALS_BY_NAME[name])
-        for name in (packed.get("h") or [])
-        if name in _HOSPITALS_BY_NAME
-    ]
+    nearby_hospitals = (
+        []
+        if is_opd
+        else [
+            _format_hospital_card(_HOSPITALS_BY_NAME[name])
+            for name in (packed.get("h") or [])
+            if name in _HOSPITALS_BY_NAME
+        ]
+    )
 
-    wf_raw = packed.get("wf")
+    allow_high_cost = bool((quoted_amount is not None and quoted_amount > 500000) or wants_cf)
+    wf_raw = packed.get("wf") if allow_high_cost else None
     funding_waterfall = None
     if isinstance(wf_raw, dict) and wf_raw.get("t"):
         funding_waterfall = {
@@ -568,7 +636,7 @@ def _hydrate_minimal(packed: Dict[str, Any]) -> Dict[str, Any]:
         "state": state,
     }
 
-    cf_raw = packed.get("cf")
+    cf_raw = packed.get("cf") if allow_high_cost else None
     crowdfunding_kit = None
     if isinstance(cf_raw, dict):
         fallback_cf = build_crowdfunding_fallback_draft(
@@ -602,8 +670,9 @@ def _hydrate_minimal(packed: Dict[str, Any]) -> Dict[str, Any]:
             )
 
     base_card: Dict[str, Any] = {
-        "lang_code": packed.get("l", "hi-IN"),
+        "lang_code": lang_code,
         "is_opd_only": is_opd,
+        "wants_crowdfunding": wants_cf,
         "document": doc_out,
         "audit": {
             "is_opd_only": is_opd,

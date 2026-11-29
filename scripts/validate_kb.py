@@ -281,6 +281,12 @@ def main() -> int:
             rcc_names.add(str(hname))
         if not isinstance(h.get("has_amrit_pharmacy"), bool) or not isinstance(h.get("has_jan_aushadhi"), bool):
             errors.append(f"{ctx}: has_amrit_pharmacy and has_jan_aushadhi must be bool")
+        lat = h.get("lat")
+        lng = h.get("lng")
+        if not isinstance(lat, (int, float)) or isinstance(lat, bool) or not (6.0 <= float(lat) <= 38.0):
+            errors.append(f"{ctx}: invalid or missing lat {lat!r} (expected India latitude 6.0..38.0)")
+        if not isinstance(lng, (int, float)) or isinstance(lng, bool) or not (68.0 <= float(lng) <= 98.0):
+            errors.append(f"{ctx}: invalid or missing lng {lng!r} (expected India longitude 68.0..98.0)")
         for sid in h.get("accepted_schemes") or []:
             if sid not in scheme_ids:
                 errors.append(f"{ctx}: accepted_schemes references unknown scheme id '{sid}'")

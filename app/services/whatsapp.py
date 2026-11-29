@@ -136,6 +136,38 @@ async def wa_send_interactive_buttons(
             )
 
 
+async def wa_send_location_request(
+    to: str,
+    body_text: str,
+    settings: Optional[Settings] = None,
+) -> None:
+    """Sends Meta's native WhatsApp location_request_message so the user can tap 'Send Location' in 1 tap."""
+    s = settings or get_settings()
+    headers = _auth_headers(s)
+    payload = {
+        "messaging_product": "whatsapp",
+        "to": to,
+        "type": "interactive",
+        "interactive": {
+            "type": "location_request_message",
+            "body": {"text": body_text[:1024]},
+            "action": {"name": "send_location"},
+        },
+    }
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        resp = await client.post(
+            f"{s.wa_graph_base}/{s.wa_phone_number_id}/messages",
+            headers=headers,
+            json=payload,
+        )
+        if resp.status_code >= 400:
+            logger.warning(
+                "WhatsApp location_request_message failed (%s): %s",
+                resp.status_code,
+                resp.text[:300],
+            )
+
+
 async def wa_send_voice_note(to: str, ogg_bytes: bytes, settings: Settings) -> None:
     """Uploads mono OGG/Opus audio and sends it as an inline playable WhatsApp voice note."""
     headers = _auth_headers(settings)

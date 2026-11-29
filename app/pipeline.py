@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.config import Settings
@@ -23,16 +24,22 @@ from app.engine.eligibility import (
     get_crowdfunding_platform_names,
     get_focus_states,
     get_handoff_links,
+    infer_location_from_coords,
+    resolve_indian_pincode,
     verify_hospital_in_kb,
 )
 from app.engine.freshness import check_freshness
 from app.engine.playbooks import PLAYBOOKS_DB, render_playbook
 from app.engine.ui_copy import (
     get_action_buttons,
+    get_location_request_copy,
     get_photo_nudge,
     get_reset_copy,
     get_section_header,
     get_slot_buttons,
+    get_start_prompt_copy,
+    get_welcome_buttons,
+    get_welcome_copy,
 )
 from app.services.llm_gemini import (
     extract_medical_document_gemini,
@@ -45,7 +52,7 @@ from app.services.llm_gemini import (
     parse_request,
     search_live_gov_policy_gemini,
 )
-from app.services.sarvam import get_speaker_for_lang
+from app.services.sarvam import SUPPORTED_LANGS, get_speaker_for_lang
 from app.storage.card_codec import encode_card_token
 from app.storage.sessions import SessionStore
 
@@ -58,6 +65,82 @@ FOCUS_STATES = get_focus_states()
 RESET_COMMANDS = {"reset", "/reset", "restart", "clear", "new case"}
 NON_NAV_MODES = {"medical_advice", "out_of_scope", "greeting", "unclear_or_gibberish"}
 CORE_INTAKE_SLOTS = ("state", "age")
+ACTION_TOPIC_MAP: Dict[str, str] = {
+    "hospitals": "nearby_hospitals",
+    "doc_checklist": "documents_checklist",
+    "refusal_playbook": "hospital_refusal_playbook",
+    "doctor_questions": "doctor_billing_questions",
+    "jan_aushadhi_finder": "jan_aushadhi_stores",
+    "medicines": "generic_medicines",
+}
+_PINCODE_COMPACT_RE = re.compile(r"\b([1-9]\d{5})\b")
+_PINCODE_SPACED_RE = re.compile(r"\b([1-9]\d{2})\s+(\d{3})\b")
+_PURE_PINCODE_RE = re.compile(r"^\s*([1-9]\d{2})\s?(\d{3})\s*$")
+
+# Exact QR / onboarding trigger strings -> target language
+QR_WELCOME_TRIGGER_LANGS: Dict[str, str] = {
+    "hi raahat": "en-IN",
+    "hello raahat": "en-IN",
+    "hey raahat": "en-IN",
+    "start raahat": "en-IN",
+    "namaste raahat": "en-IN",
+    "namaskar raahat": "en-IN",
+    "नमस्ते राहत": "hi-IN",
+    "नमस्कार राहत": "mr-IN",
+    "ಹಲೋ ರಾಹತ್": "kn-IN",
+    "ನಮಸ್ಕಾರ ರಾಹತ್": "kn-IN",
+    "નમસ્તે રાહત": "gu-IN",
+}
+
+
+def _normalize_trigger(text: str) -> str:
+    cleaned = re.sub(r"[!?.,।\"']+", " ", (text or "").strip().lower())
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def _extract_indian_pincode(text: Optional[str]) -> Optional[str]:
+    raw = (text or "").strip()
+    if not raw:
+        return None
+    m = _PINCODE_COMPACT_RE.search(raw)
+    if m:
+        return m.group(1)
+    m2 = _PINCODE_SPACED_RE.search(raw)
+    if m2:
+        return f"{m2.group(1)}{m2.group(2)}"
+    return None
+
+
+def _has_specific_location(slots: Dict[str, Any], doc_data: Optional[Dict[str, Any]]) -> bool:
+    if slots.get("lat") is not None and slots.get("lng") is not None:
+        return True
+    if slots.get("pincode"):
+        return True
+    if slots.get("district") or (doc_data or {}).get("district"):
+        return True
+    return False
+
+
+def _build_session_memory(
+    *,
+    slots: Dict[str, Any],
+    completed_actions: List[str],
+    covered_topics: List[str],
+    audit_delivered: bool,
+    pending_action: Optional[str],
+) -> Dict[str, Any]:
+    compact_slots = {
+        k: v
+        for k, v in slots.items()
+        if v is not None and v != "" and v != [] and k != "pending_action"
+    }
+    return {
+        "known_slots": compact_slots,
+        "completed_actions": list(completed_actions),
+        "covered_topics": list(covered_topics),
+        "audit_delivered": bool(audit_delivered),
+        "pending_action": pending_action,
+    }
 
 
 def _parse_deterministic_button(button_id: Optional[str]) -> Tuple[Optional[str], Optional[str], Optional[str]]:
@@ -65,14 +148,15 @@ def _parse_deterministic_button(button_id: Optional[str]) -> Tuple[Optional[str]
     - 'slot:state:Maharashtra' -> ('slot', 'state', 'Maharashtra')
     - 'slot:age:70+'           -> ('slot', 'age', '70+')
     - 'action:doctor_questions'-> ('action', 'doctor_questions', None)
+    - 'start:bill_audit'       -> ('start', 'bill_audit', None)
     """
     if not button_id:
         return None, None, None
     parts = button_id.strip().split(":", 2)
     if len(parts) == 3 and parts[0] == "slot":
         return "slot", parts[1], parts[2]
-    if len(parts) >= 2 and parts[0] == "action":
-        return "action", parts[1], None
+    if len(parts) >= 2 and parts[0] in {"action", "start"}:
+        return parts[0], parts[1], None
     return None, None, None
 
 
@@ -86,13 +170,84 @@ def _action_mcq(
     *,
     is_opd_only: bool = False,
     exclude_action: Optional[str] = None,
-) -> Dict[str, Any]:
+    completed_actions: Optional[List[str]] = None,
+) -> Optional[Dict[str, Any]]:
     prompt, buttons = get_action_buttons(
         lang_code,
         is_opd_only=is_opd_only,
         exclude_action=exclude_action,
+        completed_actions=completed_actions,
     )
+    if not buttons:
+        return None
     return {"prompt": prompt, "buttons": buttons, "embed_body": False}
+
+
+def build_welcome_turn(
+    *,
+    phone: str,
+    lang_code: Optional[str],
+    store: SessionStore,
+    settings: Settings,
+    trigger_text: str = "request_welcome",
+    previous_lang: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Builds the dedicated warm WELCOME onboarding bundle (voice note + welcome text + 3 WELCOME_BUTTONS).
+    Completely bypasses audit.py, eligibility.py, and schemes.json so zero PM-JAY/scheme text leaks.
+    """
+    active_lang = lang_code if (lang_code in SUPPORTED_LANGS) else "en-IN"
+    welcome_copy = get_welcome_copy(active_lang)
+    welcome_buttons = get_welcome_buttons(active_lang)
+
+    session = store.get_session(phone)
+    updated_history = list(session.get("history") or [])
+    if trigger_text:
+        updated_history.append({"role": "user", "text": trigger_text[:200]})
+    updated_history.append({"role": "assistant", "text": welcome_copy["whatsapp_text"][:400]})
+    store.save_session(
+        phone,
+        stage="WELCOME",
+        lang_code=active_lang,
+        pending_slot=None,
+        update_pending_slot=True,
+        pending_action=None,
+        update_pending_action=True,
+        history=updated_history,
+    )
+
+    return {
+        "stage": "WELCOME",
+        "response_mode": "welcome",
+        "intent": "welcome",
+        "parsed": None,
+        "lang_code": active_lang,
+        "previous_lang": previous_lang or session.get("lang") or active_lang,
+        "tts_speaker": get_speaker_for_lang(active_lang, settings),
+        "slots": session.get("slots") or {},
+        "asked_slots": list(session.get("asked_slots") or []),
+        "pending_slot": None,
+        "pending_action": None,
+        "completed_actions": list(session.get("completed_actions") or []),
+        "covered_topics": list(session.get("covered_topics") or []),
+        "disclaimer_shown_before_turn": bool(session.get("disclaimer_shown", False)),
+        "disclaimer_shown": bool(session.get("disclaimer_shown", False)),
+        "voice_script": welcome_copy["voice_script"],
+        "spoken_reply": welcome_copy["voice_script"],
+        "whatsapp_text": welcome_copy["whatsapp_text"],
+        "location_request": None,
+        "interactive_mcq": {
+            "prompt": welcome_copy["whatsapp_text"],
+            "buttons": welcome_buttons,
+            "embed_body": True,
+        },
+        "card_token": None,
+        "card_url": None,
+        "document": None,
+        "audit": None,
+        "eligibility": None,
+        "crowdfunding_kit": None,
+        "live_gov_notes": None,
+    }
 
 
 def _build_rendered_playbooks(
@@ -206,14 +361,27 @@ def run_turn(
     image_bytes: Optional[bytes] = None,
     image_mime: str = "image/jpeg",
     button_id: Optional[str] = None,
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
 ) -> Dict[str, Any]:
     """Executes one conversational/audit turn routed strictly by Gemini's response_mode."""
     raw_query = (user_query or "").strip()
+    has_gps_input = lat is not None and lng is not None
 
-    # 0. Direct reset/restart/clear handling BEFORE calling any LLM
-    if raw_query.lower() in RESET_COMMANDS and not image_bytes and not button_id:
+    # 0. Direct reset/restart/clear handling BEFORE calling any LLM (preserving prior active language)
+    if raw_query.lower() in RESET_COMMANDS and not image_bytes and not button_id and not has_gps_input:
+        prior_sess = store.get_session(phone)
+        has_prior_activity = bool(
+            prior_sess.get("history")
+            or prior_sess.get("doc")
+            or prior_sess.get("audit_result")
+            or prior_sess.get("stage") != "INTAKE"
+        )
+        prior_active_lang = prior_sess.get("lang") if has_prior_activity else None
         store.reset_session(phone)
-        reset_lang = lang_code or "en-IN"
+        reset_lang = lang_code or prior_active_lang or "en-IN"
+        if reset_lang not in SUPPORTED_LANGS:
+            reset_lang = "en-IN"
         reset_copy = get_reset_copy(reset_lang)
         return {
             "stage": "INTAKE",
@@ -225,9 +393,13 @@ def run_turn(
             "slots": {},
             "asked_slots": [],
             "pending_slot": None,
+            "pending_action": None,
+            "completed_actions": [],
+            "covered_topics": [],
             "voice_script": reset_copy["voice_script"],
             "spoken_reply": reset_copy["voice_script"],
             "whatsapp_text": reset_copy["whatsapp_text"],
+            "location_request": None,
             "interactive_mcq": None,
             "card_url": None,
             "card_token": None,
@@ -238,31 +410,179 @@ def run_turn(
             "live_gov_notes": None,
         }
 
+    # 0B. Exact QR / First-Turn Onboarding Trigger BEFORE calling any LLM (zero scheme/audit leak)
+    norm_trigger = _normalize_trigger(raw_query)
+    if norm_trigger in QR_WELCOME_TRIGGER_LANGS and not image_bytes and not button_id and not has_gps_input:
+        trigger_lang = lang_code if (lang_code in SUPPORTED_LANGS) else QR_WELCOME_TRIGGER_LANGS[norm_trigger]
+        return build_welcome_turn(
+            phone=phone,
+            lang_code=trigger_lang,
+            store=store,
+            settings=settings,
+            trigger_text=raw_query,
+        )
+
     session = store.get_session(phone)
     previous_lang = session.get("lang") or session.get("lang_code") or "hi-IN"
     current_stage = session.get("stage") or "INTAKE"
     doc_data = session.get("doc")
     asked_slots: List[str] = list(session.get("asked_slots") or [])
     pending_slot: Optional[str] = session.get("pending_slot")
+    pending_action: Optional[str] = session.get("pending_action")
+    completed_actions: List[str] = list(session.get("completed_actions") or [])
+    covered_topics: List[str] = list(session.get("covered_topics") or [])
     disclaimer_already_shown = bool(session.get("disclaimer_shown", False))
     has_existing_audit = bool(session.get("audit_result") and session.get("eligibility_result"))
     prior_slots = session.get("slots") or {}
 
     btn_kind, btn_key, btn_val = _parse_deterministic_button(button_id)
 
+    # 0C. Dedicated Quick-Start Welcome Button Handlers (start:bill_audit | start:medicines | start:schemes)
+    if btn_kind == "start" and btn_key:
+        active_lang = previous_lang if previous_lang in SUPPORTED_LANGS else "en-IN"
+        prompt_copy = get_start_prompt_copy(btn_key, active_lang)
+        updated_history = list(session["history"])
+        updated_history.append({"role": "user", "text": (raw_query or f"start:{btn_key}")[:200]})
+        updated_history.append({"role": "assistant", "text": prompt_copy["whatsapp_text"][:400]})
+
+        if btn_key == "schemes":
+            asked_next = list(dict.fromkeys(asked_slots + ["state"]))
+            store.save_session(
+                phone,
+                stage="INTAKE",
+                lang_code=active_lang,
+                asked_slots=asked_next,
+                pending_slot="state",
+                update_pending_slot=True,
+                pending_action=None,
+                update_pending_action=True,
+                history=updated_history,
+            )
+            return {
+                "stage": "INTAKE",
+                "response_mode": "collect_missing_context",
+                "intent": "healthcare_navigation",
+                "action": f"start:{btn_key}",
+                "parsed": None,
+                "lang_code": active_lang,
+                "previous_lang": previous_lang,
+                "tts_speaker": get_speaker_for_lang(active_lang, settings),
+                "slots": prior_slots,
+                "asked_slots": asked_next,
+                "pending_slot": "state",
+                "pending_action": None,
+                "completed_actions": completed_actions,
+                "covered_topics": covered_topics,
+                "disclaimer_shown_before_turn": disclaimer_already_shown,
+                "disclaimer_shown": disclaimer_already_shown,
+                "voice_script": prompt_copy["voice_script"],
+                "spoken_reply": prompt_copy["voice_script"],
+                "whatsapp_text": prompt_copy["whatsapp_text"],
+                "location_request": None,
+                "interactive_mcq": _intake_mcq_for_slot("state", active_lang, prompt_copy["whatsapp_text"]),
+                "card_token": None,
+                "card_url": None,
+                "document": doc_data,
+                "audit": None,
+                "eligibility": None,
+                "crowdfunding_kit": None,
+                "live_gov_notes": None,
+            }
+
+        store.save_session(
+            phone,
+            stage="INTAKE",
+            lang_code=active_lang,
+            pending_slot=None,
+            update_pending_slot=True,
+            pending_action=None,
+            update_pending_action=True,
+            history=updated_history,
+        )
+        return {
+            "stage": "INTAKE",
+            "response_mode": "start_prompt",
+            "intent": "healthcare_navigation",
+            "action": f"start:{btn_key}",
+            "parsed": None,
+            "lang_code": active_lang,
+            "previous_lang": previous_lang,
+            "tts_speaker": get_speaker_for_lang(active_lang, settings),
+            "slots": prior_slots,
+            "asked_slots": asked_slots,
+            "pending_slot": None,
+            "pending_action": None,
+            "completed_actions": completed_actions,
+            "covered_topics": covered_topics,
+            "disclaimer_shown_before_turn": disclaimer_already_shown,
+            "disclaimer_shown": disclaimer_already_shown,
+            "voice_script": prompt_copy["voice_script"],
+            "spoken_reply": prompt_copy["voice_script"],
+            "whatsapp_text": prompt_copy["whatsapp_text"],
+            "location_request": None,
+            "interactive_mcq": None,
+            "card_token": None,
+            "card_url": None,
+            "document": doc_data,
+            "audit": None,
+            "eligibility": None,
+            "crowdfunding_kit": None,
+            "live_gov_notes": None,
+        }
+
     # 1. DETERMINE RESPONSE MODE, INTENT, LANGUAGE & SLOT UPDATES
     direct_slot_updates: Dict[str, Any] = {}
     action_type: Optional[str] = None
+    fulfill_action_now = False
+    force_refresh_audit = False
     parsed_dict: Optional[Dict[str, Any]] = None
     wants_crowdfunding = False
     wants_card_link = False
     response_mode = "run_or_update_audit"
+    pure_pin_match = (
+        _PURE_PINCODE_RE.match(raw_query)
+        if (raw_query and not image_bytes and not button_id and not has_gps_input)
+        else None
+    )
 
-    if btn_kind == "slot" and btn_key and btn_val:
+    if has_gps_input:
+        direct_slot_updates["lat"] = float(lat)
+        direct_slot_updates["lng"] = float(lng)
+        loc_info = infer_location_from_coords(float(lat), float(lng))
+        if loc_info.get("district"):
+            direct_slot_updates["district"] = loc_info["district"]
+        if loc_info.get("state") and not prior_slots.get("state"):
+            direct_slot_updates["state"] = loc_info["state"]
+            if "state" not in asked_slots:
+                asked_slots.append("state")
+        pending_slot = None
+        pending_action = None
+        action_type = "hospitals"
+        fulfill_action_now = True
+        force_refresh_audit = True
+        active_lang = (
+            previous_lang
+            if previous_lang in SUPPORTED_LANGS
+            else (lang_code if lang_code in SUPPORTED_LANGS else "en-IN")
+        )
+        resolved_intent = "doc_followup"
+        response_mode = "action_followup"
+        effective_query = raw_query or f"Shared GPS location ({float(lat):.4f}, {float(lng):.4f})"
+        logger.info(
+            "Inbound GPS location for %s: (%.4f, %.4f) -> district=%s nearest_km=%s",
+            phone,
+            float(lat),
+            float(lng),
+            loc_info.get("district"),
+            loc_info.get("nearest_km"),
+        )
+
+    elif btn_kind == "slot" and btn_key and btn_val:
         direct_slot_updates[btn_key] = btn_val
         if btn_key not in asked_slots:
             asked_slots.append(btn_key)
         pending_slot = None
+        pending_action = None
         active_lang = previous_lang
         resolved_intent = "doc_followup"
         response_mode = "slot_tap"
@@ -271,23 +591,64 @@ def run_turn(
 
     elif btn_kind == "action" and btn_key:
         action_type = btn_key
+        fulfill_action_now = True
         pending_slot = None
+        if btn_key != "hospitals":
+            pending_action = None
         active_lang = previous_lang
         resolved_intent = "doc_followup"
         response_mode = "action_followup"
         effective_query = raw_query or f"Action: {btn_key}"
         logger.info("Deterministic action button for %s: action:%s (lang=%s)", phone, btn_key, active_lang)
 
+    elif pending_action == "hospitals" and pure_pin_match:
+        pin_str = f"{pure_pin_match.group(1)}{pure_pin_match.group(2)}"
+        direct_slot_updates["pincode"] = pin_str
+        pin_state, pin_dist = resolve_indian_pincode(pin_str)
+        if pin_dist:
+            direct_slot_updates["district"] = pin_dist
+        if pin_state:
+            direct_slot_updates["state"] = pin_state
+            if "state" not in asked_slots:
+                asked_slots.append("state")
+        pending_slot = None
+        pending_action = None
+        action_type = "hospitals"
+        fulfill_action_now = True
+        force_refresh_audit = True
+        active_lang = lang_code if (lang_code in SUPPORTED_LANGS) else previous_lang
+        resolved_intent = "doc_followup"
+        response_mode = "action_followup"
+        effective_query = f"PIN code {pin_str}"
+        logger.info(
+            "Resolved standalone PIN %s for pending hospitals (%s -> %s, %s)",
+            pin_str,
+            phone,
+            pin_dist,
+            pin_state,
+        )
+
     else:
+        prior_memory = _build_session_memory(
+            slots=prior_slots,
+            completed_actions=completed_actions,
+            covered_topics=covered_topics,
+            audit_delivered=has_existing_audit,
+            pending_action=pending_action,
+        )
         session_summary = {
             "stage": current_stage,
             "pending_slot": pending_slot,
+            "pending_action": pending_action,
             "asked_slots": asked_slots,
+            "completed_actions": completed_actions,
+            "covered_topics": covered_topics,
             "has_doc": bool(doc_data),
             "has_existing_audit": has_existing_audit,
             "hospital_verified": bool(prior_slots.get("hospital_verified")),
             "previous_lang": previous_lang,
             "known_slots": prior_slots,
+            "session_memory": prior_memory,
             "history": session.get("history") or [],
         }
         parsed = parse_request(
@@ -333,11 +694,26 @@ def run_turn(
                 asked_slots.append("state")
         if parsed.district:
             direct_slot_updates["district"] = parsed.district
+
+        # Deterministic + LLM 6-digit Indian PIN extraction & canonical district/state resolution
+        extracted_pin = parsed.pincode or _extract_indian_pincode(raw_query)
+        if extracted_pin:
+            clean_pin = re.sub(r"\D+", "", str(extracted_pin))
+            if re.fullmatch(r"[1-9]\d{5}", clean_pin):
+                direct_slot_updates["pincode"] = clean_pin
+                pin_state, pin_dist = resolve_indian_pincode(clean_pin)
+                if pin_dist:
+                    direct_slot_updates["district"] = pin_dist
+                if pin_state and not direct_slot_updates.get("state"):
+                    direct_slot_updates["state"] = pin_state
+                    if "state" not in asked_slots:
+                        asked_slots.append("state")
+
         if parsed.hospital_name:
             hv_parsed = verify_hospital_in_kb(
                 parsed.hospital_name,
-                state=parsed.state or prior_slots.get("state"),
-                district=parsed.district or prior_slots.get("district"),
+                state=direct_slot_updates.get("state") or prior_slots.get("state"),
+                district=direct_slot_updates.get("district") or prior_slots.get("district"),
             )
             if hv_parsed.get("hospital_name"):
                 direct_slot_updates["hospital_name"] = hv_parsed["hospital_name"]
@@ -359,6 +735,26 @@ def run_turn(
                 asked_slots.append(pending_slot)
             pending_slot = None
 
+        # If we were waiting on location for Nearby Hospitals and user provided district or PIN, fulfill immediately!
+        provided_location_now = bool(
+            direct_slot_updates.get("district")
+            or direct_slot_updates.get("pincode")
+            or (direct_slot_updates.get("lat") is not None and direct_slot_updates.get("lng") is not None)
+        )
+        if pending_action == "hospitals" and provided_location_now:
+            action_type = "hospitals"
+            fulfill_action_now = True
+            force_refresh_audit = True
+            pending_action = None
+            response_mode = "action_followup"
+            resolved_intent = "doc_followup"
+            logger.info(
+                "Fulfilling pending action:hospitals for %s with district=%s pincode=%s",
+                phone,
+                direct_slot_updates.get("district"),
+                direct_slot_updates.get("pincode"),
+            )
+
     if active_lang != previous_lang:
         logger.info("Language switched for %s: %s -> %s", phone, previous_lang, active_lang)
 
@@ -366,8 +762,24 @@ def run_turn(
     session = store.save_session(phone, lang_code=active_lang)
 
     # 2. HARD GATE — Non-navigation modes NEVER touch audit.py, eligibility.py, schemes.json, or session["doc"]
-    if (response_mode in NON_NAV_MODES or resolved_intent in NON_NAV_MODES) and not btn_kind and not image_bytes:
+    if (
+        (response_mode in NON_NAV_MODES or resolved_intent in NON_NAV_MODES)
+        and not btn_kind
+        and not image_bytes
+        and not fulfill_action_now
+    ):
         non_nav_intent = response_mode if response_mode in NON_NAV_MODES else resolved_intent
+        # First-turn greeting on a fresh session -> dedicated warm WELCOME bundle (zero PM-JAY/scheme leak)
+        if non_nav_intent == "greeting" and not has_existing_audit and len(session.get("history") or []) == 0:
+            return build_welcome_turn(
+                phone=phone,
+                lang_code=active_lang,
+                store=store,
+                settings=settings,
+                trigger_text=raw_query,
+                previous_lang=previous_lang,
+            )
+
         reply_pair = generate_non_navigation_reply(
             intent=non_nav_intent,
             user_query=effective_query,
@@ -391,11 +803,15 @@ def run_turn(
             "slots": session["slots"],
             "asked_slots": asked_slots,
             "pending_slot": pending_slot,
+            "pending_action": pending_action,
+            "completed_actions": completed_actions,
+            "covered_topics": covered_topics,
             "disclaimer_shown_before_turn": disclaimer_already_shown,
             "disclaimer_shown": disclaimer_already_shown,
             "voice_script": reply_pair["voice_script"],
             "spoken_reply": reply_pair["voice_script"],
             "whatsapp_text": reply_pair["whatsapp_text"],
+            "location_request": None,
             "interactive_mcq": None,
             "card_token": None,
             "card_url": None,
@@ -471,11 +887,79 @@ def run_turn(
         district=slots.get("district") or (doc_data or {}).get("district"),
     )
 
-    # 4. DETERMINISTIC ACTION BUTTON TAP (action:hospitals / action:doc_checklist / action:refusal_playbook / ...)
-    if btn_kind == "action":
+    session_memory = _build_session_memory(
+        slots=slots,
+        completed_actions=completed_actions,
+        covered_topics=covered_topics,
+        audit_delivered=has_existing_audit,
+        pending_action=pending_action,
+    )
+
+    # 4. ACTION BUTTON TAP OR FULFILLED PENDING ACTION (hospitals / doc_checklist / refusal_playbook / ...)
+    if fulfill_action_now and action_type:
+        # 4A. Ask-once Location Gate for Nearby Hospitals when district, pincode, and GPS are ALL missing
+        if action_type == "hospitals" and not _has_specific_location(slots, doc_data):
+            loc_copy = get_location_request_copy(active_lang)
+            updated_history = list(session["history"])
+            updated_history.append({"role": "user", "text": effective_query[:300]})
+            updated_history.append({"role": "assistant", "text": loc_copy["whatsapp_text"][:400]})
+            saved = store.save_session(
+                phone,
+                stage="FOLLOW_UP" if has_existing_audit else current_stage,
+                lang_code=active_lang,
+                asked_slots=asked_slots,
+                pending_slot=None,
+                update_pending_slot=True,
+                pending_action="hospitals",
+                update_pending_action=True,
+                history=updated_history,
+                disclaimer_shown=True,
+            )
+            return {
+                "stage": saved["stage"],
+                "response_mode": "location_request",
+                "intent": resolved_intent,
+                "action": "hospitals",
+                "parsed": parsed_dict,
+                "lang_code": active_lang,
+                "previous_lang": previous_lang,
+                "tts_speaker": get_speaker_for_lang(active_lang, settings),
+                "slots": saved["slots"],
+                "asked_slots": asked_slots,
+                "pending_slot": None,
+                "pending_action": "hospitals",
+                "completed_actions": completed_actions,
+                "covered_topics": covered_topics,
+                "hospital_verification": hospital_verification,
+                "disclaimer_shown_before_turn": disclaimer_already_shown,
+                "disclaimer_shown": True,
+                "voice_script": loc_copy["voice_script"],
+                "spoken_reply": loc_copy["voice_script"],
+                "whatsapp_text": loc_copy["whatsapp_text"],
+                "location_request": {"body": loc_copy["whatsapp_text"]},
+                "interactive_mcq": None,
+                "card_token": None,
+                "card_url": None,
+                "document": doc_data,
+                "audit": session.get("audit_result"),
+                "eligibility": session.get("eligibility_result"),
+                "crowdfunding_kit": None,
+                "playbooks": None,
+                "live_gov_notes": None,
+            }
+
         audit_result = session.get("audit_result")
         eligibility_result = session.get("eligibility_result")
-        if not audit_result or not eligibility_result:
+        needs_hosp_gps_refresh = bool(
+            action_type == "hospitals"
+            and slots.get("lat") is not None
+            and slots.get("lng") is not None
+            and not any(
+                h.get("distance_km") is not None
+                for h in ((eligibility_result or {}).get("nearby_hospitals") or [])
+            )
+        )
+        if force_refresh_audit or needs_hosp_gps_refresh or not audit_result or not eligibility_result:
             _, audit_result, eligibility_result = _run_audit_and_eligibility(doc_data, slots)
             store.save_session(
                 phone,
@@ -505,20 +989,30 @@ def run_turn(
             history=session["history"],
             crowdfunding_kit=None,
             playbooks=rendered_playbooks,
+            session_memory=session_memory,
             settings=settings,
         )
+
+        action_key = f"action:{action_type}"
+        completed_actions_next = list(dict.fromkeys(completed_actions + [action_key]))
+        topic_name = ACTION_TOPIC_MAP.get(action_type, action_type)
+        covered_topics_next = list(dict.fromkeys(covered_topics + [topic_name]))
 
         wa_text = reply_pair["whatsapp_text"]
         updated_history = list(session["history"])
         updated_history.append({"role": "user", "text": effective_query[:300]})
         updated_history.append({"role": "assistant", "text": wa_text[:450]})
-        store.save_session(
+        saved = store.save_session(
             phone,
             stage="FOLLOW_UP",
             lang_code=active_lang,
             asked_slots=asked_slots,
             pending_slot=None,
             update_pending_slot=True,
+            pending_action=None,
+            update_pending_action=True,
+            completed_actions=completed_actions_next,
+            covered_topics=covered_topics_next,
             history=updated_history,
             disclaimer_shown=True,
         )
@@ -532,24 +1026,29 @@ def run_turn(
             "lang_code": active_lang,
             "previous_lang": previous_lang,
             "tts_speaker": get_speaker_for_lang(active_lang, settings),
-            "slots": slots,
+            "slots": saved["slots"],
             "asked_slots": asked_slots,
             "pending_slot": None,
+            "pending_action": None,
+            "completed_actions": completed_actions_next,
+            "covered_topics": covered_topics_next,
             "hospital_verification": hospital_verification,
             "disclaimer_shown_before_turn": disclaimer_already_shown,
             "disclaimer_shown": True,
             "voice_script": reply_pair["voice_script"],
             "spoken_reply": reply_pair["voice_script"],
             "whatsapp_text": wa_text,
+            "location_request": None,
             "interactive_mcq": _action_mcq(
                 active_lang,
                 is_opd_only=is_opd_followup,
                 exclude_action=action_type,
+                completed_actions=completed_actions_next,
             ),
-            "card_token": session.get("last_card_token"),
+            "card_token": session.get("last_card_token") if settings.enable_action_card else None,
             "card_url": (
                 f"{settings.public_base_url}/card/{session['last_card_token']}"
-                if settings.public_base_url and session.get("last_card_token")
+                if settings.enable_action_card and settings.public_base_url and session.get("last_card_token")
                 else None
             ),
             "document": doc_data,
@@ -603,6 +1102,8 @@ def run_turn(
             and (
                 direct_slot_updates.get("district")
                 or direct_slot_updates.get("state")
+                or direct_slot_updates.get("pincode")
+                or direct_slot_updates.get("lat") is not None
                 or direct_slot_updates.get("hospital_name")
                 or direct_slot_updates.get("medicines")
                 or direct_slot_updates.get("ration_card_type")
@@ -630,6 +1131,7 @@ def run_turn(
             lang_code=active_lang,
             previous_lang=previous_lang,
             disclaimer_shown=disclaimer_already_shown,
+            session_memory=session_memory,
             settings=settings,
         )
 
@@ -651,7 +1153,7 @@ def run_turn(
 
         card_token_out = None
         card_url_out = None
-        if wants_card_link and session.get("last_card_token"):
+        if settings.enable_action_card and wants_card_link and session.get("last_card_token"):
             card_token_out = session["last_card_token"]
             if settings.public_base_url:
                 card_url_out = f"{settings.public_base_url}/card/{card_token_out}"
@@ -660,7 +1162,11 @@ def run_turn(
 
         is_opd_conv = bool((eligibility_result or {}).get("is_opd_only") or is_opd_only)
         mcq_out = (
-            _action_mcq(active_lang, is_opd_only=is_opd_conv)
+            _action_mcq(
+                active_lang,
+                is_opd_only=is_opd_conv,
+                completed_actions=completed_actions,
+            )
             if (conv_reply.get("attach_action_buttons") and has_existing_audit)
             else None
         )
@@ -669,13 +1175,15 @@ def run_turn(
         updated_history.append({"role": "user", "text": effective_query[:300]})
         updated_history.append({"role": "assistant", "text": wa_text[:450]})
         next_stage = "FOLLOW_UP" if has_existing_audit else current_stage
-        store.save_session(
+        saved = store.save_session(
             phone,
             stage=next_stage,
             lang_code=active_lang,
             asked_slots=asked_slots,
             pending_slot=None,
             update_pending_slot=True,
+            pending_action=None,
+            update_pending_action=True,
             history=updated_history,
             disclaimer_shown=True,
         )
@@ -688,15 +1196,19 @@ def run_turn(
             "lang_code": active_lang,
             "previous_lang": previous_lang,
             "tts_speaker": get_speaker_for_lang(active_lang, settings),
-            "slots": slots,
+            "slots": saved["slots"],
             "asked_slots": asked_slots,
             "pending_slot": None,
+            "pending_action": None,
+            "completed_actions": completed_actions,
+            "covered_topics": covered_topics,
             "hospital_verification": hospital_verification,
             "disclaimer_shown_before_turn": disclaimer_already_shown,
             "disclaimer_shown": True,
             "voice_script": conv_reply["voice_script"],
             "spoken_reply": conv_reply["voice_script"],
             "whatsapp_text": wa_text,
+            "location_request": None,
             "interactive_mcq": mcq_out,
             "card_token": card_token_out,
             "card_url": card_url_out,
@@ -725,13 +1237,15 @@ def run_turn(
         updated_history = list(session["history"])
         updated_history.append({"role": "user", "text": effective_query[:300]})
         updated_history.append({"role": "assistant", "text": reply_pair["whatsapp_text"][:400]})
-        store.save_session(
+        saved = store.save_session(
             phone,
             stage="INTAKE",
             lang_code=active_lang,
             asked_slots=asked_slots_next,
             pending_slot=next_slot,
             update_pending_slot=True,
+            pending_action=None,
+            update_pending_action=True,
             history=updated_history,
             disclaimer_shown=True,
         )
@@ -744,15 +1258,19 @@ def run_turn(
             "lang_code": active_lang,
             "previous_lang": previous_lang,
             "tts_speaker": get_speaker_for_lang(active_lang, settings),
-            "slots": slots,
+            "slots": saved["slots"],
             "asked_slots": asked_slots_next,
             "pending_slot": next_slot,
+            "pending_action": None,
+            "completed_actions": completed_actions,
+            "covered_topics": covered_topics,
             "hospital_verification": hospital_verification,
             "disclaimer_shown_before_turn": disclaimer_already_shown,
             "disclaimer_shown": True,
             "voice_script": reply_pair["voice_script"],
             "spoken_reply": reply_pair["voice_script"],
             "whatsapp_text": reply_pair["whatsapp_text"],
+            "location_request": None,
             "interactive_mcq": _intake_mcq_for_slot(next_slot, active_lang, reply_pair["whatsapp_text"]),
             "card_token": None,
             "card_url": None,
@@ -817,28 +1335,38 @@ def run_turn(
         disclaimer_shown=disclaimer_already_shown,
         settings=settings,
         hospital_verification=hospital_verification,
+        session_memory=session_memory,
     )
 
     is_opd_audit = bool(eligibility_result.get("is_opd_only") or is_opd_only)
-
-    card_payload = {
-        "lang_code": active_lang,
-        "user_query": effective_query,
-        "document": audit_doc,
-        "slots": slots,
-        "audit": audit_result,
-        "eligibility": eligibility_result,
-        "crowdfunding_kit": crowdfunding_kit,
-        "live_gov_notes": live_gov_notes,
-        "freshness_summary": freshness_summary,
-        "spoken_reply": reply_pair["voice_script"],
-    }
-    card_token = encode_card_token(card_payload)
-    card_url = (
-        f"{settings.public_base_url}/card/{card_token}"
-        if settings.public_base_url
-        else None
+    covered_topics_next = list(
+        dict.fromkeys(
+            covered_topics + ["cost_audit", "opd_medicines" if is_opd_audit else "scheme_eligibility"]
+        )
     )
+
+    card_token: Optional[str] = None
+    card_url: Optional[str] = None
+    if settings.enable_action_card:
+        card_payload = {
+            "lang_code": active_lang,
+            "wants_crowdfunding": wants_crowdfunding,
+            "user_query": effective_query,
+            "document": audit_doc,
+            "slots": slots,
+            "audit": audit_result,
+            "eligibility": eligibility_result,
+            "crowdfunding_kit": crowdfunding_kit,
+            "live_gov_notes": live_gov_notes,
+            "freshness_summary": freshness_summary,
+            "spoken_reply": reply_pair["voice_script"],
+        }
+        card_token = encode_card_token(card_payload)
+        card_url = (
+            f"{settings.public_base_url}/card/{card_token}"
+            if settings.public_base_url
+            else None
+        )
 
     whatsapp_text = reply_pair["whatsapp_text"]
     if crowdfunding_kit:
@@ -847,20 +1375,24 @@ def run_turn(
         photo_nudge = get_photo_nudge(active_lang)
         if photo_nudge:
             whatsapp_text += f"\n\n{photo_nudge}"
-    if card_url:
+    if settings.enable_action_card and card_url:
         card_header = get_section_header("audit_card", active_lang)
         whatsapp_text += f"\n\n{card_header}\n{card_url}"
 
     updated_history = list(session["history"])
     updated_history.append({"role": "user", "text": effective_query[:300]})
     updated_history.append({"role": "assistant", "text": reply_pair["whatsapp_text"][:450]})
-    store.save_session(
+    saved = store.save_session(
         phone,
         stage="AUDIT",
         lang_code=active_lang,
         asked_slots=asked_slots,
         pending_slot=None,
         update_pending_slot=True,
+        pending_action=None,
+        update_pending_action=True,
+        completed_actions=completed_actions,
+        covered_topics=covered_topics_next,
         audit_result=audit_result,
         update_audit_result=True,
         eligibility_result=eligibility_result,
@@ -878,16 +1410,24 @@ def run_turn(
         "lang_code": active_lang,
         "previous_lang": previous_lang,
         "tts_speaker": get_speaker_for_lang(active_lang, settings),
-        "slots": slots,
+        "slots": saved["slots"],
         "asked_slots": asked_slots,
         "pending_slot": None,
+        "pending_action": None,
+        "completed_actions": completed_actions,
+        "covered_topics": covered_topics_next,
         "hospital_verification": hospital_verification,
         "disclaimer_shown_before_turn": disclaimer_already_shown,
         "disclaimer_shown": True,
         "voice_script": reply_pair["voice_script"],
         "spoken_reply": reply_pair["voice_script"],
         "whatsapp_text": whatsapp_text,
-        "interactive_mcq": _action_mcq(active_lang, is_opd_only=is_opd_audit),
+        "location_request": None,
+        "interactive_mcq": _action_mcq(
+            active_lang,
+            is_opd_only=is_opd_audit,
+            completed_actions=completed_actions,
+        ),
         "card_token": card_token,
         "card_url": card_url,
         "document": audit_doc,

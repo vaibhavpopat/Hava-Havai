@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 from google import genai
 from google.genai import types
@@ -80,6 +80,7 @@ class ParsedRequest(BaseModel):
     patient_age: Optional[int] = None
     state: Optional[str] = None
     district: Optional[str] = None
+    pincode: Optional[str] = None
     hospital_name: Optional[str] = None
     is_opd_only: bool = False
     ration_card_type: Optional[Literal["BPL", "APL", "AAY"]] = None
@@ -148,6 +149,21 @@ class CrowdfundingDraft(BaseModel):
     campaign_title: str
     english_story: str
     whatsapp_share_text: str
+
+
+class GeminiAudioTranscript(BaseModel):
+    transcript: str = Field(
+        default="",
+        description=(
+            "Faithful verbatim transcript of the spoken Indian audio in its native script "
+            "(keeping English medical, procedure, medicine, and scheme terms like Angioplasty, "
+            "PM-JAY, MJPJAY, AB-ArK, PMJAY-MA, Jan Aushadhi verbatim). Empty string if silent/unintelligible."
+        ),
+    )
+    language_code: Literal["hi-IN", "kn-IN", "gu-IN", "mr-IN", "en-IN"] = Field(
+        default="hi-IN",
+        description="Dominant spoken language of the audio clip.",
+    )
 
 
 # ---------- DYNAMIC CATALOG HELPERS (LOADED FROM data/*.json) ----------
@@ -317,15 +333,16 @@ LANGUAGE DETECTION RULES:
   * "kn-IN" (Kannada), "gu-IN" (Gujarati), "mr-IN" (Marathi), "hi-IN" (Hindi / Hinglish), "en-IN" (English).
 - Carefully distinguish Marathi ("mr-IN", e.g. आहे, माझ्या, पुण्यात, साठी, खर्च सांगितला, ळ) from Hindi ("hi-IN", e.g. है, मेरे, के लिए) even though both use Devanagari.
 - AUDIO HINT: If "audio_stt_detected_lang" is provided (non-null) from Sarvam speech-to-text, strongly prefer it unless the transcript unmistakably uses a different supported language.
-- If the message is just a bare number (like "72") or a bare state/city name answering pending_slot, preserve previous_lang from session_summary.
+- If the message is just a bare number (like "72" or a 6-digit PIN code like "580021") or a bare state/city/town name answering pending_slot or pending_action, preserve previous_lang from session_summary.
 - If the message is pure English gibberish ("asdfg"), return "en-IN".
 
 SLOT EXTRACTION RULES (EXTRACT ONLY FROM CURRENT MESSAGE):
 - procedure_id: Exact canonical ID from the list above if matched in CURRENT message, else null.
 - normalized_procedure: Clean English medical procedure/diagnosis/scan name ONLY if newly mentioned in CURRENT message.
 - quoted_amount_inr: Numeric INR float/int ONLY if stated in CURRENT message (convert lakhs/crores accurately, e.g., "2.5 lakh" / "अडीच लाख" / "ಎರಡೂವರೆ ಲಕ್ಷ" -> 250000).
-- patient_age: Integer age in years (1..115) if stated in CURRENT message.
-- state & district: Normalize ANY Indian village, town, city, or district mentioned in CURRENT message to its canonical English Indian state name and district/city name (e.g., Hubli/Hubballi/ಹುಬ್ಬಳ್ಳಿ -> state="Karnataka", district="Hubli-Dharwad"; Pune/पुण्यात -> state="Maharashtra", district="Pune"; Ahmedabad/અમદાવાદ -> state="Gujarat", district="Ahmedabad").
+- patient_age: Integer age in years (1..115) if stated in CURRENT message. NEVER confuse a 6-digit PIN code with age or quote!
+- pincode: 6-digit Indian postal PIN code string (e.g., "580021", "411004", "380016") if spoken or typed in CURRENT message; otherwise null.
+- state & district: Normalize ANY Indian village, town, taluka, suburb, city, district, OR 6-digit Indian PIN code mentioned in CURRENT message to its canonical English Indian `state` and `district` name (e.g., `580021`/Hubli/Hubballi/ಹುಬ್ಬಳ್ಳಿ -> state="Karnataka", district="Hubli-Dharwad"; `411004`/Kothrud/Pimpri/Pune/पुण्यात -> state="Maharashtra", district="Pune"; `380016`/Asarwa/Ahmedabad/અમદાવાદ -> state="Gujarat", district="Ahmedabad"; `560029`/Koramangala/Bengaluru -> state="Karnataka", district="Bengaluru").
 - hospital_name: Extract ONLY an explicit specific hospital name mentioned by the user (e.g., "Jehangir Hospital", "KEM Hospital", "Ruby Hall Clinic", "Deenanath Mangeshkar Hospital", "GCRI", "Apollo Hospital"). Set null for generic phrases like "a private hospital", "the hospital", "my hospital", or "this hospital"!
 - is_opd_only: true ONLY when the user is asking exclusively about routine monthly prescription pills, OPD tablets/inhalers/medicines, or pharmacy generic prices WITH NO surgery, hospitalization, admission, or inpatient hospital bill; otherwise false.
 - ration_card_type: "BPL", "APL", or "AAY" if explicitly mentioned; otherwise null.
@@ -337,6 +354,8 @@ SLOT EXTRACTION RULES (EXTRACT ONLY FROM CURRENT MESSAGE):
 - medicines: List of structured objects {{"brand": str|null, "generic_salt": str|null, "dose": str|null}} for medicines/implants mentioned in CURRENT message, normalizing Indian brands to canonical generic salt and exact unit dose (`mg`, `mcg`, `IU`, `ml`).
 - If pending_slot == "age" and user writes "72" or "75 saal", extract patient_age = 72/75 and set intent="doc_followup".
 - If pending_slot == "state" and user writes "Maharashtra" or "Pune", extract state="Maharashtra" (and district="Pune") and set intent="doc_followup".
+- If pending_action == "hospitals" and user replies with a 6-digit PIN code (e.g., "580021") or city/town/taluka name, extract pincode, canonical district, and state, set intent="doc_followup", and response_mode="direct_conversation".
+- NEVER re-request a slot already present in session_memory.known_slots.
 - For out_of_scope, greeting, or unclear_or_gibberish, keep all clinical/financial slots null/empty and booleans false."""
 
 
@@ -348,7 +367,7 @@ def parse_request(
     stt_lang_code: Optional[str] = None,
     has_image: bool = False,
 ) -> ParsedRequest:
-    """First-pass conversational router & slot parser receiving last 8 messages, known_slots, audit & hospital verification state."""
+    """First-pass conversational router & slot parser receiving up to 20 messages, session_memory, audit & hospital state."""
     clean_text = (user_text or "").strip()
 
     if has_image and not clean_text:
@@ -364,13 +383,22 @@ def parse_request(
     client = _get_client(settings)
     stt_hint = stt_lang_code if (stt_lang_code in SUPPORTED_LANGS) else None
     known_slots = session_summary.get("known_slots") or {}
+    session_memory = session_summary.get("session_memory") or {
+        "known_slots": known_slots,
+        "completed_actions": session_summary.get("completed_actions") or [],
+        "covered_topics": session_summary.get("covered_topics") or [],
+        "audit_delivered": bool(session_summary.get("has_existing_audit")),
+        "pending_action": session_summary.get("pending_action"),
+    }
     payload = {
         "current_user_message": clean_text,
         "has_attached_image": has_image,
         "audio_stt_detected_lang": stt_hint,
+        "session_memory": session_memory,
         "session_summary": {
             "stage": session_summary.get("stage"),
             "pending_slot": session_summary.get("pending_slot"),
+            "pending_action": session_summary.get("pending_action"),
             "asked_slots": session_summary.get("asked_slots") or [],
             "has_uploaded_doc": bool(session_summary.get("has_doc")),
             "has_existing_audit": bool(session_summary.get("has_existing_audit")),
@@ -378,7 +406,9 @@ def parse_request(
             "hospital_verified": bool(session_summary.get("hospital_verified") or known_slots.get("hospital_verified")),
             "previous_lang": session_summary.get("previous_lang"),
             "known_slots": known_slots,
-            "recent_history_last_8_messages": (session_summary.get("history") or [])[-8:],
+            "completed_actions": session_memory.get("completed_actions") or [],
+            "covered_topics": session_memory.get("covered_topics") or [],
+            "recent_history_last_20_messages": (session_summary.get("history") or [])[-20:],
         },
     }
 
@@ -407,7 +437,7 @@ def parse_request(
         )
 
     logger.info(
-        "Parsed request: mode=%s intent=%s lang=%s proc_id=%s proc=%s quote=%s age=%s state=%s district=%s hosp=%s opd=%s rc=%s occ=%s cf=%s meds=%d",
+        "Parsed request: mode=%s intent=%s lang=%s proc_id=%s proc=%s quote=%s age=%s state=%s district=%s pin=%s hosp=%s opd=%s rc=%s occ=%s cf=%s meds=%d",
         parsed.response_mode,
         parsed.intent,
         parsed.language_code,
@@ -417,6 +447,7 @@ def parse_request(
         parsed.patient_age,
         parsed.state,
         parsed.district,
+        parsed.pincode,
         parsed.hospital_name,
         parsed.is_opd_only,
         parsed.ration_card_type,
@@ -466,6 +497,56 @@ def extract_medical_document_gemini(
     if getattr(resp, "parsed", None) is not None and isinstance(resp.parsed, ExtractedMedicalDoc):
         return resp.parsed.model_dump()
     return ExtractedMedicalDoc.model_validate(_safe_json_loads(resp.text)).model_dump()
+
+
+# ---------- 2B. AUDIO TRANSCRIPTION FALLBACK (Gemini Flash-Lite when Sarvam STT hits 402) ----------
+
+
+def transcribe_audio_gemini(
+    audio_bytes: bytes,
+    settings: Settings,
+    mime_type: str = "audio/ogg",
+) -> Tuple[str, str]:
+    """Transcribes raw regional voice-note bytes via Gemini (gemini-3.5-flash-lite) when Sarvam STT hits HTTP 402."""
+    if not audio_bytes:
+        return "", "hi-IN"
+    clean_mime = (mime_type or "audio/ogg").split(";")[0].strip() or "audio/ogg"
+    client = _get_client(settings)
+    prompt = (
+        "Transcribe this Indian healthcare voice note verbatim in codemix style: "
+        "write regional speech in its native script (Hindi/Marathi Devanagari, Kannada, Gujarati, or Indian English) "
+        "while preserving English medical/hospital/scheme terms (e.g., Angioplasty, Stent, PM-JAY, MJPJAY, AB-ArK, "
+        "PMJAY-MA, Ayushman Vay Vandana, Jan Aushadhi, AMRIT, Atorva, Telma) verbatim. "
+        "Detect the dominant spoken language_code from: hi-IN, kn-IN, gu-IN, mr-IN, en-IN. "
+        "Return ONLY valid GeminiAudioTranscript JSON. If silent or completely unintelligible, return empty transcript."
+    )
+    resp = _generate_with_model_fallback(
+        client=client,
+        models=[settings.gemini_parser_model, settings.gemini_fallback_model],
+        contents=[
+            types.Part.from_bytes(data=audio_bytes, mime_type=clean_mime),
+            prompt,
+        ],
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=GeminiAudioTranscript,
+            temperature=0.0,
+            thinking_config=_low_thinking_config(128),
+        ),
+    )
+    if getattr(resp, "parsed", None) is not None and isinstance(resp.parsed, GeminiAudioTranscript):
+        parsed = resp.parsed
+    else:
+        parsed = GeminiAudioTranscript.model_validate(_safe_json_loads(resp.text))
+    transcript = (parsed.transcript or "").strip()
+    lang_code = parsed.language_code if parsed.language_code in SUPPORTED_LANGS else "hi-IN"
+    logger.info(
+        "Gemini STT fallback succeeded (model=%s, lang=%s, chars=%d)",
+        settings.gemini_parser_model,
+        lang_code,
+        len(transcript),
+    )
+    return transcript, lang_code
 
 
 # ---------- 3A. INTAKE STAGE REPLY (1 empathetic line + 1 slot question, ZERO schemes!) ----------
@@ -566,6 +647,7 @@ def generate_audit_reply(
     disclaimer_shown: bool,
     settings: Settings,
     hospital_verification: Optional[Dict[str, Any]] = None,
+    session_memory: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, str]:
     """Delivers the tailored cost audit & matched schemes (or OPD-only 3-channel medicine savings) in crisp bullets."""
     client = _get_client(settings)
@@ -585,13 +667,30 @@ def generate_audit_reply(
     sarathi_wa = str(handoff.get("ayushman_sarathi_whatsapp", ""))
     state_scheme_codes = _format_state_scheme_codes()
 
+    matched_scheme_criteria = [
+        {
+            "id": s.get("id"),
+            "short_code": s.get("short_code"),
+            "name": s.get("name"),
+            "status": s.get("status"),
+            "annual_cap_inr": s.get("annual_cap_inr"),
+            "eligibility_summary": s.get("eligibility_summary"),
+            "exclusions_or_conditions": s.get("exclusions_or_conditions") or s.get("exclusivity_note"),
+            "hospital_restriction": s.get("hospital_restriction"),
+            "stackable_with": s.get("stackable_with") or [],
+        }
+        for s in (eligibility_result.get("eligible_schemes") or [])
+    ]
+
     verified_facts = {
         "is_opd_only": is_opd_only,
         "patient_slots": slots,
+        "session_memory": session_memory,
         "hospital_verification": hospital_verification,
         "uploaded_document": doc_data,
         "deterministic_cost_audit": audit_result,
         "deterministic_scheme_eligibility": eligibility_result,
+        "matched_scheme_criteria": matched_scheme_criteria,
         "crowdfunding_kit_generated": bool(crowdfunding_kit),
         "live_gov_search_notes": live_gov_notes,
     }
@@ -600,7 +699,7 @@ def generate_audit_reply(
     if hospital_verification and hospital_verification.get("hospital_name"):
         if hospital_verification.get("hospital_verified"):
             hospital_honesty_rule = (
-                f"\n   - HOSPITAL VERIFICATION: Lead with the exact verified status of `{hospital_verification['hospital_name']}` "
+                f"\n   - HOSPITAL VERIFICATION: Lead Bullet 1 with the exact verified status of `{hospital_verification['hospital_name']}` "
                 "from VERIFIED_FACTS.hospital_verification (and advise confirming active specialty empanelment at its Ayushman Mitra desk)."
             )
         else:
@@ -611,6 +710,15 @@ def generate_audit_reply(
                 "(and mention 2-3 verified nearby empanelled options from `eligibility_result.nearby_hospitals`)."
             )
 
+    eligibility_label_by_lang = {
+        "en-IN": "*Eligibility:*",
+        "hi-IN": "*पात्रता:*",
+        "mr-IN": "*पात्रता:*",
+        "kn-IN": "*ಅರ್ಹತೆ:*",
+        "gu-IN": "*પાત્રતા:*",
+    }
+    elig_label = eligibility_label_by_lang.get(lang_code, "*Eligibility:*")
+
     if is_opd_only:
         formatting_rules = """FORMATTING RULES (OPD PRESCRIPTION ONLY — ZERO INPATIENT HOSPITAL SCHEMES):
 1. "voice_script": MAX 310 CHARACTERS plain speech in native script (ZERO markdown/bullets/emojis/URLs). Share exact Jan Aushadhi / AMRIT / NPPA savings for the matched medicines and advise confirming exact salt & strength with the doctor/pharmacist.
@@ -619,13 +727,15 @@ def generate_audit_reply(
    - List each matched medicine's exact salt & strength with Jan Aushadhi MRP vs branded MRP (and AMRIT Pharmacy / NPPA cap when applicable).
    - Include Jan Aushadhi Sugam app / toll-free `1800-180-8080` and 1 short line advising to confirm exact salt & strength with a licensed pharmacist or doctor before switching brands."""
     else:
-        formatting_rules = f"""FORMATTING RULES (STRICT — NO WALLS OF TEXT):
+        formatting_rules = f"""FORMATTING RULES (STRICT — MAX 5 SHORT BULLETS, NO WALLS OF TEXT):
 1. "voice_script": MAX 310 CHARACTERS (plain natural speech in native script, ZERO markdown, ZERO bullets, ZERO emojis, ZERO URLs). Summarize the cost verdict + top 1-2 eligible schemes (or hospital verification status if a hospital was just named, or funding waterfall if >₹5L) from VERIFIED_FACTS warmly.
-2. "whatsapp_text": Clean WhatsApp format using AT MOST 5 SHORT BULLET POINTS (each bullet 1-2 short lines max, starting with a *Bold Label:*). ZERO long paragraphs!{hospital_honesty_rule}
-   - Bullet 1 (*Rate Check:*): Quoted cost vs indicative government package range from VERIFIED_FACTS (mention NPPA implant caps or govt-reserved/double-billing protection if present in VERIFIED_FACTS).
-   - Bullet 2 (*Best Free Cover:*): Highlight matched schemes from VERIFIED_FACTS.deterministic_scheme_eligibility.eligible_schemes (senior 70+ universal cover, state scheme such as {state_scheme_codes}, APL co-pay/referral rules if APL, Section 41AA charity beds if Maharashtra). If `funding_waterfall` is present, show the 3-step waterfall (Primary Cover -> RAN/CMRF at Govt/RCC -> Remaining Gap). If `conditional_tier_c_check` is present, include that single brief check without dumping unrelated occupational schemes.
-   - Bullet 3 (*Documents:*): Exact short doc list taken from matched schemes' `required_docs`.
-   - Bullet 4 (*Next Step:*): Mention Ayushman Mitra desk + official portal (`{beneficiary_portal}` / WhatsApp `{sarathi_wa}`). If `live_gov_search_notes` is present, transparently note it was freshly checked from official `.gov.in` sources.
+2. "whatsapp_text": Clean WhatsApp format using STRICTLY AT MOST 5 SHORT BULLET POINTS (each bullet 1-2 short lines max, starting with a *Bold Label:*). Write the sentences in `{lang_code}` (never full English sentences for hi-IN/mr-IN/kn-IN/gu-IN), while keeping official scheme/regulator acronyms (`PM-JAY`, `MJPJAY`, `AB-ArK`, `PMJAY-MA`, `NPPA`, `AMRIT`) verbatim in English — NEVER invent or guess different scheme names!{hospital_honesty_rule}
+   - Bullet 1 (*Rate Check:* / localized): Quoted cost vs indicative government package range from VERIFIED_FACTS (mention NPPA implant caps or govt-reserved/double-billing protection if present in VERIFIED_FACTS; fold hospital verification honesty here if a hospital was named so total stays <=5 bullets).
+   - Bullet 2 (*Best Free Cover:* / localized): Name top matched schemes from VERIFIED_FACTS.matched_scheme_criteria — explicitly naming BOTH the universal 70+ scheme (if matched) AND the exact matched state scheme code (`MJPJAY` / `AB-ArK` / `PMJAY-MA`, APL co-pay/referral rules if APL, Section 41AA charity beds if Maharashtra). If `funding_waterfall` is present, show the 3-step waterfall (Primary Cover -> RAN/CMRF at Govt/RCC -> Remaining Gap). If `conditional_tier_c_check` is present, include that single brief check.
+     CRITICAL STACKING ACCURACY: Follow `stackable_with` and `exclusions_or_conditions` strictly — NEVER claim or imply that `PM-JAY` stacks on top of converged state schemes (`MJPJAY`, `AB-ArK`, `PMJAY-MA`) to make ₹10L or ₹15L! (`PM-JAY` + `MJPJAY` or `AB-ArK` is ONE integrated ₹5L/family/year cap; `PMJAY-MA` is already ONE combined ₹10L cap; only `Ayushman Vay Vandana` 70+ is a separate ₹5L senior top-up, and `RAN`/`CMRF` are gap relief).
+   - Bullet 3 ({elig_label}): Concisely state WHO qualifies and key conditions using the EXACT concrete thresholds from VERIFIED_FACTS.matched_scheme_criteria (`eligibility_summary`, `exclusions_or_conditions`, `hospital_restriction` — e.g. Yellow/Orange/White ration card, Gujarat ₹4L general / ₹6L senior income limits, Section 41AA ₹1.80L/₹3.60L income limits, age 70+, APL 30% co-pay + mandatory govt hospital referral, or govt-hospital-only for RAN — never write vague phrases like "income within rules"). NEVER state the user is already verified eligible—frame carefully as who qualifies / needs verification (except age 70+ universal criterion).
+   - Bullet 4 (*Documents:* / localized): Exact short doc list taken from matched schemes' `required_docs`.
+   - Bullet 5 (*Next Step:* / localized): Mention Ayushman Mitra desk + official portal (`{beneficiary_portal}` / WhatsApp `{sarathi_wa}`). If `live_gov_search_notes` is present, transparently note it was freshly checked from official `.gov.in` sources.
    - Do NOT ask again for State or Age (already collected!). NEVER claim the user's current hospital is empanelled unless `hospital_verification.hospital_verified == true`."""
 
     user_prompt = f"""Target Language Code: {lang_code}
@@ -637,8 +747,8 @@ TARGET_LANGUAGE_GLOSSARY:
 DISCLAIMER_DIRECTIVE:
 {disclaimer_directive}
 
-Recent Conversation History (context ONLY):
-{json.dumps(history[-8:], ensure_ascii=False)}
+Recent Conversation History (context ONLY, last 20 messages):
+{json.dumps(history[-20:], ensure_ascii=False)}
 
 Current User Input:
 {user_query}
@@ -700,6 +810,7 @@ def generate_conversational_reply(
     previous_lang: Optional[str],
     disclaimer_shown: bool,
     settings: Settings,
+    session_memory: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Answers the user's exact latest message directly in Sentence 1 with complete honesty and zero canned re-dumps."""
     client = _get_client(settings)
@@ -714,6 +825,7 @@ def generate_conversational_reply(
 
     context_payload = {
         "patient_slots": slots,
+        "session_memory": session_memory,
         "audit_result": audit_result,
         "eligibility_result": eligibility_result,
         "kb_facts": kb_facts,
@@ -734,19 +846,20 @@ CORE CONVERSATIONAL RULES (HIGHEST PRIORITY):
    - Inspect `kb_facts.hospital_verification` carefully!
    - If `hospital_name` is null or `hospital_verified` is false, NEVER claim you checked or verified their hospital's empanelment.
    - If the user challenges or corrects you (e.g., "how did you know which hospital I am at? You didn't ask my hospital name"), admit immediately and sincerely in Sentence 1 that you do NOT know their hospital name yet and have not checked their hospital, then invite them to share the hospital name so you can check our directory or help verify via `hospitals.pmjay.gov.in` / `14555`.
-   - If the user named a specific hospital and `hospital_verified` is false, clearly state that this hospital is NOT listed in Raahat's curated local hospital directory—do NOT claim it is empanelled or non-empanelled! Explain how to verify live empanelment at `hospitals.pmjay.gov.in` or `14555` / state helpline, and optionally mention 2-3 verified nearby hospitals from `eligibility_result.nearby_hospitals`.
-3. GROUND EVERY SCHEME, STACKABILITY, RATE, AND HOSPITAL FACT STRICTLY IN THE PROVIDED JSON (`kb_facts`, `audit_result`, `eligibility_result`, `patient_slots`). Never invent numbers, coverage rules, or empanelment status.
-4. ZERO CANNED TEMPLATE RE-DUMPS:
-   - NEVER repeat `"Rate Check:"`, `"Best Free Cover:"`, `"Documents:"`, or the full earlier audit unless the user explicitly asked for a cost breakdown!
+   - If the user named a specific hospital and `hospital_verified` is false, clearly state that this hospital is NOT listed in Raahat's curated local hospital directory—do NOT claim it is empanelled or non-empanelled! Explain how to verify live empanelment at `hospitals.pmjay.gov.in` or `14555` / state helpline, and optionally mention 2-3 verified nearby hospitals from `eligibility_result.nearby_hospitals` (with `distance_display` if present).
+3. GROUND EVERY SCHEME, STACKABILITY, RATE, AND HOSPITAL FACT STRICTLY IN THE PROVIDED JSON (`kb_facts`, `audit_result`, `eligibility_result`, `patient_slots`). Never invent numbers, coverage rules, or empanelment status. In converged states (`MJPJAY`, `AB-ArK`, `PMJAY-MA`), NEVER imply `PM-JAY` stacks on top of the state scheme for double cover (`PM-JAY` + `MJPJAY`/`AB-ArK` share ONE combined ₹5L cap; `PMJAY-MA` is already ONE ₹10L cap; only `Ayushman Vay Vandana` 70+ is a separate ₹5L senior top-up).
+4. FULL-SESSION MEMORY & ZERO CANNED RE-DUMPS:
+   - Inspect `session_memory` (`known_slots`, `completed_actions`, `covered_topics`, `audit_delivered`) carefully!
+   - NEVER re-ask ANY slot already present in `session_memory.known_slots` (State, Age, District, PIN code, GPS coordinates, Procedure, Quote).
+   - NEVER repeat topics already listed in `session_memory.covered_topics` or `session_memory.completed_actions`, and NEVER re-dump `"Rate Check:"`, `"Best Free Cover:"`, `"Documents:"`, or the full earlier audit unless the user explicitly asks to re-check or update them!
    - NEVER invent or output `/card/` URLs.
-   - NEVER re-ask already collected State or Age slots.
 5. CONCISE FORMAT & SMART BUTTONS:
    - `voice_script`: MAX 310 CHARACTERS natural spoken native script, ZERO markdown/asterisks/bullets/URLs/emojis.
    - `whatsapp_text`: Crisp 2–4 short lines OR at most 4 short bullet points (`*Bold Labels*`) directly answering ONLY what the user asked.
    - `attach_action_buttons`: Set `false` when answering a challenge/correction/clarification or asking for the user's hospital name; set `true` ONLY if post-audit desk buttons naturally fit as the next step.
 
-Recent Conversation History (last 8 messages):
-{json.dumps(history[-8:], ensure_ascii=False)}
+Recent Conversation History (last 20 messages):
+{json.dumps(history[-20:], ensure_ascii=False)}
 
 USER'S EXACT LATEST MESSAGE (ANSWER THIS DIRECTLY):
 {user_query}
@@ -813,6 +926,7 @@ def generate_followup_reply(
     crowdfunding_kit: Optional[Dict[str, Any]],
     settings: Settings,
     playbooks: Optional[List[Dict[str, Any]]] = None,
+    session_memory: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, str]:
     """Answers ONLY the follow-up action or question without re-dumping Turn 1 schemes or re-asking slots."""
     client = _get_client(settings)
@@ -850,10 +964,16 @@ def generate_followup_reply(
         "hospitals": (
             "FOCUS EXCLUSIVELY ON NEARBY EMPANELLED, GOVT & RCC HOSPITALS: "
             "List ONLY the matched hospitals from VERIFIED_CONTEXT.eligibility_result.nearby_hospitals "
-            "(name, facility_type like Government / Regional Cancer Centre / Charitable Trust, district, and explicitly tag "
-            "'AMRIT Pharmacy' and/or 'Jan Aushadhi' where has_amrit_pharmacy / has_jan_aushadhi is true) plus 1 short line "
-            f"on visiting their Ayushman Mitra desk / {hospitals_dir}. "
-            "DO NOT re-dump all schemes, DO NOT re-ask age or state."
+            "(name, facility_type like Government / Regional Cancer Centre / Charitable Trust, district, "
+            "approximate distance `distance_display` such as `~1.6 km` whenever present, and explicitly tag "
+            "'AMRIT Pharmacy' and/or 'Jan Aushadhi' where has_amrit_pharmacy / has_jan_aushadhi is true). "
+            "CRITICAL >50 KM HONESTY RULE: Check `VERIFIED_CONTEXT.eligibility_result.nearest_hospital_beyond_50km` and `nearest_hospital_km`! "
+            "If `nearest_hospital_beyond_50km` is true, HONESTLY state right up front that the closest major hubs in Raahat's directory are "
+            "more than 50 km away (mentioning approximate km), list those nearest major referral hospitals, AND explicitly guide them to "
+            f"`{hospitals_dir}` (or helpline `14555`) to check smaller empanelled taluka/local hospitals closer to their town. "
+            "Otherwise end with 1 short line on visiting their Ayushman Mitra desk / "
+            f"`{hospitals_dir}`. "
+            "DO NOT re-dump all schemes, DO NOT re-ask age, state, or location."
         ),
         "doc_checklist": (
             "FOCUS EXCLUSIVELY ON REQUIRED DOCUMENTS CHECKLIST: "
@@ -897,7 +1017,7 @@ def generate_followup_reply(
         action_type or "",
         (
             "ANSWER ONLY THE USER'S SPECIFIC FOLLOW-UP QUESTION using VERIFIED_CONTEXT. "
-            "DO NOT re-dump Turn 1's full scheme list, DO NOT re-ask already filled slots (State/Age), "
+            "DO NOT re-dump Turn 1's full scheme list, DO NOT re-ask already filled slots (State/Age/Location), "
             "and DO NOT repeat any medical-advice disclaimer."
         ),
     )
@@ -905,6 +1025,7 @@ def generate_followup_reply(
     verified_context = {
         "is_opd_only": is_opd_only,
         "patient_slots": slots,
+        "session_memory": session_memory,
         "audit_result": audit_result,
         "eligibility_result": eligibility_result,
         "crowdfunding_kit": crowdfunding_kit,
@@ -920,11 +1041,14 @@ TARGET_LANGUAGE_GLOSSARY:
 DISCLAIMER_DIRECTIVE:
 OMIT_DISCLAIMER (already shown earlier in this session — never repeat "not a doctor / not medical advice").
 
+SESSION_MEMORY_RULE (STRICT):
+Never re-ask any slot already in `VERIFIED_CONTEXT.session_memory.known_slots` (State, Age, District, PIN code, GPS location) and never repeat topics already delivered in `completed_actions` / `covered_topics` unless explicitly asked.
+
 FOLLOW_UP_FOCUS (STRICT):
 {focus_instruction}
 
-Recent Conversation History (last 8 messages):
-{json.dumps(history[-8:], ensure_ascii=False)}
+Recent Conversation History (last 20 messages):
+{json.dumps(history[-20:], ensure_ascii=False)}
 
 User's Follow-Up Input:
 {user_query}

@@ -62,37 +62,49 @@ def main() -> None:
     parser.add_argument("--image", type=Path, default=DEFAULT_IMAGE, help="Path to prescription/quote image")
     parser.add_argument("--audio", type=Path, default=DEFAULT_AUDIO, help="Path to regional voice clip")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUTPUT_OGG, help="Path to save output .ogg voice note")
+    parser.add_argument(
+        "--live-sarvam",
+        action="store_true",
+        help="Call live Sarvam STT/TTS APIs (or set USE_LIVE_SARVAM=1). Default is dry-run TTS/STT to save credits.",
+    )
     args = parser.parse_args()
 
+    from scripts._sarvam_test_helpers import use_live_sarvam, verify_tts_sync
+
+    live_sarvam = args.live_sarvam or use_live_sarvam()
     settings = get_settings()
-    if not settings.sarvam_api_key:
+    if live_sarvam and not settings.sarvam_api_key:
         raise RuntimeError("SARVAM_API_KEY is missing in .env")
 
     if not args.image.exists():
         raise FileNotFoundError(f"Sample image not found: {args.image}")
 
-    audio_path = ensure_sample_audio(args.audio, settings)
     img_bytes = args.image.read_bytes()
     img_mime = mimetypes.guess_type(str(args.image))[0] or "image/jpeg"
-    audio_bytes = audio_path.read_bytes()
-    audio_mime = mimetypes.guess_type(str(audio_path))[0] or "audio/ogg"
 
     print("\n" + "=" * 68)
     print("STEP 1 — STT (saaras:v4 | mode=codemix | language_code=unknown)")
     print("=" * 68)
-    t0 = time.perf_counter()
-    transcript, detected_lang = sarvam_stt_sync(
-        audio_bytes,
-        settings,
-        filename=audio_path.name,
-        mime_type=audio_mime,
-    )
-    print(f"Latency       : {time.perf_counter() - t0:.2f}s")
+    if live_sarvam:
+        audio_path = ensure_sample_audio(args.audio, settings)
+        audio_bytes = audio_path.read_bytes()
+        audio_mime = mimetypes.guess_type(str(audio_path))[0] or "audio/ogg"
+        t0 = time.perf_counter()
+        transcript, detected_lang = sarvam_stt_sync(
+            audio_bytes,
+            settings,
+            filename=audio_path.name,
+            mime_type=audio_mime,
+        )
+        print(f"Latency       : {time.perf_counter() - t0:.2f}s")
+    else:
+        transcript, detected_lang = SAMPLE_KANNADA_QUERY, "kn-IN"
+        print("Mode          : DRY-RUN (USE_LIVE_SARVAM not set; using sample Kannada transcript)")
     print(f"Detected Lang : {detected_lang}")
     print(f"Transcript    : {transcript}")
 
     print("\n" + "=" * 68)
-    print("STEP 2 & 3 — Vision (gemma4) + Deterministic Audit + Reasoning (sarvam-105b-conversations)")
+    print("STEP 2 & 3 — Vision + Deterministic Audit + Grounded Reasoning")
     print("=" * 68)
     t1 = time.perf_counter()
     with tempfile.NamedTemporaryFile(suffix=".db") as tmp_db:
@@ -108,7 +120,7 @@ def main() -> None:
         )
     print(f"Pipeline Time : {time.perf_counter() - t1:.2f}s")
 
-    print("\n--- Extracted Document JSON (gemma4) ---")
+    print("\n--- Extracted Document JSON ---")
     print(json.dumps(result["document"], indent=2, ensure_ascii=False))
 
     print("\n--- Deterministic Audit Summary ---")
@@ -123,9 +135,9 @@ def main() -> None:
     print(f"Matched Schemes: {[s['name'] + ' [' + s['status'] + ']' for s in elig.get('eligible_schemes', [])]}")
     print(f"Empanelled    : {[h['name'] for h in elig.get('nearby_hospitals', [])]}")
 
-    print("\n--- Grounded Spoken Reply (sarvam-105b-conversations) ---")
+    print("\n--- Grounded Spoken Reply ---")
     spoken = result["spoken_reply"]
-    print(f"Length        : {len(spoken)} chars (limit < 500)")
+    print(f"Length        : {len(spoken)} chars (limit < 350)")
     print(spoken)
 
     print("\n--- Grounded WhatsApp Text Card ---")
@@ -134,18 +146,11 @@ def main() -> None:
     print("\n" + "=" * 68)
     print("STEP 4 — TTS (bulbul:v4-flash | 16000 Hz opus -> WhatsApp voice note)")
     print("=" * 68)
-    t2 = time.perf_counter()
-    out_audio = sarvam_tts_sync(spoken, detected_lang, settings)
-    if not out_audio:
-        raise RuntimeError("TTS returned no audio bytes!")
-
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_bytes(out_audio)
-    magic = out_audio[:4]
-    print(f"Latency       : {time.perf_counter() - t2:.2f}s")
-    print(f"Saved Output  : {args.out}")
-    print(f"File Size     : {len(out_audio):,} bytes (WhatsApp limit: 512 KB)")
-    print(f"Magic Header  : {magic!r} (OggS container = {magic == b'OggS'})")
+    out_audio = verify_tts_sync("E2E Kannada Reply", spoken, detected_lang, settings, live=live_sarvam)
+    if out_audio:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_bytes(out_audio)
+        print(f"Saved Output  : {args.out}")
     print("\nALL-SARVAM END-TO-END TEST COMPLETED SUCCESSFULLY!")
 
 

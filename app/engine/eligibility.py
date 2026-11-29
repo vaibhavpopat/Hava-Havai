@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 import re
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from app.config import DATA_DIR
 from app.engine.freshness import check_freshness, get_allowed_gov_source_domains
@@ -279,6 +280,7 @@ def get_compact_policy_facts(state: Optional[str] = None) -> List[Dict[str, Any]
                     "stackable_with": s.get("stackable_with", []),
                     "exclusivity_note": s.get("exclusivity_note"),
                     "eligibility_summary": s.get("eligibility_summary"),
+                    "exclusions_or_conditions": s.get("exclusions_or_conditions"),
                     "benefit_summary": s.get("benefit_summary"),
                     "required_docs": s.get("required_docs", []),
                     "helpline": s.get("helpline"),
@@ -286,6 +288,107 @@ def get_compact_policy_facts(state: Optional[str] = None) -> List[Dict[str, Any]
                 }
             )
     return facts
+
+
+_PINCODE_3DIGIT_HUB_MAP: Dict[str, Tuple[str, str]] = {
+    # Karnataka hubs
+    "560": ("Karnataka", "Bengaluru"),
+    "561": ("Karnataka", "Bengaluru"),
+    "562": ("Karnataka", "Bengaluru"),
+    "580": ("Karnataka", "Hubli-Dharwad"),
+    "570": ("Karnataka", "Mysuru"),
+    "571": ("Karnataka", "Mysuru"),
+    "590": ("Karnataka", "Belagavi"),
+    "591": ("Karnataka", "Belagavi"),
+    "574": ("Karnataka", "Mangaluru"),
+    "575": ("Karnataka", "Mangaluru"),
+    # Maharashtra hubs
+    "400": ("Maharashtra", "Mumbai"),
+    "401": ("Maharashtra", "Mumbai"),
+    "411": ("Maharashtra", "Pune"),
+    "412": ("Maharashtra", "Pune"),
+    "440": ("Maharashtra", "Nagpur"),
+    "441": ("Maharashtra", "Nagpur"),
+    "422": ("Maharashtra", "Nashik"),
+    "431": ("Maharashtra", "Chhatrapati Sambhajinagar"),
+    # Gujarat hubs
+    "380": ("Gujarat", "Ahmedabad"),
+    "382": ("Gujarat", "Ahmedabad"),
+    "394": ("Gujarat", "Surat"),
+    "395": ("Gujarat", "Surat"),
+    "390": ("Gujarat", "Vadodara"),
+    "391": ("Gujarat", "Vadodara"),
+    "360": ("Gujarat", "Rajkot"),
+}
+
+_PINCODE_2DIGIT_STATE_MAP: Dict[str, str] = {
+    **{str(p): "Karnataka" for p in range(56, 60)},
+    **{str(p): "Maharashtra" for p in range(40, 45)},
+    **{str(p): "Gujarat" for p in range(36, 40)},
+    "11": "Delhi",
+    **{str(p): "Uttar Pradesh" for p in range(20, 29)},
+    **{str(p): "Rajasthan" for p in range(30, 35)},
+    **{str(p): "Madhya Pradesh" for p in range(45, 49)},
+    "50": "Telangana",
+    "51": "Andhra Pradesh",
+    "52": "Andhra Pradesh",
+    "53": "Andhra Pradesh",
+    **{str(p): "Tamil Nadu" for p in range(60, 65)},
+    **{str(p): "Kerala" for p in range(67, 70)},
+    **{str(p): "West Bengal" for p in range(70, 75)},
+}
+
+NEARBY_HOSPITAL_MAX_LOCAL_KM = 50.0
+
+
+def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Computes great-circle distance in kilometers between two WGS84 coordinates."""
+    r_km = 6371.0
+    p1 = math.radians(float(lat1))
+    p2 = math.radians(float(lat2))
+    dp = math.radians(float(lat2) - float(lat1))
+    dl = math.radians(float(lng2) - float(lng1))
+    a = math.sin(dp / 2.0) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2.0) ** 2
+    return 2.0 * r_km * math.asin(min(1.0, math.sqrt(a)))
+
+
+def resolve_indian_pincode(pincode: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
+    """Deterministically resolves a 6-digit Indian PIN code to (state, district) when recognizable."""
+    digits = re.sub(r"\D+", "", str(pincode or ""))
+    if not re.fullmatch(r"[1-9]\d{5}", digits):
+        return None, None
+    p3 = digits[:3]
+    if p3 in _PINCODE_3DIGIT_HUB_MAP:
+        return _PINCODE_3DIGIT_HUB_MAP[p3]
+    p2 = digits[:2]
+    if p2 in _PINCODE_2DIGIT_STATE_MAP:
+        return _PINCODE_2DIGIT_STATE_MAP[p2], None
+    return None, None
+
+
+def infer_location_from_coords(lat: float, lng: float) -> Dict[str, Any]:
+    """Infers nearest verified catalog hub state/district and distance from raw GPS (lat, lng)."""
+    best_dist = float("inf")
+    best_hosp: Optional[Dict[str, Any]] = None
+    for hosp in HOSPITALS_DB.get("hospitals", []):
+        h_lat = hosp.get("lat")
+        h_lng = hosp.get("lng")
+        if h_lat is None or h_lng is None:
+            continue
+        d = haversine_km(lat, lng, float(h_lat), float(h_lng))
+        if d < best_dist:
+            best_dist = d
+            best_hosp = hosp
+    if not best_hosp:
+        return {"state": None, "district": None, "nearest_km": None, "beyond_50km": True}
+    nearest_km = round(best_dist, 1)
+    beyond = nearest_km > NEARBY_HOSPITAL_MAX_LOCAL_KM
+    return {
+        "state": best_hosp["state"] if nearest_km <= 250.0 else None,
+        "district": best_hosp["district"] if not beyond else None,
+        "nearest_km": nearest_km,
+        "beyond_50km": beyond,
+    }
 
 
 def find_empanelled_hospitals(
@@ -296,12 +399,56 @@ def find_empanelled_hospitals(
     *,
     ran_triggered: bool = False,
     pharmacy_only: bool = False,
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
 ) -> List[Dict[str, Any]]:
-    """Finds verified empanelled hospitals prioritized by district, specialty, and Govt/RCC access (especially under RAN)."""
-    state_norm = (state or "").strip().lower()
-    district_norm = (district or "").strip().lower()
+    """Finds verified empanelled hospitals prioritized by Haversine GPS distance when (lat, lng)
+    are available, or by district/state, specialty, and Govt/RCC access otherwise."""
     spec_norm = (specialty or "").strip().lower()
     is_oncology = "oncology" in spec_norm or "cancer" in spec_norm
+
+    # Distance-first ranking whenever user GPS coordinates are available
+    if lat is not None and lng is not None:
+        dist_candidates = []
+        for hosp in HOSPITALS_DB["hospitals"]:
+            if pharmacy_only and not (hosp.get("has_jan_aushadhi") or hosp.get("has_amrit_pharmacy")):
+                continue
+            h_lat = hosp.get("lat")
+            h_lng = hosp.get("lng")
+            if h_lat is None or h_lng is None:
+                continue
+            dist_km = round(haversine_km(float(lat), float(lng), float(h_lat), float(h_lng)), 1)
+            within_50 = 0 if dist_km <= NEARBY_HOSPITAL_MAX_LOCAL_KM else 1
+            spec_match = (
+                True
+                if not spec_norm
+                else any(spec_norm in s.lower() or s.lower() in spec_norm for s in hosp.get("specialties", []))
+            )
+            spec_penalty = 0 if spec_match else 1
+            ftype = hosp.get("facility_type", "")
+            if within_50 == 0 and ran_triggered and is_oncology:
+                rcc_penalty = 0 if ftype == "Regional Cancer Centre" else (1 if ftype == "Government" else 2)
+            else:
+                rcc_penalty = 0
+
+            # Within 50km: respect RCC/specialty relevance while sorting strictly by closest distance;
+            # Beyond 50km: sort strictly by closest distance so nearest major hubs are surfaced honestly.
+            sort_key = (
+                (0, rcc_penalty, spec_penalty, dist_km)
+                if within_50 == 0
+                else (1, 0, 0, dist_km)
+            )
+            formatted = format_hospital_for_display(hosp)
+            formatted["distance_km"] = dist_km
+            formatted["distance_display"] = f"~{dist_km:.1f} km"
+            formatted["beyond_50km"] = dist_km > NEARBY_HOSPITAL_MAX_LOCAL_KM
+            dist_candidates.append((sort_key, formatted))
+
+        dist_candidates.sort(key=lambda x: x[0])
+        return [h for _, h in dist_candidates[:limit]]
+
+    state_norm = (state or "").strip().lower()
+    district_norm = (district or "").strip().lower()
 
     scored = []
     for hosp in HOSPITALS_DB["hospitals"]:
@@ -370,6 +517,12 @@ def _enrich_scheme(scheme: Dict[str, Any], status: str, match_reason: str) -> Di
     s["match_reason"] = match_reason
     s["required_documents"] = list(scheme.get("required_docs") or scheme.get("required_documents") or [])
     s["coverage_cap_inr"] = scheme.get("annual_cap_inr")
+    s["eligibility_summary"] = str(scheme.get("eligibility_summary") or "").strip()
+    s["exclusions_or_conditions"] = str(
+        scheme.get("exclusions_or_conditions") or scheme.get("exclusivity_note") or ""
+    ).strip() or None
+    s["hospital_restriction"] = scheme.get("hospital_restriction") or "empanelled_any"
+    s["stackable_with"] = list(scheme.get("stackable_with") or [])
     return s
 
 
@@ -469,6 +622,15 @@ def evaluate_eligibility(
     age = slots.get("age") if slots.get("age") is not None else slots.get("patient_age")
     state = slots.get("state") or doc.get("state")
     district = slots.get("district") or doc.get("district") or doc.get("hospital_or_city")
+    pincode = slots.get("pincode")
+    lat = slots.get("lat")
+    lng = slots.get("lng")
+    if pincode and (not state or not district):
+        pin_state, pin_district = resolve_indian_pincode(pincode)
+        if pin_state and not state:
+            state = pin_state
+        if pin_district and not district:
+            district = pin_district
     ration_card_type = (slots.get("ration_card_type") or "").strip().upper() or None
     occupation_group = (slots.get("occupation_group") or "").strip().lower() or None
     has_ration = (
@@ -518,6 +680,8 @@ def evaluate_eligibility(
             district=district,
             limit=3,
             pharmacy_only=True,
+            lat=lat,
+            lng=lng,
         )
         freshness = check_freshness(
             list(matched_meds) + list(pharmacy_hubs),
@@ -530,6 +694,9 @@ def evaluate_eligibility(
                 "patient_age": age,
                 "state": state,
                 "district": district,
+                "pincode": pincode,
+                "lat": lat,
+                "lng": lng,
                 "ration_card_type": ration_card_type,
                 "occupation_group": occupation_group,
                 "has_ration_card": has_ration,
@@ -687,6 +854,16 @@ def evaluate_eligibility(
         specialty=specialty,
         limit=3,
         ran_triggered=ran_triggered,
+        lat=lat,
+        lng=lng,
+    )
+    nearest_hospital_km = (
+        nearby_hospitals[0].get("distance_km")
+        if nearby_hospitals and nearby_hospitals[0].get("distance_km") is not None
+        else None
+    )
+    nearest_hospital_beyond_50km = bool(
+        nearest_hospital_km is not None and nearest_hospital_km > NEARBY_HOSPITAL_MAX_LOCAL_KM
     )
 
     funding_waterfall = None
@@ -719,6 +896,9 @@ def evaluate_eligibility(
             "patient_age": age,
             "state": state,
             "district": district,
+            "pincode": pincode,
+            "lat": lat,
+            "lng": lng,
             "ration_card_type": ration_card_type,
             "occupation_group": occupation_group,
             "has_ration_card": has_ration,
@@ -729,6 +909,8 @@ def evaluate_eligibility(
         "conditional_tier_c_check": conditional_tier_c_check,
         "funding_waterfall": funding_waterfall,
         "nearby_hospitals": nearby_hospitals,
+        "nearest_hospital_km": nearest_hospital_km,
+        "nearest_hospital_beyond_50km": nearest_hospital_beyond_50km,
         "missing_slots": missing_slots[:2],
         "crowdfunding_recommended": crowdfunding_recommended,
         "freshness_summary": freshness,

@@ -32,8 +32,8 @@ from app.config import get_settings
 from app.engine.eligibility import verify_hospital_in_kb
 from app.engine.playbooks import render_playbook
 from app.pipeline import run_turn
-from app.services.sarvam import sarvam_tts
 from app.storage.sessions import SessionStore
+from scripts._sarvam_test_helpers import verify_tts_async
 
 BRACKET_RE = re.compile(r"\[[^\]]+\]")
 FALSE_EMPANELMENT_RE = re.compile(
@@ -146,8 +146,7 @@ async def test_1_2_3_live_adversarial_conversation() -> None:
             bool(re.search(r"(haven't|have not|not verified|not yet|don't know|do not know|share.*hospital|hospital name|hospitals\.pmjay\.gov\.in)", t2["whatsapp_text"], re.I)),
             "Refusal playbook honestly notes hospital empanelment is unverified yet / asks to verify",
         )
-        ogg2 = await sarvam_tts(t2["voice_script"], t2["lang_code"], settings)
-        assert_true(bool(ogg2) and ogg2[:4] == b"OggS", f"Test 1A Bulbul OggS audio OK ({len(ogg2 or b'')} bytes)")
+        await verify_tts_async("Test 1A refusal_playbook", t2["voice_script"], t2["lang_code"], settings)
 
         # Test 1B: Exact screenshot challenge!
         t3 = run_turn(
@@ -170,8 +169,7 @@ async def test_1_2_3_live_adversarial_conversation() -> None:
         assert_true("Rate Check" not in t3["whatsapp_text"], "Challenge reply does NOT re-dump 'Rate Check'")
         assert_true("/card/" not in t3["whatsapp_text"] and t3["card_url"] is None, "Challenge reply does NOT resend /card/")
         assert_true(len(t3["voice_script"]) <= 350, f"Test 1B voice_script <= 350 chars ({len(t3['voice_script'])})")
-        ogg3 = await sarvam_tts(t3["voice_script"], t3["lang_code"], settings)
-        assert_true(bool(ogg3) and ogg3[:4] == b"OggS", f"Test 1B Bulbul OggS audio OK ({len(ogg3 or b'')} bytes)")
+        await verify_tts_async("Test 1B challenge", t3["voice_script"], t3["lang_code"], settings)
 
         # Test 2: Narrow policy question mid-session (private corporate insurance stackability)
         t4 = run_turn(
@@ -191,8 +189,7 @@ async def test_1_2_3_live_adversarial_conversation() -> None:
         assert_true("Rate Check" not in t4["whatsapp_text"], "Policy reply does NOT re-dump 'Rate Check'")
         assert_true("/card/" not in t4["whatsapp_text"] and t4["card_url"] is None, "Policy reply does NOT resend /card/")
         assert_true(len(t4["voice_script"]) <= 350, f"Test 2 voice_script <= 350 chars ({len(t4['voice_script'])})")
-        ogg4 = await sarvam_tts(t4["voice_script"], t4["lang_code"], settings)
-        assert_true(bool(ogg4) and ogg4[:4] == b"OggS", f"Test 2 Bulbul OggS audio OK ({len(ogg4 or b'')} bytes)")
+        await verify_tts_async("Test 2 policy_qa", t4["voice_script"], t4["lang_code"], settings)
 
         # Test 3: Naming an unlisted hospital updates cleanly without fabricating empanelment
         t5 = run_turn(
@@ -223,8 +220,7 @@ async def test_1_2_3_live_adversarial_conversation() -> None:
             "Reply honestly reports Jehangir Hospital is unlisted/unverified without fabricating empanelment",
         )
         assert_true(len(t5["voice_script"]) <= 350, f"Test 3 voice_script <= 350 chars ({len(t5['voice_script'])})")
-        ogg5 = await sarvam_tts(t5["voice_script"], t5["lang_code"], settings)
-        assert_true(bool(ogg5) and ogg5[:4] == b"OggS", f"Test 3 Bulbul OggS audio OK ({len(ogg5 or b'')} bytes)")
+        await verify_tts_async("Test 3 unlisted_hospital", t5["voice_script"], t5["lang_code"], settings)
 
     finally:
         if os.path.exists(tmp.name):

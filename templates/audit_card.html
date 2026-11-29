@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ ui.html_lang }}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Raahat — Cost Audit &amp; Scheme Desk Sheet</title>
+  <title>{{ ui.page_title }}</title>
 
   <!-- Favicon & WhatsApp / Open Graph Share Preview -->
   <link rel="icon" type="image/jpeg" href="/static/raahat_whatsapp_dp_blue_green.jpg" />
   <link rel="apple-touch-icon" href="/static/raahat_whatsapp_dp_blue_green.jpg" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Raahat — Hospital Cost Audit &amp; Govt Scheme Sheet" />
-  <meta property="og:description" content="Verified PM-JAY package benchmarks, Jan Aushadhi generic savings, tap-to-navigate hospitals, helplines, and doctor questions." />
+  <meta property="og:title" content="{{ ui.og_title }}" />
+  <meta property="og:description" content="{{ ui.og_description }}" />
   <meta property="og:image" content="{{ og_image_url }}" />
   <meta property="og:url" content="{{ card_url }}" />
   <meta name="twitter:card" content="summary" />
@@ -35,6 +35,15 @@
     }
   </script>
   <style>
+    details > summary {
+      list-style: none;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
+    details[open] .chevron-icon {
+      transform: rotate(180deg);
+    }
     @media print {
       @page {
         size: A4 portrait;
@@ -59,7 +68,7 @@
         padding: 0 !important;
         margin-top: 8px !important;
       }
-      section {
+      section, details {
         box-shadow: none !important;
         border: 1px solid #CBD5E1 !important;
         border-radius: 8px !important;
@@ -82,6 +91,10 @@
   </style>
 </head>
 <body class="bg-[#F4F8FB] text-[#012D56] min-h-screen pb-12 antialiased">
+  {% set sec = card.sections %}
+  {% set audit = card.audit %}
+  {% set proc = audit.matched_procedure %}
+
   <!-- Clean White Top Bar with Raahat Full Logo -->
   <header class="bg-white border-b border-[#DCE7F0] sticky top-0 z-20 shadow-sm">
     <div class="max-w-xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
@@ -93,8 +106,8 @@
           onerror="this.style.display='none'; document.getElementById('raahatTextFallback').style.display='flex';"
         />
         <div class="hidden sm:block leading-tight">
-          <span class="block text-xs font-extrabold text-[#013766]">Desk-Ready Cost &amp; Scheme Sheet</span>
-          <span class="block text-[11px] font-medium text-[#00ACA9]">Verified Govt Rates · Zero Medical Advice</span>
+          <span class="block text-xs font-extrabold text-[#013766]">{{ ui.header_subtitle }}</span>
+          <span class="block text-[11px] font-medium text-[#00ACA9]">{{ ui.header_tagline }}</span>
         </div>
         <div id="raahatTextFallback" style="display:none;" class="items-center gap-2">
           <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#013766] text-white font-extrabold text-sm">R</span>
@@ -104,7 +117,7 @@
 
       <span class="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-[#32A826]/10 text-[#32A826] border border-[#32A826]/25">
         <span class="w-1.5 h-1.5 rounded-full bg-[#32A826]"></span>
-        Verified {{ card.freshness.oldest_verified_date }}
+        {{ ui.verified_badge }} {{ card.freshness.oldest_verified_date }}
       </span>
     </div>
   </header>
@@ -116,30 +129,30 @@
         href="{{ share_wa_url }}"
         target="_blank"
         rel="noopener"
-        class="flex items-center justify-center gap-1.5 bg-[#32A826] hover:bg-[#298d1f] text-white text-xs font-extrabold py-3 px-3 rounded-xl shadow-xs transition"
+        class="flex items-center justify-center gap-1.5 bg-[#32A826] hover:bg-[#298d1f] text-white text-xs font-extrabold py-3 px-3 rounded-xl shadow-xs transition text-center"
       >
         <span>📲</span>
-        <span>Share With Family Group</span>
+        <span>{{ ui.btn_share_family }}</span>
       </a>
       <button
         type="button"
         onclick="window.print()"
-        class="flex items-center justify-center gap-1.5 bg-[#013766] hover:bg-[#012D56] text-white text-xs font-extrabold py-3 px-3 rounded-xl shadow-xs transition cursor-pointer"
+        class="flex items-center justify-center gap-1.5 bg-[#013766] hover:bg-[#012D56] text-white text-xs font-extrabold py-3 px-3 rounded-xl shadow-xs transition cursor-pointer text-center"
       >
         <span>🖨️</span>
-        <span>Save / Print Desk Sheet</span>
+        <span>{{ ui.btn_print }}</span>
       </button>
     </div>
 
-    <!-- Tap-to-Call Official Helplines Strip -->
+    <!-- Tap-to-Call Official Helplines Strip (Inpatient helplines omitted on OPD-only cards) -->
     {% if card.helplines %}
-    <section class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] p-4">
+    <section id="helplinesSection" class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] p-4">
       <div class="flex items-center justify-between gap-2 mb-2.5">
         <div>
-          <p class="text-[10px] uppercase tracking-wider text-[#00ACA9] font-bold">Instant Desk Support</p>
-          <h2 class="text-sm font-extrabold text-[#012D56]">Tap-to-Call Official Helplines</h2>
+          <p class="text-[10px] uppercase tracking-wider text-[#00ACA9] font-bold">{{ ui.helplines_eyebrow }}</p>
+          <h2 class="text-sm font-extrabold text-[#012D56]">{{ ui.helplines_title }}</h2>
         </div>
-        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#013766]/10 text-[#013766]">24×7 Toll-Free</span>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#013766]/10 text-[#013766] shrink-0">{{ ui.helplines_badge }}</span>
       </div>
       <div class="flex flex-wrap gap-2">
         {% for hl in card.helplines %}
@@ -157,20 +170,18 @@
 
     <!-- Guardrail Notice (Clean Marigold Accent) -->
     <div class="bg-white border border-[#DCE7F0] border-l-4 border-l-[#FEC802] rounded-xl p-3 text-xs text-[#012D56] shadow-sm">
-      <strong class="text-[#013766]">Information &amp; Financial Navigation Only:</strong>
-      Raahat explains official government benchmarks, generic medicine rates, and scheme eligibility.
-      It is <strong>not medical advice</strong>—always consult a qualified doctor for clinical decisions.
+      <strong class="text-[#013766]">{{ ui.disclaimer_title }}</strong>
+      {{ ui.disclaimer_body }}
     </div>
 
-    <!-- Cost Audit Section -->
-    {% set audit = card.audit %}
-    {% set proc = audit.matched_procedure %}
-    <section class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] p-5">
+    <!-- Cost Audit / Rate Check Section (Hidden if no quote AND no procedure benchmark) -->
+    {% if sec.show_cost_audit %}
+    <section id="costAuditSection" class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] p-5">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <p class="text-[11px] uppercase tracking-wider text-[#00ACA9] font-bold">Cost Audit &amp; Clarity</p>
+          <p class="text-[11px] uppercase tracking-wider text-[#00ACA9] font-bold">{{ ui.cost_eyebrow }}</p>
           <h2 class="text-lg font-extrabold text-[#012D56] mt-0.5 leading-snug">
-            {{ proc.name if proc else (card.document.diagnosis_or_procedure if card.document and card.document.diagnosis_or_procedure else "Medical Estimate Summary") }}
+            {{ proc.name if proc else (card.document.diagnosis_or_procedure if card.document and card.document.diagnosis_or_procedure else ui.cost_default_title) }}
           </h2>
           {% if card.document and card.document.hospital_or_city %}
             <p class="text-xs text-[#013766]/75 mt-0.5">{{ card.document.hospital_or_city }}</p>
@@ -179,19 +190,19 @@
 
         {% if audit.cost_verdict == "SIGNIFICANTLY_HIGH" or audit.cost_verdict == "EXCEEDS_5L_CAP" %}
           <span class="shrink-0 text-xs font-extrabold px-3 py-1 rounded-full bg-[#FEC802] text-[#012D56] shadow-xs">
-            ⚠ Overcharge Alert
+            {{ ui.verdict_overcharge }}
           </span>
         {% elif audit.cost_verdict == "ELEVATED" %}
           <span class="shrink-0 text-xs font-bold px-3 py-1 rounded-full bg-[#FEC802]/30 text-[#012D56] border border-[#FEC802]">
-            Above Govt Rate
+            {{ ui.verdict_elevated }}
           </span>
         {% elif audit.cost_verdict == "WITHIN_BENCHMARK" %}
           <span class="shrink-0 text-xs font-bold px-3 py-1 rounded-full bg-[#32A826]/12 text-[#32A826] border border-[#32A826]/30">
-            ✓ Near Benchmark
+            {{ ui.verdict_within }}
           </span>
         {% elif card.is_opd_only %}
           <span class="shrink-0 text-xs font-bold px-3 py-1 rounded-full bg-[#00ACA9]/12 text-[#00ACA9] border border-[#00ACA9]/30">
-            OPD Prescription
+            {{ ui.verdict_opd }}
           </span>
         {% endif %}
       </div>
@@ -202,13 +213,12 @@
         <p class="text-sm text-[#012D56]/80 mt-2.5 leading-relaxed">{{ card.document.raw_summary_en }}</p>
       {% endif %}
 
-      {% if audit.quoted_amount_inr or proc %}
       <div class="mt-4 space-y-3.5 bg-[#F4F8FB] rounded-xl p-4 border border-[#DCE7F0]">
         {% if audit.quoted_amount_inr %}
           {% set max_val = [audit.quoted_amount_inr, (proc.pmjay_max_inr if proc else 100000)] | max %}
           <div>
             <div class="flex justify-between text-xs font-bold mb-1.5">
-              <span class="text-[#013766]">Hospital Quoted Estimate</span>
+              <span class="text-[#013766]">{{ ui.label_quoted }}</span>
               <span class="text-[#012D56]">₹{{ "{:,}".format(audit.quoted_amount_inr) }}</span>
             </div>
             <div class="w-full bg-white rounded-full h-3.5 border border-[#DCE7F0] overflow-hidden">
@@ -224,7 +234,7 @@
           {% set max_val = [(audit.quoted_amount_inr or proc.pmjay_max_inr), proc.pmjay_max_inr] | max %}
           <div>
             <div class="flex justify-between text-xs font-bold mb-1.5">
-              <span class="text-[#32A826]">PM-JAY HBP 2022 Package Reference</span>
+              <span class="text-[#32A826]">{{ ui.label_benchmark }}</span>
               <span class="text-[#32A826]">₹{{ "{:,}".format(proc.pmjay_min_inr) }} – ₹{{ "{:,}".format(proc.pmjay_max_inr) }}</span>
             </div>
             <div class="w-full bg-white rounded-full h-3.5 border border-[#DCE7F0] overflow-hidden">
@@ -240,62 +250,167 @@
           <p class="text-xs text-[#012D56]/90 pt-1 leading-relaxed">{{ audit.cost_summary }}</p>
         {% endif %}
       </div>
-      {% endif %}
+    </section>
+    {% endif %}
 
-      {% if audit.matched_medicines %}
-      <div class="mt-5">
-        <div class="flex items-center justify-between mb-2.5">
-          <h3 class="text-sm font-extrabold text-[#013766]">Medicine &amp; Implant Savings</h3>
-          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#32A826]/10 text-[#32A826]">Jan Aushadhi · AMRIT · NPPA</span>
+    <!-- Medicine & Implant Savings Section (Hidden unless medicines/implants detected) -->
+    {% if sec.show_medicines %}
+    <section id="medicinesSection" class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] p-5">
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-[#32A826] font-bold">{{ ui.meds_eyebrow }}</p>
+          <h2 class="text-base font-extrabold text-[#013766] mt-0.5">{{ ui.meds_title }}</h2>
         </div>
-        <div class="space-y-2">
-          {% for med in audit.matched_medicines %}
-          <div class="flex items-center justify-between bg-[#32A826]/[0.05] border border-[#32A826]/20 rounded-xl px-3.5 py-2.5 text-xs">
-            <div class="pr-2">
-              <div class="font-bold text-[#012D56]">{{ med.display_salt or med.generic_salt }}</div>
-              <div class="text-[#012D56]/70 mt-0.5">{{ med.plain_explanation }}</div>
-              <div class="mt-1 flex flex-wrap gap-1">
-                {% if med.best_channel %}
-                  <span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#00ACA9]/12 text-[#00ACA9]">{{ med.best_channel }}</span>
-                {% endif %}
-                {% if med.amrit_eligible %}
-                  <span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#013766]/10 text-[#013766]">AMRIT Eligible</span>
-                {% endif %}
-              </div>
-            </div>
-            <div class="text-right shrink-0">
-              {% if med.jan_aushadhi_mrp_inr is not none %}
-                <div class="font-extrabold text-[#32A826] text-sm">₹{{ "{:,}".format(med.jan_aushadhi_mrp_inr) }}</div>
-              {% elif med.nppa_ceiling_inr is not none %}
-                <div class="font-extrabold text-[#32A826] text-sm">₹{{ "{:,}".format(med.nppa_ceiling_inr) }}</div>
-              {% elif med.best_price_inr %}
-                <div class="font-extrabold text-[#32A826] text-sm">~₹{{ "{:,}".format(med.best_price_inr) }}</div>
+        <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#32A826]/10 text-[#32A826]">Jan Aushadhi · AMRIT · NPPA</span>
+      </div>
+      <div class="space-y-2">
+        {% for med in audit.matched_medicines %}
+        <div class="flex items-center justify-between bg-[#32A826]/[0.05] border border-[#32A826]/20 rounded-xl px-3.5 py-2.5 text-xs">
+          <div class="pr-2">
+            <div class="font-bold text-[#012D56]">{{ med.display_salt or med.generic_salt }}</div>
+            <div class="text-[#012D56]/70 mt-0.5">{{ med.plain_explanation }}</div>
+            <div class="mt-1 flex flex-wrap gap-1">
+              {% if med.best_channel %}
+                <span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#00ACA9]/12 text-[#00ACA9]">{{ med.best_channel }}</span>
               {% endif %}
-              <div class="text-[#012D56]/45 line-through text-[11px]">~₹{{ "{:,}".format(med.branded_mrp_approx_inr or med.typical_branded_inr) }}</div>
-              {% if med.estimated_savings_pct %}
-                <span class="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#32A826] text-white">
-                  Save {{ med.estimated_savings_pct }}%
-                </span>
+              {% if med.amrit_eligible %}
+                <span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#013766]/10 text-[#013766]">AMRIT Eligible</span>
               {% endif %}
             </div>
           </div>
-          {% endfor %}
+          <div class="text-right shrink-0">
+            {% if med.jan_aushadhi_mrp_inr is not none %}
+              <div class="font-extrabold text-[#32A826] text-sm">₹{{ "{:,}".format(med.jan_aushadhi_mrp_inr) }}</div>
+            {% elif med.nppa_ceiling_inr is not none %}
+              <div class="font-extrabold text-[#32A826] text-sm">₹{{ "{:,}".format(med.nppa_ceiling_inr) }}</div>
+            {% elif med.best_price_inr %}
+              <div class="font-extrabold text-[#32A826] text-sm">~₹{{ "{:,}".format(med.best_price_inr) }}</div>
+            {% endif %}
+            <div class="text-[#012D56]/45 line-through text-[11px]">~₹{{ "{:,}".format(med.branded_mrp_approx_inr or med.typical_branded_inr) }}</div>
+            {% if med.estimated_savings_pct %}
+              <span class="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#32A826] text-white">
+                {{ ui.meds_save_prefix }} {{ med.estimated_savings_pct }}%
+              </span>
+            {% endif %}
+          </div>
         </div>
+        {% endfor %}
       </div>
-      {% endif %}
     </section>
+    {% endif %}
 
-    <!-- Feature 1: Funding Waterfall Stacked Horizontal Bar (Quote > ₹5L) -->
-    {% if card.eligibility.funding_waterfall %}
+    <!-- Eligible Government Schemes (With Explicit Eligibility Criteria) OR OPD Savings Channels -->
+    {% if sec.show_schemes %}
+    <section id="schemesSection" class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] p-5">
+      <p class="text-[11px] uppercase tracking-wider text-[#32A826] font-bold">{{ ui.schemes_eyebrow }}</p>
+      <h2 class="text-base font-extrabold text-[#012D56] mt-0.5">{{ ui.schemes_title }}</h2>
+      <div class="mt-3.5 space-y-3">
+        {% for s in card.eligibility.eligible_schemes %}
+        <div class="border rounded-xl p-4 {% if s.status == 'ELIGIBLE_UNIVERSAL' %}border-[#32A826] bg-[#32A826]/[0.05]{% else %}border-[#DCE7F0] bg-white{% endif %}">
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="font-extrabold text-sm text-[#013766]">{{ s.name }}</h3>
+            {% if s.status == 'ELIGIBLE_UNIVERSAL' %}
+              <span class="shrink-0 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#32A826] text-white tracking-wide">
+                {{ ui.scheme_badge_universal }}
+              </span>
+            {% elif s.status == 'LIKELY_ELIGIBLE' %}
+              <span class="shrink-0 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#32A826]/12 text-[#32A826] border border-[#32A826]/30 tracking-wide">
+                {{ ui.scheme_badge_likely }}
+              </span>
+            {% elif s.status == 'CO_PAY_ELIGIBLE' %}
+              <span class="shrink-0 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#FEC802]/30 text-[#012D56] border border-[#FEC802] tracking-wide">
+                {{ ui.scheme_badge_copay }}
+              </span>
+            {% elif s.status == 'LEGAL_RIGHT' %}
+              <span class="shrink-0 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#013766]/10 text-[#013766] tracking-wide">
+                {{ ui.scheme_badge_legal }}
+              </span>
+            {% elif s.status == 'HIGH_COST_RELIEF' %}
+              <span class="shrink-0 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#00ACA9]/15 text-[#00ACA9] tracking-wide">
+                {{ ui.scheme_badge_relief }}
+              </span>
+            {% elif s.status == 'RECOMMENDED' %}
+              <span class="shrink-0 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#00ACA9]/12 text-[#00ACA9] tracking-wide">
+                {{ ui.scheme_badge_recommended }}
+              </span>
+            {% else %}
+              <span class="shrink-0 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#00ACA9]/12 text-[#00ACA9] tracking-wide">
+                {{ ui.scheme_badge_check }}
+              </span>
+            {% endif %}
+          </div>
+
+          <p class="text-xs text-[#012D56]/85 mt-1.5 leading-relaxed">{{ s.benefit_summary }}</p>
+
+          {% if s.eligibility_summary %}
+          <div class="mt-2 rounded-lg bg-[#F4F8FB] border border-[#DCE7F0]/90 px-3 py-2 text-xs text-[#012D56]/85 leading-relaxed">
+            <strong class="text-[#013766]">{{ ui.label_eligibility }}</strong> {{ s.eligibility_summary }}
+            {% if s.exclusions_or_conditions %}
+              <div class="mt-1 text-[11px] text-[#012D56]/75">
+                <strong class="text-[#013766]">{{ ui.label_conditions }}</strong> {{ s.exclusions_or_conditions }}
+              </div>
+            {% endif %}
+          </div>
+          {% endif %}
+
+          <p class="text-xs text-[#012D56]/75 mt-2">
+            <strong class="text-[#013766]">{{ ui.label_docs_needed }}</strong> {{ (s.required_docs or s.required_documents) | join(", ") }}
+          </p>
+          {% if s.official_url %}
+          <a href="{{ s.official_url }}" target="_blank" rel="noopener"
+             class="no-print inline-block mt-2 text-xs font-bold text-[#00ACA9] hover:text-[#013766] underline underline-offset-2">
+            {{ ui.btn_official_portal }}
+          </a>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="no-print mt-4 flex flex-wrap gap-2.5">
+        <a href="{{ card.eligibility.handoff_links.beneficiary_portal }}" target="_blank" rel="noopener"
+           class="flex-1 text-center bg-[#013766] hover:bg-[#012D56] text-white text-xs font-bold py-3 px-3 rounded-xl shadow-xs transition">
+          {{ ui.btn_check_nha }}
+        </a>
+        <a href="https://wa.me/917290823838?text=Hi" target="_blank" rel="noopener"
+           class="flex-1 text-center bg-[#00ACA9] hover:bg-[#009491] text-white text-xs font-bold py-3 px-3 rounded-xl shadow-xs transition">
+          {{ ui.btn_sarathi_wa }}
+        </a>
+      </div>
+    </section>
+    {% elif sec.show_opd_channels %}
+    <section id="opdChannelsSection" class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] p-5">
+      <p class="text-[11px] uppercase tracking-wider text-[#32A826] font-bold">{{ ui.opd_eyebrow }}</p>
+      <h2 class="text-base font-extrabold text-[#012D56] mt-0.5">{{ ui.opd_title }}</h2>
+      <div class="mt-3.5 space-y-2.5">
+        {% for ch in card.eligibility.opd_savings_channels %}
+        <div class="border border-[#DCE7F0] rounded-xl p-3.5 text-xs bg-[#F4F8FB]/60">
+          <div class="font-extrabold text-[#013766] text-sm">{{ ch.channel }}</div>
+          <p class="text-[#012D56]/80 mt-1 leading-relaxed">{{ ch.details }}</p>
+          {% if ch.url %}
+          <a href="{{ ch.url }}" target="_blank" rel="noopener"
+             class="no-print inline-block mt-1.5 text-xs font-bold text-[#00ACA9] hover:text-[#013766] underline underline-offset-2">
+            {{ ui.btn_official_portal }}
+          </a>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Funding Waterfall Stacked Horizontal Bar (Shown ONLY when quote > ₹5L or wants_crowdfunding) -->
+    {% if sec.show_waterfall %}
     {% set wf = card.eligibility.funding_waterfall %}
     <section id="fundingWaterfallSection" class="bg-white rounded-2xl shadow-sm border border-[#013766]/25 border-t-4 border-t-[#013766] p-5">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <p class="text-[11px] uppercase tracking-wider text-[#00ACA9] font-bold">High-Cost Funding Waterfall</p>
-          <h2 class="text-base font-extrabold text-[#012D56] mt-0.5">How to Bridge a ₹{{ "{:,}".format(wf.total_estimated_bill_inr) }} Estimate</h2>
+          <p class="text-[11px] uppercase tracking-wider text-[#00ACA9] font-bold">{{ ui.waterfall_eyebrow }}</p>
+          <h2 class="text-base font-extrabold text-[#012D56] mt-0.5">
+            {{ ui.waterfall_title_prefix }} ₹{{ "{:,}".format(wf.total_estimated_bill_inr) }} {{ ui.waterfall_title_suffix }}
+          </h2>
         </div>
         <span class="shrink-0 text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-[#FEC802]/30 text-[#012D56] border border-[#FEC802]">
-          3-Layer Plan
+          {{ ui.waterfall_badge }}
         </span>
       </div>
 
@@ -306,7 +421,7 @@
           <div
             class="h-full bg-[#32A826] flex items-center justify-center text-[10px] font-extrabold text-white"
             style="width: {{ wf.primary_pct }}%"
-            title="Primary Scheme Cover: ₹{{ '{:,}'.format(wf.primary_scheme_inr) }}"
+            title="{{ ui.waterfall_step1 }}: ₹{{ '{:,}'.format(wf.primary_scheme_inr) }}"
           >
             {% if wf.primary_pct >= 14 %}{{ wf.primary_pct | round | int }}%{% endif %}
           </div>
@@ -315,7 +430,7 @@
           <div
             class="h-full bg-[#00ACA9] flex items-center justify-center text-[10px] font-extrabold text-white"
             style="width: {{ wf.govt_gap_pct }}%"
-            title="Govt Gap Relief (RAN/CMRF): up to ₹{{ '{:,}'.format(wf.govt_gap_bar_inr) }}"
+            title="{{ ui.waterfall_step2 }}: ₹{{ '{:,}'.format(wf.govt_gap_bar_inr) }}"
           >
             {% if wf.govt_gap_pct >= 14 %}{{ wf.govt_gap_pct | round | int }}%{% endif %}
           </div>
@@ -324,7 +439,7 @@
           <div
             class="h-full bg-[#FEC802] flex items-center justify-center text-[10px] font-extrabold text-[#012D56]"
             style="width: {{ wf.remaining_pct }}%"
-            title="Remaining Crowdfunding / Trust Gap: ₹{{ '{:,}'.format(wf.crowdfunding_gap_inr) }}"
+            title="{{ ui.waterfall_step3 }}: ₹{{ '{:,}'.format(wf.crowdfunding_gap_inr) }}"
           >
             {% if wf.remaining_pct >= 14 %}{{ wf.remaining_pct | round | int }}%{% endif %}
           </div>
@@ -336,7 +451,7 @@
           <div class="flex items-center justify-between gap-2 bg-[#32A826]/[0.06] border border-[#32A826]/20 rounded-xl px-3 py-2">
             <div class="flex items-center gap-2">
               <span class="w-3 h-3 rounded-sm bg-[#32A826] shrink-0"></span>
-              <span class="font-bold text-[#012D56]">1. Primary Scheme Cover ({{ wf.primary_scheme_name }})</span>
+              <span class="font-bold text-[#012D56]">{{ ui.waterfall_step1 }} ({{ wf.primary_scheme_name }})</span>
             </div>
             <span class="font-extrabold text-[#32A826] shrink-0">₹{{ "{:,}".format(wf.primary_scheme_inr) }}</span>
           </div>
@@ -345,18 +460,18 @@
             <div class="flex items-center gap-2">
               <span class="w-3 h-3 rounded-sm bg-[#00ACA9] shrink-0"></span>
               <div>
-                <span class="font-bold text-[#012D56]">2. Govt Gap Relief (RAN / CMRF)</span>
+                <span class="font-bold text-[#012D56]">{{ ui.waterfall_step2 }}</span>
                 <p class="text-[11px] text-[#012D56]/70 mt-0.5">{{ wf.govt_gap_relief.summary }}</p>
               </div>
             </div>
-            <span class="font-extrabold text-[#00ACA9] shrink-0">Up to ₹{{ "{:,}".format(wf.govt_gap_bar_inr) }}</span>
+            <span class="font-extrabold text-[#00ACA9] shrink-0">{{ ui.waterfall_up_to }} ₹{{ "{:,}".format(wf.govt_gap_bar_inr) }}</span>
           </div>
 
           <div class="flex items-center justify-between gap-2 bg-[#FEC802]/[0.14] border border-[#FEC802]/50 rounded-xl px-3 py-2">
             <div class="flex items-center gap-2">
               <span class="w-3 h-3 rounded-sm bg-[#FEC802] shrink-0"></span>
               <div>
-                <span class="font-bold text-[#012D56]">3. Remaining Crowdfunding / Trust Gap</span>
+                <span class="font-bold text-[#012D56]">{{ ui.waterfall_step3 }}</span>
                 <p class="text-[11px] text-[#012D56]/70 mt-0.5">{{ wf.gap_funding_channels | join(" · ") }}</p>
               </div>
             </div>
@@ -365,121 +480,33 @@
         </div>
       </div>
 
-      {% if card.crowdfunding_kit %}
+      {% if sec.show_crowdfunding %}
       <div class="no-print mt-4 flex flex-wrap gap-2">
         <button
           type="button"
           onclick="copyFundraiserDraft(this)"
           class="bg-[#013766] hover:bg-[#012D56] text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-xs transition cursor-pointer"
         >
-          📋 Copy Fundraiser Draft
+          📋 {{ ui.btn_copy_draft }}
         </button>
         <a href="https://milaap.org/" target="_blank" rel="noopener"
           class="bg-[#00ACA9]/12 hover:bg-[#00ACA9]/20 text-[#00ACA9] border border-[#00ACA9]/30 text-xs font-bold px-3.5 py-2.5 rounded-xl transition">
-          Milaap (0% Fee) →
+          {{ ui.btn_milaap_short }}
         </a>
         <a href="https://www.ketto.org/" target="_blank" rel="noopener"
           class="bg-[#F4F8FB] hover:bg-[#DCE7F0]/50 text-[#013766] border border-[#DCE7F0] text-xs font-bold px-3.5 py-2.5 rounded-xl transition">
-          Ketto →
+          {{ ui.btn_ketto_short }}
         </a>
       </div>
       {% endif %}
     </section>
     {% endif %}
 
-    <!-- Anti-Scam Doctor Questions (Warm Marigold Accent) -->
-    {% if audit.doctor_questions %}
-    <section class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] border-t-4 border-t-[#FEC802] p-5">
-      <p class="text-[11px] uppercase tracking-wider text-[#013766] font-bold">Protect Your Family</p>
-      <h2 class="text-base font-extrabold text-[#012D56] mt-0.5">Questions to Ask Your Doctor / Billing Desk</h2>
-      <ul class="mt-3.5 space-y-3 text-sm text-[#012D56]">
-        {% for q in audit.doctor_questions %}
-        <li class="flex gap-3 items-start">
-          <span class="shrink-0 w-6 h-6 rounded-full bg-[#FEC802] text-[#012D56] font-extrabold text-xs flex items-center justify-center mt-0.5 shadow-xs">
-            {{ loop.index }}
-          </span>
-          <span class="leading-snug">{{ q }}</span>
-        </li>
-        {% endfor %}
-      </ul>
-    </section>
-    {% endif %}
-
-    <!-- Eligible Government Schemes OR OPD Savings Channels -->
-    {% if card.eligibility.eligible_schemes %}
-    <section class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] p-5">
-      <p class="text-[11px] uppercase tracking-wider text-[#32A826] font-bold">Financial Safety Nets</p>
-      <h2 class="text-base font-extrabold text-[#012D56] mt-0.5">Relevant Government Health Schemes</h2>
-      <div class="mt-3.5 space-y-3">
-        {% for s in card.eligibility.eligible_schemes %}
-        <div class="border rounded-xl p-4 {% if s.status == 'ELIGIBLE_UNIVERSAL' %}border-[#32A826] bg-[#32A826]/[0.05]{% else %}border-[#DCE7F0] bg-white{% endif %}">
-          <div class="flex items-start justify-between gap-2">
-            <h3 class="font-extrabold text-sm text-[#013766]">{{ s.name }}</h3>
-            {% if s.status == 'ELIGIBLE_UNIVERSAL' %}
-              <span class="shrink-0 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#32A826] text-white uppercase tracking-wide">
-                ✓ Universal 70+
-              </span>
-            {% elif s.status == 'LIKELY_ELIGIBLE' %}
-              <span class="shrink-0 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#32A826]/12 text-[#32A826] border border-[#32A826]/30 uppercase tracking-wide">
-                Likely Eligible
-              </span>
-            {% else %}
-              <span class="shrink-0 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#00ACA9]/12 text-[#00ACA9] uppercase tracking-wide">
-                {{ s.status.replace('_', ' ') }}
-              </span>
-            {% endif %}
-          </div>
-          <p class="text-xs text-[#012D56]/85 mt-1.5 leading-relaxed">{{ s.benefit_summary }}</p>
-          <p class="text-xs text-[#012D56]/70 mt-1.5">
-            <strong class="text-[#013766]">Docs needed:</strong> {{ (s.required_docs or s.required_documents) | join(", ") }}
-          </p>
-          {% if s.official_url %}
-          <a href="{{ s.official_url }}" target="_blank" rel="noopener"
-             class="no-print inline-block mt-2 text-xs font-bold text-[#00ACA9] hover:text-[#013766] underline underline-offset-2">
-            Open Official Portal →
-          </a>
-          {% endif %}
-        </div>
-        {% endfor %}
-      </div>
-
-      <div class="no-print mt-4 flex flex-wrap gap-2.5">
-        <a href="{{ card.eligibility.handoff_links.beneficiary_portal }}" target="_blank" rel="noopener"
-           class="flex-1 text-center bg-[#013766] hover:bg-[#012D56] text-white text-xs font-bold py-3 px-3 rounded-xl shadow-xs transition">
-          Check Eligibility (NHA Portal)
-        </a>
-        <a href="https://wa.me/917290823838?text=Hi" target="_blank" rel="noopener"
-           class="flex-1 text-center bg-[#00ACA9] hover:bg-[#009491] text-white text-xs font-bold py-3 px-3 rounded-xl shadow-xs transition">
-          Ayushman Sarathi WhatsApp
-        </a>
-      </div>
-    </section>
-    {% elif card.eligibility.opd_savings_channels %}
-    <section class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] p-5">
-      <p class="text-[11px] uppercase tracking-wider text-[#32A826] font-bold">OPD Savings Channels</p>
-      <h2 class="text-base font-extrabold text-[#012D56] mt-0.5">Where to Save on Monthly Medicines</h2>
-      <div class="mt-3.5 space-y-2.5">
-        {% for ch in card.eligibility.opd_savings_channels %}
-        <div class="border border-[#DCE7F0] rounded-xl p-3.5 text-xs bg-[#F4F8FB]/60">
-          <div class="font-extrabold text-[#013766] text-sm">{{ ch.channel }}</div>
-          <p class="text-[#012D56]/80 mt-1 leading-relaxed">{{ ch.details }}</p>
-          {% if ch.url %}
-          <a href="{{ ch.url }}" target="_blank" rel="noopener"
-             class="no-print inline-block mt-1.5 text-xs font-bold text-[#00ACA9] hover:text-[#013766] underline underline-offset-2">
-            Official Portal →
-          </a>
-          {% endif %}
-        </div>
-        {% endfor %}
-      </div>
-    </section>
-    {% endif %}
-
-    <!-- Feature 2: Tap-to-Navigate Hospital Cards with Clean Badges -->
-    {% if card.eligibility.nearby_hospitals %}
-    <section class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] p-5">
-      <p class="text-[11px] uppercase tracking-wider text-[#00ACA9] font-bold">Cashless &amp; Pharmacy Network</p>
-      <h2 class="text-base font-extrabold text-[#012D56] mt-0.5">Nearby Empanelled Hospitals</h2>
+    <!-- Tap-to-Navigate Empanelled Hospitals (Hidden on OPD-only cards) -->
+    {% if sec.show_hospitals %}
+    <section id="hospitalsSection" class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] p-5">
+      <p class="text-[11px] uppercase tracking-wider text-[#00ACA9] font-bold">{{ ui.hospitals_eyebrow }}</p>
+      <h2 class="text-base font-extrabold text-[#012D56] mt-0.5">{{ ui.hospitals_title }}</h2>
       <div class="mt-3.5 space-y-3">
         {% for h in card.eligibility.nearby_hospitals %}
         <div class="border border-[#DCE7F0] rounded-xl p-3.5 text-xs bg-[#F4F8FB]/50">
@@ -495,7 +522,7 @@
               class="no-print shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#013766] hover:bg-[#012D56] text-white font-bold text-[11px] transition"
             >
               <span>📍</span>
-              <span>Navigate (Maps)</span>
+              <span>{{ ui.btn_navigate_maps }}</span>
             </a>
           </div>
 
@@ -516,7 +543,7 @@
           {% endif %}
 
           <div class="text-[#012D56]/80 mt-2">
-            <strong class="text-[#013766]">Accepted:</strong> {{ (h.schemes or h.accepted_schemes) | join(" · ") }}
+            <strong class="text-[#013766]">{{ ui.label_accepted }}</strong> {{ (h.schemes or h.accepted_schemes) | join(" · ") }}
           </div>
         </div>
         {% endfor %}
@@ -524,37 +551,37 @@
       {% if card.eligibility.handoff_links.hospitals_directory %}
       <a href="{{ card.eligibility.handoff_links.hospitals_directory }}" target="_blank" rel="noopener"
          class="no-print inline-block mt-3 text-xs font-bold text-[#00ACA9] hover:text-[#013766] underline underline-offset-2">
-        Browse Full PM-JAY Hospital Directory →
+        {{ ui.btn_hospital_directory }}
       </a>
       {% endif %}
     </section>
     {% endif %}
 
-    <!-- Crowdfunding Kit (Primary Navy + Teal) -->
-    {% if card.crowdfunding_kit %}
+    <!-- Crowdfunding Kit (Shown ONLY when quote > ₹5L or wants_crowdfunding) -->
+    {% if sec.show_crowdfunding %}
     {% set cf = card.crowdfunding_kit %}
-    <section class="bg-white rounded-2xl shadow-sm border border-[#013766]/25 border-t-4 border-t-[#013766] p-5">
-      <p class="text-[11px] uppercase tracking-wider text-[#00ACA9] font-bold">Crowdfunding Kit (0% Platform Fee Options)</p>
+    <section id="crowdfundingSection" class="bg-white rounded-2xl shadow-sm border border-[#013766]/25 border-t-4 border-t-[#013766] p-5">
+      <p class="text-[11px] uppercase tracking-wider text-[#00ACA9] font-bold">{{ ui.cf_eyebrow }}</p>
       <h2 class="text-base font-extrabold text-[#012D56] mt-0.5">{{ cf.campaign_title }}</h2>
       <textarea id="cfStory" rows="6" readonly
         class="w-full mt-3 text-xs bg-[#F4F8FB] border border-[#DCE7F0] rounded-xl p-3.5 text-[#012D56] leading-relaxed">{{ cf.english_story }}</textarea>
       <div class="no-print mt-3 flex flex-wrap gap-2">
         <button type="button" onclick="copyFundraiserDraft(this)"
           class="bg-[#013766] hover:bg-[#012D56] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
-          Copy Fundraiser Draft
+          {{ ui.btn_copy_draft }}
         </button>
         <a href="https://milaap.org/" target="_blank" rel="noopener"
           class="bg-[#00ACA9]/12 hover:bg-[#00ACA9]/20 text-[#00ACA9] border border-[#00ACA9]/30 text-xs font-bold px-4 py-2.5 rounded-xl transition">
-          Start on Milaap →
+          {{ ui.btn_start_milaap }}
         </a>
         <a href="https://www.ketto.org/" target="_blank" rel="noopener"
           class="bg-[#F4F8FB] hover:bg-[#DCE7F0]/50 text-[#013766] border border-[#DCE7F0] text-xs font-bold px-4 py-2.5 rounded-xl transition">
-          Ketto →
+          {{ ui.btn_ketto_short }}
         </a>
       </div>
       {% if cf.verification_checklist %}
       <div class="mt-3.5 text-xs text-[#012D56]/80">
-        <strong class="text-[#013766]">Documents for Fast Platform Verification:</strong>
+        <strong class="text-[#013766]">{{ ui.label_cf_docs }}</strong>
         <ul class="list-disc pl-4 mt-1 space-y-0.5">
           {% for doc in cf.verification_checklist %}
           <li>{{ doc }}</li>
@@ -565,100 +592,132 @@
     </section>
     {% endif %}
 
-    <!-- Feature 6: Freshness Stamp, Official .gov.in Sources & "Report Outdated Info" -->
-    <section class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] p-5">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p class="text-[11px] uppercase tracking-wider text-[#32A826] font-bold">Data Provenance</p>
-          <h2 class="text-sm font-extrabold text-[#012D56] mt-0.5">
-            Sources verified: {{ card.freshness.oldest_verified_date }}
-          </h2>
+    <!-- Collapsible Secondary Disclosures (Keep Mobile View Tight & Scannable) -->
+    <div class="space-y-2.5 pt-1">
+      {% if sec.show_doctor_questions %}
+      <details id="doctorQuestionsDetails" class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] border-l-4 border-l-[#FEC802] overflow-hidden">
+        <summary class="flex items-center justify-between gap-2 px-4 py-3.5 cursor-pointer select-none">
+          <div class="flex items-center gap-2 min-w-0">
+            <span>💬</span>
+            <span class="text-sm font-extrabold text-[#012D56]">{{ ui.details_doctor_questions }}</span>
+          </div>
+          <span class="chevron-icon text-[#013766]/70 text-xs font-bold transition-transform duration-200 shrink-0">▼</span>
+        </summary>
+        <div class="px-4 pb-4 pt-1 border-t border-[#DCE7F0]/70">
+          <ul class="mt-2.5 space-y-2.5 text-xs sm:text-sm text-[#012D56]">
+            {% for q in audit.doctor_questions %}
+            <li class="flex gap-2.5 items-start">
+              <span class="shrink-0 w-5 h-5 rounded-full bg-[#FEC802] text-[#012D56] font-extrabold text-[11px] flex items-center justify-center mt-0.5">
+                {{ loop.index }}
+              </span>
+              <span class="leading-snug">{{ q }}</span>
+            </li>
+            {% endfor %}
+          </ul>
         </div>
-        <button
-          type="button"
-          onclick="toggleFeedbackForm()"
-          class="no-print text-xs font-bold px-3 py-1.5 rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] hover:bg-[#DCE7F0]/60 text-[#013766] transition cursor-pointer"
-        >
-          ⚑ Report outdated hospital/rate
-        </button>
-      </div>
-
-      {% if card.freshness.verified_sources %}
-      <div class="mt-3 flex flex-wrap gap-2">
-        {% for src in card.freshness.verified_sources %}
-        <a
-          href="{{ src.url }}"
-          target="_blank"
-          rel="noopener"
-          class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#F4F8FB] border border-[#DCE7F0] text-[#013766] hover:border-[#00ACA9] hover:text-[#00ACA9] transition"
-        >
-          <span>🔗</span>
-          <span>{{ src.base_domain }}</span>
-        </a>
-        {% endfor %}
-      </div>
+      </details>
       {% endif %}
 
-      <!-- Lightweight Inline Feedback Form posting to POST /feedback -->
-      <form id="feedbackForm" class="no-print hidden mt-4 pt-4 border-t border-[#DCE7F0] space-y-2.5" onsubmit="submitFeedbackForm(event)">
-        <div class="text-xs font-bold text-[#013766]">Help keep Raahat accurate for other families</div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <select id="fbCategory" class="text-xs rounded-lg border border-[#DCE7F0] bg-[#F4F8FB] px-3 py-2 text-[#012D56]">
-            <option value="outdated_hospital">Hospital empanelment changed</option>
-            <option value="outdated_rate">Package rate / cap outdated</option>
-            <option value="outdated_medicine">Medicine / Jan Aushadhi price changed</option>
-            <option value="other">Other correction</option>
-          </select>
-          <input
-            id="fbEntity"
-            type="text"
-            placeholder="Hospital, scheme, or medicine name"
-            class="text-xs rounded-lg border border-[#DCE7F0] bg-[#F4F8FB] px-3 py-2 text-[#012D56]"
-          />
+      <details id="sourcesProvenanceDetails" class="bg-white rounded-2xl shadow-sm border border-[#DCE7F0] overflow-hidden">
+        <summary class="flex items-center justify-between gap-2 px-4 py-3.5 cursor-pointer select-none">
+          <div class="flex items-center gap-2 min-w-0">
+            <span>🏛️</span>
+            <span class="text-sm font-extrabold text-[#012D56]">{{ ui.details_sources }}</span>
+          </div>
+          <span class="chevron-icon text-[#013766]/70 text-xs font-bold transition-transform duration-200 shrink-0">▼</span>
+        </summary>
+        <div class="px-4 pb-4 pt-2 border-t border-[#DCE7F0]/70">
+          <p class="text-xs font-bold text-[#013766]">
+            {{ ui.sources_verified_label }} {{ card.freshness.oldest_verified_date }}
+          </p>
+          {% if card.freshness.verified_sources %}
+          <div class="mt-2.5 flex flex-wrap gap-2">
+            {% for src in card.freshness.verified_sources %}
+            <a
+              href="{{ src.url }}"
+              target="_blank"
+              rel="noopener"
+              class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#F4F8FB] border border-[#DCE7F0] text-[#013766] hover:border-[#00ACA9] hover:text-[#00ACA9] transition"
+            >
+              <span>🔗</span>
+              <span>{{ src.base_domain }}</span>
+            </a>
+            {% endfor %}
+          </div>
+          {% endif %}
         </div>
-        <textarea
-          id="fbDetails"
-          rows="2"
-          placeholder="What changed at the counter or hospital? (No Aadhaar/phone numbers please)"
-          class="w-full text-xs rounded-lg border border-[#DCE7F0] bg-[#F4F8FB] px-3 py-2 text-[#012D56]"
-        ></textarea>
-        <div class="flex items-center gap-3">
-          <button
-            type="submit"
-            class="bg-[#013766] hover:bg-[#012D56] text-white text-xs font-bold px-4 py-2 rounded-lg transition cursor-pointer"
-          >
-            Submit Report
-          </button>
-          <span id="fbStatus" class="text-xs font-semibold text-[#32A826]"></span>
+      </details>
+
+      <details id="reportOutdatedDetails" class="no-print bg-white rounded-2xl shadow-sm border border-[#DCE7F0] overflow-hidden">
+        <summary class="flex items-center justify-between gap-2 px-4 py-3.5 cursor-pointer select-none">
+          <div class="flex items-center gap-2 min-w-0">
+            <span>⚑</span>
+            <span class="text-sm font-extrabold text-[#012D56]">{{ ui.details_report }}</span>
+          </div>
+          <span class="chevron-icon text-[#013766]/70 text-xs font-bold transition-transform duration-200 shrink-0">▼</span>
+        </summary>
+        <div class="px-4 pb-4 pt-2 border-t border-[#DCE7F0]/70">
+          <form id="feedbackForm" class="space-y-2.5" onsubmit="submitFeedbackForm(event)">
+            <div class="text-xs font-bold text-[#013766]">{{ ui.fb_heading }}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select id="fbCategory" class="text-xs rounded-lg border border-[#DCE7F0] bg-[#F4F8FB] px-3 py-2 text-[#012D56]">
+                <option value="outdated_hospital">{{ ui.fb_cat_hospital }}</option>
+                <option value="outdated_rate">{{ ui.fb_cat_rate }}</option>
+                <option value="outdated_medicine">{{ ui.fb_cat_medicine }}</option>
+                <option value="other">{{ ui.fb_cat_other }}</option>
+              </select>
+              <input
+                id="fbEntity"
+                type="text"
+                placeholder="{{ ui.fb_entity_placeholder }}"
+                class="text-xs rounded-lg border border-[#DCE7F0] bg-[#F4F8FB] px-3 py-2 text-[#012D56]"
+              />
+            </div>
+            <textarea
+              id="fbDetails"
+              rows="2"
+              placeholder="{{ ui.fb_details_placeholder }}"
+              class="w-full text-xs rounded-lg border border-[#DCE7F0] bg-[#F4F8FB] px-3 py-2 text-[#012D56]"
+            ></textarea>
+            <div class="flex items-center gap-3">
+              <button
+                type="submit"
+                class="bg-[#013766] hover:bg-[#012D56] text-white text-xs font-bold px-4 py-2 rounded-lg transition cursor-pointer"
+              >
+                {{ ui.fb_submit }}
+              </button>
+              <span id="fbStatus" class="text-xs font-semibold text-[#32A826]"></span>
+            </div>
+          </form>
         </div>
-      </form>
-    </section>
+      </details>
+    </div>
 
     <footer class="text-center text-[11px] text-[#012D56]/55 pt-2">
-      Powered by <strong class="text-[#013766]">Raahat</strong> · Built for India's families
+      {{ ui.footer_prefix }} <strong class="text-[#013766]">Raahat</strong> · {{ ui.footer_suffix }}
     </footer>
   </main>
 
   <script>
+    const UI_COPIED_TEXT = {{ ui.btn_draft_copied | tojson }};
+    const UI_SAVING_TEXT = {{ ui.fb_saving | tojson }};
+    const UI_SAVED_TEXT = {{ ui.fb_saved | tojson }};
+    const UI_ERROR_TEXT = {{ ui.fb_error | tojson }};
+
     function copyFundraiserDraft(btn) {
       const el = document.getElementById('cfStory');
       if (!el) return;
       const orig = btn.innerText;
       navigator.clipboard.writeText(el.value).then(() => {
-        btn.innerText = '✓ Draft Copied!';
+        btn.innerText = UI_COPIED_TEXT;
         setTimeout(() => { btn.innerText = orig; }, 2200);
       });
-    }
-
-    function toggleFeedbackForm() {
-      const f = document.getElementById('feedbackForm');
-      if (f) f.classList.toggle('hidden');
     }
 
     async function submitFeedbackForm(e) {
       e.preventDefault();
       const statusEl = document.getElementById('fbStatus');
-      statusEl.textContent = 'Saving...';
+      statusEl.textContent = UI_SAVING_TEXT;
       try {
         const res = await fetch('/feedback', {
           method: 'POST',
@@ -671,14 +730,14 @@
           })
         });
         if (res.ok) {
-          statusEl.textContent = '✓ Report saved — thank you!';
+          statusEl.textContent = UI_SAVED_TEXT;
           document.getElementById('fbEntity').value = '';
           document.getElementById('fbDetails').value = '';
         } else {
-          statusEl.textContent = 'Could not save right now. Please try again.';
+          statusEl.textContent = UI_ERROR_TEXT;
         }
       } catch (err) {
-        statusEl.textContent = 'Network error. Please try again.';
+        statusEl.textContent = UI_ERROR_TEXT;
       }
     }
   </script>

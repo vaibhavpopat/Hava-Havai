@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import asyncio
+import base64
 import logging
-from typing import Any, Dict, Optional
+import os
+import time
+from typing import Any, Dict, List, Optional
 
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
@@ -9,13 +13,19 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.config import BASE_DIR, STATIC_DIR, TEMPLATES_DIR, get_settings
-from app.engine.ui_copy import get_fallback_text
-from app.pipeline import run_turn
-from app.services.sarvam import sarvam_stt, sarvam_tts
+from app.engine.kb_summary import get_kb_summary, run_offline_audit
+from app.engine.ui_copy import get_card_ui, get_fallback_text
+from app.pipeline import build_welcome_turn, run_turn
+from app.services.sarvam import (
+    convert_browser_audio_to_16k_mono,
+    sarvam_stt,
+    sarvam_tts,
+)
 from app.services.whatsapp import (
     wa_download_media,
     wa_mark_read_and_typing,
     wa_send_interactive_buttons,
+    wa_send_location_request,
     wa_send_text,
     wa_send_voice_note,
 )
@@ -27,16 +37,19 @@ from app.storage.card_codec import (
 from app.storage.sessions import SessionStore
 
 LOGS_DIR = BASE_DIR / "logs"
-LOGS_DIR.mkdir(parents=True, exist_ok=True)
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
+
+_log_handlers: List[logging.Handler] = [logging.StreamHandler()]
+try:
+    LOGS_DIR.mkdir(parents=True, exist_ok=True)
+    _log_handlers.append(logging.FileHandler(LOGS_DIR / "server.log", encoding="utf-8"))
+except OSError:
+    pass
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-    handlers=[
-        logging.StreamHandler(),
-        logging.FileHandler(LOGS_DIR / "server.log", encoding="utf-8"),
-    ],
+    handlers=_log_handlers,
 )
 logger = logging.getLogger("havai")
 
@@ -47,6 +60,11 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 app = FastAPI(title="Raahat — Hybrid Sarvam Voice + Gemini Healthcare Navigator")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
+WEB_STUDIO_KEY_MISSING_MSG = (
+    "Live multilingual voice & AI require GEMINI_API_KEY and SARVAM_API_KEY in .env "
+    "— try the live hosted app on Railway or use the zero-key Offline Auditor below."
+)
+
 
 def _session_lang_or_default(sender: str, fallback: str = "en-IN") -> str:
     try:
@@ -56,17 +74,84 @@ def _session_lang_or_default(sender: str, fallback: str = "en-IN") -> str:
         return fallback
 
 
+def _resolve_qr_context(*, allow_generate: bool = True) -> Dict[str, Any]:
+    """Resolves QR asset & wa.me link safely with ZERO Meta API calls when WA_ACCESS_TOKEN is unset."""
+    from scripts.generate_qr import (
+        DEFAULT_QR_PATH,
+        DEFAULT_SANDBOX_PHONE,
+        build_whatsapp_qr_url,
+        generate_raahat_qr,
+        resolve_display_phone,
+    )
+
+    s = get_settings()
+    if s.wa_display_phone or (s.wa_access_token and s.wa_phone_number_id):
+        phone_digits = resolve_display_phone()
+    else:
+        phone_digits = DEFAULT_SANDBOX_PHONE
+
+    if allow_generate and not DEFAULT_QR_PATH.exists():
+        try:
+            generate_raahat_qr(phone_digits=phone_digits, output_path=DEFAULT_QR_PATH)
+        except Exception as exc:
+            logger.warning("Could not regenerate static/raahat_qr.png (non-fatal): %s", exc)
+
+    qr_exists = DEFAULT_QR_PATH.exists()
+    return {
+        "qr_image_url": "/static/raahat_qr.png" if qr_exists else "/static/raahat_whatsapp_dp_blue_green.jpg",
+        "qr_available": qr_exists,
+        "wa_url": build_whatsapp_qr_url(phone_digits),
+        "phone_digits": phone_digits,
+    }
+
+
+@app.get("/", response_class=HTMLResponse)
+def view_home(request: Request) -> HTMLResponse:
+    """Serves Raahat's interactive branded web studio, zero-key offline auditor, KB explorer, and QR."""
+    s = get_settings()
+    kb = get_kb_summary()
+    qr_ctx = _resolve_qr_context(allow_generate=True)
+    capabilities = {
+        "deterministic_kb_ready": True,
+        "sqlite_ok": store.health_check(),
+        "gemini_configured": bool(s.gemini_api_key),
+        "sarvam_configured": bool(s.sarvam_api_key),
+        "whatsapp_configured": bool(s.wa_access_token and s.wa_phone_number_id),
+        "voice_ai_ready": bool(s.gemini_api_key and s.sarvam_api_key),
+    }
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={
+            "capabilities": capabilities,
+            "kb_summary": kb,
+            "qr_image_url": qr_ctx["qr_image_url"],
+            "wa_url": qr_ctx["wa_url"],
+            "phone_digits": qr_ctx["phone_digits"],
+            "railway_live_url": os.getenv("RAILWAY_LIVE_URL", "").strip() or s.public_base_url,
+            "key_missing_banner": WEB_STUDIO_KEY_MISSING_MSG,
+        },
+    )
+
+
 @app.get("/health")
 def health() -> Dict[str, Any]:
     s = get_settings()
+    kb = get_kb_summary()
     return {
         "status": "ok",
         "brand": "Raahat",
         "stack": "hybrid-sarvam-voice-gemini-llm",
+        "deterministic_kb_ready": True,
+        "sqlite_ok": store.health_check(),
+        "kb_counts": kb["counts"],
+        "oldest_verified_date": kb["oldest_verified_date"],
         "sarvam_configured": bool(s.sarvam_api_key),
         "gemini_configured": bool(s.gemini_api_key),
         "whatsapp_configured": bool(s.wa_access_token and s.wa_phone_number_id),
+        "public_base_url_configured": bool(s.public_base_url),
         "tts_enabled": s.enable_tts,
+        "action_card_enabled": s.enable_action_card,
         "models": {
             "stt": s.sarvam_stt_model,
             "tts": s.sarvam_tts_model,
@@ -75,6 +160,44 @@ def health() -> Dict[str, Any]:
             "fallback": s.gemini_fallback_model,
         },
     }
+
+
+@app.get("/api/kb-summary")
+def api_kb_summary() -> JSONResponse:
+    """Zero-key Knowledge Base explorer endpoint across all 6 data/*.json files."""
+    return JSONResponse(get_kb_summary())
+
+
+@app.post("/api/offline-audit")
+async def api_offline_audit(request: Request) -> JSONResponse:
+    """Zero-key deterministic Cost Audit, Scheme Eligibility, Refusal Playbook & Mobile Action Card API."""
+    try:
+        body = await request.json()
+        if not isinstance(body, dict):
+            raise HTTPException(status_code=400, detail="Request body must be a JSON object")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+
+    s = get_settings()
+    result = run_offline_audit(body, public_base_url=s.public_base_url)
+    return JSONResponse(result)
+
+
+@app.get("/qr", response_class=HTMLResponse)
+def view_whatsapp_qr(request: Request) -> HTMLResponse:
+    """Serves a clean mobile & projector-friendly QR page to start chatting with Raahat on WhatsApp."""
+    qr_ctx = _resolve_qr_context(allow_generate=True)
+    return templates.TemplateResponse(
+        request=request,
+        name="qr.html",
+        context={
+            "qr_image_url": qr_ctx["qr_image_url"],
+            "wa_url": qr_ctx["wa_url"],
+            "phone_digits": qr_ctx["phone_digits"],
+        },
+    )
 
 
 @app.get("/card/{token:path}", response_class=HTMLResponse)
@@ -86,17 +209,20 @@ def view_audit_card(token: str, request: Request) -> HTMLResponse:
         raise HTTPException(status_code=404, detail="Audit card not found or invalid link")
 
     card = enrich_card_for_display(card)
+    card_lang = card.get("lang_code") or "en-IN"
+    ui = get_card_ui(card_lang)
     s = get_settings()
     base_url = s.public_base_url or str(request.base_url).rstrip("/")
     og_image_url = f"{base_url}/static/raahat_whatsapp_dp_blue_green.jpg"
     full_card_url = f"{base_url}/card/{token}"
-    share_wa_url = build_share_wa_url(card, full_card_url)
+    share_wa_url = build_share_wa_url(card, full_card_url, lang_code=card_lang)
 
     return templates.TemplateResponse(
         request=request,
         name="audit_card.html",
         context={
             "card": card,
+            "ui": ui,
             "card_token": token,
             "og_image_url": og_image_url,
             "card_url": full_card_url,
@@ -169,8 +295,8 @@ async def _send_reply_bundle(
             if voice_bytes:
                 await wa_send_voice_note(sender, voice_bytes, settings_obj)
             else:
-                logger.error(
-                    "Voice note was NOT sent for %s (stage=%s lang=%s): sarvam_tts returned None",
+                logger.warning(
+                    "Voice note skipped/unavailable for %s (stage=%s lang=%s); delivering text + buttons cleanly.",
                     sender,
                     result.get("stage"),
                     result.get("lang_code"),
@@ -183,6 +309,11 @@ async def _send_reply_bundle(
                 result.get("lang_code"),
                 exc,
             )
+
+    loc_req = result.get("location_request")
+    if loc_req and loc_req.get("body"):
+        await wa_send_location_request(sender, loc_req["body"], settings_obj)
+        return
 
     mcq = result.get("interactive_mcq")
     wa_text = result["whatsapp_text"]
@@ -208,22 +339,58 @@ async def _send_reply_bundle(
         )
 
 
-async def process_whatsapp_message(msg: Dict[str, Any]) -> None:
+WEBHOOK_MAX_AGE_SECONDS = 120
+USER_LOCKS: Dict[str, asyncio.Lock] = {}
+_USER_LOCKS_LOOP: Optional[asyncio.AbstractEventLoop] = None
+
+
+def _get_user_lock(sender: str) -> asyncio.Lock:
+    """Returns a per-sender asyncio.Lock so messages from the same phone execute strictly sequentially."""
+    global _USER_LOCKS_LOOP
+    loop = asyncio.get_running_loop()
+    if _USER_LOCKS_LOOP is not loop:
+        USER_LOCKS.clear()
+        _USER_LOCKS_LOOP = loop
+    key = sender or "__unknown__"
+    lock = USER_LOCKS.get(key)
+    if lock is None:
+        lock = asyncio.Lock()
+        USER_LOCKS[key] = lock
+    return lock
+
+
+async def _process_whatsapp_message_locked(msg: Dict[str, Any]) -> None:
     s = get_settings()
     sender = msg.get("from", "")
     msg_id = msg.get("id", "")
     msg_type = msg.get("type", "")
-    logger.info("Processing incoming WhatsApp %s message from %s", msg_type, sender)
+    logger.info("Processing incoming WhatsApp %s message from %s (wamid=%s)", msg_type, sender, msg_id)
 
     # Language-neutral native blue ticks + 'typing...' indicator (no interim status text)
     if msg_id:
         await wa_mark_read_and_typing(msg_id, s)
 
     try:
+        if msg_type == "request_welcome":
+            sess = store.get_session(sender)
+            has_prior = bool(sess.get("history") or sess.get("doc") or sess.get("audit_result"))
+            welcome_lang = sess.get("lang") if has_prior else "en-IN"
+            result = await asyncio.to_thread(
+                build_welcome_turn,
+                phone=sender,
+                lang_code=welcome_lang,
+                store=store,
+                settings=s,
+                trigger_text="request_welcome",
+            )
+            await _send_reply_bundle(sender, result, settings_obj=s)
+            return
+
         if msg_type == "image":
             caption = (msg["image"].get("caption") or "").strip()
             img_bytes, mime = await wa_download_media(msg["image"]["id"], s)
-            result = run_turn(
+            result = await asyncio.to_thread(
+                run_turn,
                 phone=sender,
                 user_query=caption,
                 lang_code=None,
@@ -236,8 +403,12 @@ async def process_whatsapp_message(msg: Dict[str, Any]) -> None:
             return
 
         if msg_type == "audio":
-            audio_bytes, _ = await wa_download_media(msg["audio"]["id"], s)
-            transcript, detected_lang = await sarvam_stt(audio_bytes, s)
+            audio_bytes, audio_mime = await wa_download_media(msg["audio"]["id"], s)
+            transcript, detected_lang = await sarvam_stt(
+                audio_bytes,
+                s,
+                mime_type=audio_mime or "audio/ogg",
+            )
             logger.info("Transcribed (%s): %s", detected_lang, transcript[:140])
             if not transcript:
                 fallback_lang = detected_lang or _session_lang_or_default(sender)
@@ -248,7 +419,8 @@ async def process_whatsapp_message(msg: Dict[str, Any]) -> None:
                 )
                 return
 
-            result = run_turn(
+            result = await asyncio.to_thread(
+                run_turn,
                 phone=sender,
                 user_query=transcript,
                 lang_code=detected_lang,
@@ -260,7 +432,8 @@ async def process_whatsapp_message(msg: Dict[str, Any]) -> None:
 
         if msg_type == "text":
             text = (msg["text"].get("body") or "").strip()
-            result = run_turn(
+            result = await asyncio.to_thread(
+                run_turn,
                 phone=sender,
                 user_query=text,
                 lang_code=None,
@@ -275,13 +448,46 @@ async def process_whatsapp_message(msg: Dict[str, Any]) -> None:
             reply_obj = inter.get("button_reply") or inter.get("list_reply") or {}
             btn_id = (reply_obj.get("id") or "").strip()
             btn_title = (reply_obj.get("title") or btn_id).strip()
-            result = run_turn(
+            result = await asyncio.to_thread(
+                run_turn,
                 phone=sender,
                 user_query=btn_title,
                 lang_code=None,
                 store=store,
                 settings=s,
                 button_id=btn_id,
+            )
+            await _send_reply_bundle(sender, result, settings_obj=s)
+            return
+
+        if msg_type == "location":
+            loc_obj = msg.get("location") or {}
+            raw_lat = loc_obj.get("latitude")
+            raw_lng = loc_obj.get("longitude")
+            if raw_lat is None or raw_lng is None:
+                await wa_send_text(
+                    sender,
+                    get_fallback_text("unsupported_media", _session_lang_or_default(sender)),
+                    s,
+                )
+                return
+            loc_label = ", ".join(
+                p
+                for p in [
+                    str(loc_obj.get("name") or "").strip(),
+                    str(loc_obj.get("address") or "").strip(),
+                ]
+                if p
+            )
+            result = await asyncio.to_thread(
+                run_turn,
+                phone=sender,
+                user_query=loc_label,
+                lang_code=None,
+                store=store,
+                settings=s,
+                lat=float(raw_lat),
+                lng=float(raw_lng),
             )
             await _send_reply_bundle(sender, result, settings_obj=s)
             return
@@ -304,18 +510,64 @@ async def process_whatsapp_message(msg: Dict[str, Any]) -> None:
             logger.exception("Also failed sending plain retry message to %s", sender)
 
 
+async def process_whatsapp_message(msg: Dict[str, Any]) -> None:
+    """Serializes message handling per sender via USER_LOCKS[sender] so turns never interleave."""
+    sender = str(msg.get("from") or "")
+    async with _get_user_lock(sender):
+        await _process_whatsapp_message_locked(msg)
+
+
 @app.post("/webhook")
 async def receive_webhook(request: Request, bg: BackgroundTasks) -> Dict[str, str]:
-    body = await request.json()
-    for entry in body.get("entry", []):
-        for change in entry.get("changes", []):
-            value = change.get("value", {})
-            for msg in value.get("messages", []):
-                msg_id = msg.get("id", "")
-                if store.mark_message_processed(msg_id):
-                    bg.add_task(process_whatsapp_message, msg)
-                else:
-                    logger.info("Duplicate webhook message_id ignored: %s", msg_id)
+    """Validates webhook payload, deduplicates wamid in SQLite, drops stale (>120s) retries,
+    enqueues async background processing, and returns HTTP 200 OK in <100ms.
+    """
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON webhook payload")
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="Webhook payload must be a JSON object")
+
+    now_ts = int(time.time())
+    for entry in body.get("entry") or []:
+        if not isinstance(entry, dict):
+            continue
+        for change in entry.get("changes") or []:
+            if not isinstance(change, dict):
+                continue
+            value = change.get("value") or {}
+            if not isinstance(value, dict):
+                continue
+            for msg in value.get("messages") or []:
+                if not isinstance(msg, dict):
+                    continue
+                msg_id = str(msg.get("id") or "").strip()
+
+                # 1. Persistent SQLite wamid deduplication (survives uvicorn restarts & redeploys)
+                if msg_id and not store.mark_message_processed(msg_id, received_at=now_ts):
+                    logger.info("Duplicate wamid skipped: %s", msg_id)
+                    continue
+
+                # 2. Drop stale retried webhooks older than WEBHOOK_MAX_AGE_SECONDS (120s)
+                msg_ts = 0
+                try:
+                    msg_ts = int(msg.get("timestamp", 0) or 0)
+                except (TypeError, ValueError):
+                    msg_ts = 0
+                if msg_ts > 0:
+                    age_sec = now_ts - msg_ts
+                    if age_sec > WEBHOOK_MAX_AGE_SECONDS:
+                        logger.warning(
+                            "Stale webhook dropped (age=%ds, wamid=%s, from=%s)",
+                            age_sec,
+                            msg_id,
+                            msg.get("from", ""),
+                        )
+                        continue
+
+                # 3. Enqueue background task and return 200 OK immediately
+                bg.add_task(process_whatsapp_message, msg)
     return {"status": "ok"}
 
 
@@ -324,10 +576,13 @@ async def simulate_turn(
     phone: str = Form("demo_user_1"),
     text: str = Form(""),
     lang_code: Optional[str] = Form(None),
+    button_id: Optional[str] = Form(None),
+    lat: Optional[float] = Form(None),
+    lng: Optional[float] = Form(None),
     image: Optional[UploadFile] = File(None),
     audio: Optional[UploadFile] = File(None),
 ) -> JSONResponse:
-    """Local simulation endpoint supporting photo + audio/text without hitting WhatsApp Cloud API."""
+    """Local simulation endpoint supporting photo + audio/text/location without hitting WhatsApp Cloud API."""
     s = get_settings()
     img_bytes = await image.read() if image else None
     img_mime = (image.content_type or "image/jpeg") if image else "image/jpeg"
@@ -353,5 +608,153 @@ async def simulate_turn(
         settings=s,
         image_bytes=img_bytes,
         image_mime=img_mime,
+        button_id=button_id,
+        lat=lat,
+        lng=lng,
     )
     return JSONResponse(result)
+
+
+@app.post("/api/web-turn")
+async def web_studio_turn(
+    phone: str = Form("web_studio_user"),
+    text: str = Form(""),
+    lang_code: Optional[str] = Form(None),
+    button_id: Optional[str] = Form(None),
+    image: Optional[UploadFile] = File(None),
+    audio: Optional[UploadFile] = File(None),
+) -> JSONResponse:
+    """Browser Voice, Photo & Chat Studio endpoint.
+
+    - Converts browser MediaRecorder audio (webm/mp4/ogg) to 16 kHz mono via ffmpeg before Sarvam STT.
+    - Returns HTTP 200 `{key_missing: true, message: ...}` instead of 500 when GEMINI_API_KEY or
+      SARVAM_API_KEY is unset so zero-key evaluators never hit an error.
+    """
+    s = get_settings()
+    missing_keys: List[str] = []
+    if not s.gemini_api_key:
+        missing_keys.append("GEMINI_API_KEY")
+    if not s.sarvam_api_key:
+        missing_keys.append("SARVAM_API_KEY")
+
+    if missing_keys:
+        return JSONResponse(
+            {
+                "ok": False,
+                "key_missing": True,
+                "missing_keys": missing_keys,
+                "message": WEB_STUDIO_KEY_MISSING_MSG,
+            }
+        )
+
+    img_bytes = await image.read() if image else None
+    img_mime = (image.content_type or "image/jpeg") if image else "image/jpeg"
+    if img_bytes is not None and len(img_bytes) == 0:
+        img_bytes = None
+
+    raw_audio = await audio.read() if audio else None
+    if raw_audio is not None and len(raw_audio) == 0:
+        raw_audio = None
+
+    query = (text or "").strip()
+    resolved_lang = (lang_code or "").strip() or None
+    transcript = ""
+    detected_lang: Optional[str] = resolved_lang
+
+    try:
+        if raw_audio:
+            conv_bytes, conv_name, conv_mime = await asyncio.to_thread(
+                convert_browser_audio_to_16k_mono,
+                raw_audio,
+                (audio.filename or "recording.webm") if audio else "recording.webm",
+                (audio.content_type or "audio/webm") if audio else "audio/webm",
+            )
+            transcript, stt_lang = await sarvam_stt(
+                conv_bytes,
+                s,
+                filename=conv_name,
+                mime_type=conv_mime,
+            )
+            transcript = (transcript or "").strip()
+            detected_lang = stt_lang or resolved_lang
+            if transcript:
+                query = f"{query} {transcript}".strip() if query else transcript
+                resolved_lang = detected_lang
+            elif not query and not img_bytes and not button_id:
+                return JSONResponse(
+                    {
+                        "ok": False,
+                        "key_missing": False,
+                        "transcript": "",
+                        "detected_lang": detected_lang or "en-IN",
+                        "message": get_fallback_text("stt_empty", detected_lang or "en-IN"),
+                    }
+                )
+
+        if not query and not img_bytes and not button_id:
+            return JSONResponse(
+                {
+                    "ok": False,
+                    "key_missing": False,
+                    "message": "Record a voice note, upload a bill/prescription photo, or type a question to begin.",
+                }
+            )
+
+        result = await asyncio.to_thread(
+            run_turn,
+            phone=phone or "web_studio_user",
+            user_query=query,
+            lang_code=resolved_lang,
+            store=store,
+            settings=s,
+            image_bytes=img_bytes,
+            image_mime=img_mime,
+            button_id=(button_id or "").strip() or None,
+        )
+
+        final_lang = result.get("lang_code") or detected_lang or "en-IN"
+        voice_script = result.get("voice_script") or result.get("spoken_reply") or ""
+        audio_b64: Optional[str] = None
+        audio_mime: Optional[str] = None
+        if voice_script:
+            try:
+                tts_bytes = await sarvam_tts(voice_script, final_lang, s)
+                if tts_bytes:
+                    audio_b64 = base64.b64encode(tts_bytes).decode("ascii")
+                    audio_mime = "audio/ogg" if tts_bytes[:4] == b"OggS" else "audio/mpeg"
+            except Exception as exc:
+                logger.warning("Web studio TTS skipped (non-fatal): %s", exc)
+
+        card_token = result.get("card_token")
+        card_path = f"/card/{card_token}" if card_token else None
+        card_url = result.get("card_url") or card_path
+
+        return JSONResponse(
+            {
+                "ok": True,
+                "key_missing": False,
+                "transcript": transcript,
+                "detected_lang": final_lang,
+                "stage": result.get("stage"),
+                "response_mode": result.get("response_mode"),
+                "whatsapp_text": result.get("whatsapp_text") or "",
+                "voice_script": voice_script,
+                "interactive_mcq": result.get("interactive_mcq"),
+                "location_request": result.get("location_request"),
+                "card_token": card_token,
+                "card_path": card_path,
+                "card_url": card_url,
+                "audio_base64": audio_b64,
+                "audio_mime": audio_mime,
+            }
+        )
+    except Exception as exc:
+        logger.exception("Web studio turn failed for %s: %s", phone, exc)
+        return JSONResponse(
+            {
+                "ok": False,
+                "key_missing": False,
+                "message": "Raahat hit a temporary AI/voice service error. You can retry or use the zero-key Offline Auditor below.",
+            }
+        )
+

@@ -2,11 +2,16 @@
 __pycache__/
 *.py[cod]
 .env
+.env.*
+!.env.example
 *.db
-*.db-journal
+*.db*
 *.sqlite3
+server.log
 *.ogg
 *.wav
 *.mp3
 .DS_Store
 logs/
+tmp_audio/
+data/tts_cache/

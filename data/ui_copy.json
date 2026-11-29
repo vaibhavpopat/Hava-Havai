@@ -147,6 +147,123 @@
           {"id": "action:jan_aushadhi_finder", "title": "Find Store"}
         ]
       }
+    },
+    "welcome": {
+      "en-IN": [
+        {"id": "start:bill_audit", "title": "Check Hospital Bill"},
+        {"id": "start:medicines", "title": "Cheaper Medicines"},
+        {"id": "start:schemes", "title": "Free Govt Schemes"}
+      ],
+      "hi-IN": [
+        {"id": "start:bill_audit", "title": "बिल की जाँच करें"},
+        {"id": "start:medicines", "title": "सस्ती दवाइयाँ"},
+        {"id": "start:schemes", "title": "मुफ्त सरकारी योजना"}
+      ],
+      "mr-IN": [
+        {"id": "start:bill_audit", "title": "बिलाची तपासणी"},
+        {"id": "start:medicines", "title": "स्वस्त औषधे"},
+        {"id": "start:schemes", "title": "मोफत सरकारी योजना"}
+      ],
+      "kn-IN": [
+        {"id": "start:bill_audit", "title": "ಬಿಲ್ ಪರಿಶೀಲಿಸಿ"},
+        {"id": "start:medicines", "title": "ಅಗ್ಗದ ಔಷಧಿಗಳು"},
+        {"id": "start:schemes", "title": "ಉಚಿತ ಸರ್ಕಾರಿ ಯೋಜನೆ"}
+      ],
+      "gu-IN": [
+        {"id": "start:bill_audit", "title": "હોસ્પિટલ બિલ તપાસો"},
+        {"id": "start:medicines", "title": "સસ્તી દવાઓ"},
+        {"id": "start:schemes", "title": "મફત સરકારી યોજના"}
+      ]
+    }
+  },
+  "welcome": {
+    "en-IN": {
+      "whatsapp_text": "Namaste, I'm *Raahat* — your healthcare cost & scheme guide. Tell me what treatment your family needs in a voice note, or send a photo of any hospital bill or prescription, and I'll check fair government rates, free schemes, and cheaper medicines for you.",
+      "voice_script": "Namaste, I am Raahat, your healthcare cost and scheme guide. Send me a short voice note about what treatment your family needs, or share a photo of any hospital bill or prescription, and I will check fair government rates, free schemes, and cheaper medicines for you."
+    },
+    "hi-IN": {
+      "whatsapp_text": "नमस्ते, मैं *राहत* हूँ — आपका स्वास्थ्य खर्च और सरकारी योजना साथी। वॉइस नोट में बताएं कि परिवार को कौन-सा इलाज चाहिए, या अस्पताल के बिल या प्रिस्क्रिप्शन की फ़ोटो भेजें — मैं सही सरकारी दरें, मुफ्त योजनाएँ और सस्ती दवाइयाँ जाँच दूँगा।",
+      "voice_script": "नमस्ते, मैं राहत हूँ, आपका स्वास्थ्य खर्च और सरकारी योजना साथी। वॉइस नोट में बताएं कि परिवार को कौन सा इलाज चाहिए, या अस्पताल के बिल या प्रिस्क्रिप्शन की फोटो भेजें। मैं सही सरकारी दरें, मुफ्त योजनाएं और सस्ती दवाइयां जांच दूंगा।"
+    },
+    "mr-IN": {
+      "whatsapp_text": "नमस्कार, मी *राहत* आहे — तुमचा आरोग्य खर्च आणि सरकारी योजना मार्गदर्शक. कुटुंबाला कोणत्या उपचारांची गरज आहे ते व्हॉइस नोटमध्ये सांगा, किंवा रुग्णालयाच्या बिलाचा अथवा प्रिस्क्रिप्शनचा फोटो पाठवा — मी योग्य सरकारी दर, मोफत योजना आणि स्वस्त औषधे तपासून देईन.",
+      "voice_script": "नमस्कार, मी राहत आहे, तुमचा आरोग्य खर्च आणि सरकारी योजना मार्गदर्शक. कुटुंबाला कोणता उपचार हवा आहे ते व्हॉइस नोटमध्ये सांगा किंवा बिलाचा अथवा प्रिस्क्रिप्शनचा फोटो पाठवा. मी योग्य सरकारी दर, मोफत योजना आणि स्वस्त औषधे तपासून देईन."
+    },
+    "kn-IN": {
+      "whatsapp_text": "ನಮಸ್ಕಾರ, ನಾನು *ರಾಹತ್* — ನಿಮ್ಮ ಆರೋಗ್ಯ ವೆಚ್ಚ ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳ ಮಾರ್ಗದರ್ಶಿ. ನಿಮ್ಮ ಕುಟುಂಬಕ್ಕೆ ಯಾವ ಚಿಕಿತ್ಸೆ ಬೇಕು ಎಂದು ವಾಯ್ಸ್ ನೋಟ್ ಕಳುಹಿಸಿ, ಅಥವಾ ಆಸ್ಪತ್ರೆಯ ಬಿಲ್ ಅಥವಾ ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಫೋಟೋ ಕಳುಹಿಸಿ — ನ್ಯಾಯಯುತ ಸರ್ಕಾರಿ ದರಗಳು, ಉಚಿತ ಯೋಜನೆಗಳು ಮತ್ತು ಕಡಿಮೆ ದರದ ಔಷಧಿಗಳನ್ನು ನಾನು ಪರಿಶೀಲಿಸುತ್ತೇನೆ.",
+      "voice_script": "ನಮಸ್ಕಾರ, ನಾನು ರಾಹತ್, ನಿಮ್ಮ ಆರೋಗ್ಯ ವೆಚ್ಚ ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳ ಮಾರ್ಗದರ್ಶಿ. ನಿಮ್ಮ ಕುಟುಂಬಕ್ಕೆ ಯಾವ ಚಿಕಿತ್ಸೆ ಬೇಕು ಎಂದು ವಾಯ್ಸ್ ನೋಟ್ ಕಳುಹಿಸಿ, ಅಥವಾ ಆಸ್ಪತ್ರೆ ಬಿಲ್ ಅಥವಾ ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಫೋಟೋ ಕಳುಹಿಸಿ. ಸರ್ಕಾರಿ ದರ, ಉಚಿತ ಯೋಜನೆ ಮತ್ತು ಅಗ್ಗದ ಔಷಧಿಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತೇನೆ."
+    },
+    "gu-IN": {
+      "whatsapp_text": "નમસ્તે, હું *રાહત* છું — તમારો આરોગ્ય ખર્ચ અને સરકારી યોજના માર્ગદર્શક. પરિવારને કઈ સારવાર જોઈએ છે તે વૉઇસ નોટમાં જણાવો, અથવા હોસ્પિટલના બિલ કે પ્રિસ્ક્રિપ્શનનો ફોટો મોકલો — હું યોગ્ય સરકારી દર, મફત યોજનાઓ અને સસ્તી દવાઓ તપાસી આપીશ.",
+      "voice_script": "નમસ્તે, હું રાહત છું, તમારો આરોગ્ય ખર્ચ અને સરકારી યોજના માર્ગદર્શક. પરિવારને કઈ સારવાર જોઈએ છે તે વૉઇસ નોટમાં જણાવો અથવા હોસ્પિટલ બિલ કે પ્રિસ્ક્રિપ્શનનો ફોટો મોકલો. હું યોગ્ય સરકારી દર, મફત યોજનાઓ અને સસ્તી દવાઓ તપાસી આપીશ."
+    }
+  },
+  "start_prompts": {
+    "bill_audit": {
+      "en-IN": {
+        "whatsapp_text": "Sure, I'd be glad to check that for you. Send a *voice note* telling me the treatment and quoted amount (plus city & patient age), or snap a *photo* of the hospital estimate or bill right here.",
+        "voice_script": "Sure, I would be happy to check your hospital estimate. Send me a short voice note telling me the treatment, quoted amount, city, and patient age, or simply send a photo of the hospital bill right here."
+      },
+      "hi-IN": {
+        "whatsapp_text": "ज़रूर, मैं अभी जाँच कर दूँगा। वॉइस नोट में बताएं कौन-सा इलाज है, अस्पताल ने कितना खर्च बताया है, शहर और मरीज़ की उम्र — या सीधे *अस्पताल के बिल/एस्टिमेट की फ़ोटो* यहीं भेजें।",
+        "voice_script": "जरूर, मैं अभी जांच कर दूंगा। वॉइस नोट में बताएं कौन सा इलाज है, कितना खर्च बताया है, शहर और मरीज की उम्र, या सीधे अस्पताल के बिल की फोटो यहीं भेजें।"
+      },
+      "mr-IN": {
+        "whatsapp_text": "नक्कीच, मी लगेच तपासून देईन. व्हॉइस नोटमध्ये उपचार, सांगितलेला खर्च, शहर आणि रुग्णाचे वय सांगा — किंवा थेट *रुग्णालयाच्या बिलाचा/अंदाजाचा फोटो* येथे पाठवा.",
+        "voice_script": "नक्कीच, मी लगेच तपासून देईन. व्हॉइस नोटमध्ये उपचार, सांगितलेला खर्च, शहर आणि रुग्णाचे वय सांगा, किंवा थेट रुग्णालयाच्या बिलाचा फोटो येथे पाठवा."
+      },
+      "kn-IN": {
+        "whatsapp_text": "ಖಂಡಿತ, ನಾನು ಈಗಲೇ ಪರಿಶೀಲಿಸುತ್ತೇನೆ. ಯಾವ ಚಿಕಿತ್ಸೆ, ಎಷ್ಟು ವೆಚ್ಚ ಹೇಳಿದ್ದಾರೆ, ಊರು ಮತ್ತು ರೋಗಿಯ ವಯಸ್ಸನ್ನು *ವಾಯ್ಸ್ ನೋಟ್* ಮೂಲಕ ಹೇಳಿ — ಅಥವಾ *ಆಸ್ಪತ್ರೆ ಬಿಲ್ ಫೋಟೋ* ಇಲ್ಲಿಯೇ ಕಳುಹಿಸಿ.",
+        "voice_script": "ಖಂಡಿತ, ನಾನು ಈಗಲೇ ಪರಿಶೀಲಿಸುತ್ತೇನೆ. ಯಾವ ಚಿಕಿತ್ಸೆ, ಎಷ್ಟು ವೆಚ್ಚ ಹೇಳಿದ್ದಾರೆ, ಊರು ಮತ್ತು ರೋಗಿಯ ವಯಸ್ಸನ್ನು ವಾಯ್ಸ್ ನೋಟ್ ಮೂಲಕ ಹೇಳಿ, ಅಥವಾ ಆಸ್ಪತ್ರೆ ಬಿಲ್ ಫೋಟೋ ಇಲ್ಲಿಯೇ ಕಳುಹಿಸಿ."
+      },
+      "gu-IN": {
+        "whatsapp_text": "ચોક્કસ, હું હમણાં જ તપાસી આપીશ. વૉઇસ નોટમાં સારવાર, જણાવેલ ખર્ચ, શહેર અને દર્દીની ઉંમર જણાવો — અથવા સીધો *હોસ્પિટલ બિલ કે અંદાજનો ફોટો* અહીં મોકલો.",
+        "voice_script": "ચોક્કસ, હું હમણાં જ તપાસી આપીશ. વૉઇસ નોટમાં સારવાર, જણાવેલ ખર્ચ, શહેર અને દર્દીની ઉંમર જણાવો, અથવા સીધો હોસ્પિટલ બિલનો ફોટો અહીં મોકલો."
+      }
+    },
+    "medicines": {
+      "en-IN": {
+        "whatsapp_text": "Happy to help you save on medicines. Send a *photo of the prescription* or type/speak the *medicine names and strengths* (e.g. Atorva 20mg, Telma 40mg), and I'll check Jan Aushadhi & AMRIT Pharmacy prices.",
+        "voice_script": "I would be glad to help you save on medicines. Send a photo of your prescription, or tell me the medicine names and strengths in a voice note, and I will check Jan Aushadhi and AMRIT Pharmacy prices for you."
+      },
+      "hi-IN": {
+        "whatsapp_text": "दवाइयों का खर्च कम करने में मैं मदद करूँगा। कृपया *प्रिस्क्रिप्शन की फ़ोटो* भेजें, या वॉइस/टेक्स्ट में *दवाइयों के नाम और पावर* (जैसे Atorva 20mg) बताएं — मैं जन औषधि और AMRIT दाम तुरंत जाँच दूँगा।",
+        "voice_script": "दवाइयों का खर्च कम करने में मैं मदद करूंगा। कृपया प्रिस्क्रिप्शन की फोटो भेजें, या वॉइस नोट में दवाइयों के नाम और पावर बताएं। मैं जन औषधि और अमृत फार्मेसी के दाम तुरंत जांच दूंगा।"
+      },
+      "mr-IN": {
+        "whatsapp_text": "औषधांचा खर्च कमी करण्यासाठी मी मदत करेन. कृपया *प्रिस्क्रिप्शनचा फोटो* पाठवा, किंवा व्हॉइस/मजकुरात *औषधांची नावे आणि मात्रा* (उदा. Atorva 20mg) सांगा — मी जन औषधी आणि AMRIT दर तपासून देईन.",
+        "voice_script": "औषधांचा खर्च कमी करण्यासाठी मी मदत करेन. कृपया प्रिस्क्रिप्शनचा फोटो पाठवा, किंवा व्हॉइस नोटमध्ये औषधांची नावे आणि मात्रा सांगा. मी जन औषधी आणि अमृत फार्मेसीचे दर तपासून देईन."
+      },
+      "kn-IN": {
+        "whatsapp_text": "ಔಷಧಿ ವೆಚ್ಚ ಉಳಿಸಲು ನಾನು ಸಹಾಯ ಮಾಡುತ್ತೇನೆ. ದಯವಿಟ್ಟು *ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಫೋಟೋ* ಕಳುಹಿಸಿ, ಅಥವಾ *ಔಷಧಿಗಳ ಹೆಸರು ಮತ್ತು ಪ್ರಮಾಣ* (ಉದಾ. Atorva 20mg) ತಿಳಿಸಿ — ಜನೌಷಧಿ ಮತ್ತು AMRIT ದರಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತೇನೆ.",
+        "voice_script": "ಔಷಧಿ ವೆಚ್ಚ ಉಳಿಸಲು ನಾನು ಸಹಾಯ ಮಾಡುತ್ತೇನೆ. ದಯವಿಟ್ಟು ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಫೋಟೋ ಕಳುಹಿಸಿ, ಅಥವಾ ಔಷಧಿಗಳ ಹೆಸರು ಮತ್ತು ಪ್ರಮಾಣವನ್ನು ವಾಯ್ಸ್ ನೋಟ್ ಮೂಲಕ ತಿಳಿಸಿ. ಜನೌಷಧಿ ಮತ್ತು ಅಮೃತ್ ದರಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತೇನೆ."
+      },
+      "gu-IN": {
+        "whatsapp_text": "દવાઓનો ખર્ચ બચાવવામાં હું મદદ કરીશ. કૃપા કરીને *પ્રિસ્ક્રિપ્શનનો ફોટો* મોકલો, અથવા વૉઇસ/ટેક્સ્ટમાં *દવાઓના નામ અને પાવર* (જેમ કે Atorva 20mg) જણાવો — હું જન ઔષધિ અને AMRIT ભાવ તપાસી આપીશ.",
+        "voice_script": "દવાઓનો ખર્ચ બચાવવામાં હું મદદ કરીશ. કૃપા કરીને પ્રિસ્ક્રિપ્શનનો ફોટો મોકલો, અથવા વૉઇસ નોટમાં દવાઓના નામ અને પાવર જણાવો. હું જન ઔષધિ અને અમૃત ફાર્મસીના ભાવ તપાસી આપીશ."
+      }
+    },
+    "schemes": {
+      "en-IN": {
+        "whatsapp_text": "Let's check which free government health schemes your family qualifies for. First, *which state* does the patient live in? Tap a button below or tell me in a voice note.",
+        "voice_script": "Let us check which free government health schemes your family qualifies for. First, which state does the patient live in? Please tap a button below or tell me in a short voice note."
+      },
+      "hi-IN": {
+        "whatsapp_text": "आइए जाँचते हैं कि आपके परिवार को कौन-सी मुफ्त सरकारी स्वास्थ्य योजनाएँ मिल सकती हैं। सबसे पहले बताएं, *मरीज़ किस राज्य में रहते हैं?* नीचे बटन चुनें या वॉइस नोट भेजें।",
+        "voice_script": "आइए जांचते हैं कि आपके परिवार को कौन सी मुफ्त सरकारी स्वास्थ्य योजनाएं मिल सकती हैं। सबसे पहले बताएं, मरीज किस राज्य में रहते हैं? नीचे बटन चुनें या छोटा वॉइस नोट भेजें।"
+      },
+      "mr-IN": {
+        "whatsapp_text": "तुमच्या कुटुंबासाठी कोणत्या मोफत सरकारी आरोग्य योजना लागू होतात ते तपासूया. प्रथम सांगा, *रुग्ण कोणत्या राज्यात राहतात?* खालील बटण निवडा किंवा व्हॉइस नोट पाठवा.",
+        "voice_script": "तुमच्या कुटुंबासाठी कोणत्या मोफत सरकारी आरोग्य योजना लागू होतात ते तपासूया. प्रथम सांगा, रुग्ण कोणत्या राज्यात राहतात? खालील बटण निवडा किंवा छोटा व्हॉइस नोट पाठवा."
+      },
+      "kn-IN": {
+        "whatsapp_text": "ನಿಮ್ಮ ಕುಟುಂಬಕ್ಕೆ ಯಾವ ಉಚಿತ ಸರ್ಕಾರಿ ಆರೋಗ್ಯ ಯೋಜನೆಗಳು ಅನ್ವಯಿಸುತ್ತವೆ ಎಂದು ಪರಿಶೀಲಿಸೋಣ. ಮೊದಲು, *ರೋಗಿಯು ಯಾವ ರಾಜ್ಯದಲ್ಲಿ ವಾಸಿಸುತ್ತಾರೆ?* ಕೆಳಗಿನ ಬಟನ್ ಒತ್ತಿ ಅಥವಾ ವಾಯ್ಸ್ ನೋಟ್ ಕಳುಹಿಸಿ.",
+        "voice_script": "ನಿಮ್ಮ ಕುಟುಂಬಕ್ಕೆ ಯಾವ ಉಚಿತ ಸರ್ಕಾರಿ ಆರೋಗ್ಯ ಯೋಜನೆಗಳು ಅನ್ವಯಿಸುತ್ತವೆ ಎಂದು ಪರಿಶೀಲಿಸೋಣ. ಮೊದಲು, ರೋಗಿಯು ಯಾವ ರಾಜ್ಯದಲ್ಲಿ ವಾಸಿಸುತ್ತಾರೆ? ಕೆಳಗಿನ ಬಟನ್ ಒತ್ತಿ ಅಥವಾ ವಾಯ್ಸ್ ನೋಟ್ ಕಳುಹಿಸಿ."
+      },
+      "gu-IN": {
+        "whatsapp_text": "ચાલો તપાસીએ કે તમારા પરિવારને કઈ મફત સરકારી આરોગ્ય યોજનાઓ મળી શકે છે. સૌ પ્રથમ, *દર્દી કયા રાજ્યમાં રહે છે?* નીચેનું બટન દબાવો અથવા વૉઇસ નોટ મોકલો.",
+        "voice_script": "ચાલો તપાસીએ કે તમારા પરિવારને કઈ મફત સરકારી આરોગ્ય યોજનાઓ મળી શકે છે. સૌ પ્રથમ, દર્દી કયા રાજ્યમાં રહે છે? નીચેનું બટન દબાવો અથવા નાનો વૉઇસ નોટ મોકલો."
+      }
     }
   },
   "photo_nudge": {
@@ -155,6 +272,28 @@
     "kn-IN": "📸 *ಸಲಹೆ:* ಆಸ್ಪತ್ರೆಯ ಅಂದಾಜು ಬಿಲ್ ಅಥವಾ ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಫೋಟೋ ಇಲ್ಲಿಯೇ ಕಳುಹಿಸಿ—ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ ಮತ್ತು ಜನೌಷಧಿ/AMRIT ದರಗಳನ್ನು ತಕ್ಷಣ ಪರಿಶೀಲಿಸುತ್ತೇನೆ.",
     "gu-IN": "📸 *ટિપ:* હોસ્પિટલના અંદાજ કે પ્રિસ્ક્રિપ્શનનો ફોટો અહીં મોકલો—હું વધુ બિલ અને જન ઔષધિ/AMRIT ભાવ તરત જ તપાસી આપીશ.",
     "en-IN": "📸 *Tip:* Snap a photo of your hospital estimate or prescription right here to audit overcharging and check Jan Aushadhi / AMRIT prices."
+  },
+  "location_request": {
+    "en-IN": {
+      "whatsapp_text": "To find the closest empanelled hospitals near you, tap *Send Location* below — or simply reply with your *6-digit PIN code* or *city/town name*.",
+      "voice_script": "To find the closest empanelled hospitals near you, tap Send Location below, or simply tell me your 6 digit PIN code or city name."
+    },
+    "hi-IN": {
+      "whatsapp_text": "आपके सबसे नज़दीकी पंजीकृत अस्पताल खोजने के लिए नीचे *Send Location* पर टैप करें — या अपना *6 अंकों का पिन कोड* या *शहर/कस्बे का नाम* भेजें।",
+      "voice_script": "आपके सबसे नजदीकी पंजीकृत अस्पताल खोजने के लिए नीचे लोकेशन भेजें पर टैप करें, या अपना 6 अंकों का पिन कोड या शहर का नाम बताएं।"
+    },
+    "mr-IN": {
+      "whatsapp_text": "तुमच्या सर्वात जवळची नोंदणीकृत रुग्णालये शोधण्यासाठी खाली *Send Location* वर टॅप करा — किंवा तुमचा *6 अंकी पिन कोड* अथवा *शहर/गावाचे नाव* पाठवा.",
+      "voice_script": "तुमच्या सर्वात जवळची नोंदणीकृत रुग्णालये शोधण्यासाठी खाली लोकेशन पाठवा वर टॅप करा, किंवा तुमचा 6 अंकी पिन कोड अथवा शहराचे नाव सांगा."
+    },
+    "kn-IN": {
+      "whatsapp_text": "ನಿಮ್ಮ ಹತ್ತಿರದ ನೋಂದಾಯಿತ ಆಸ್ಪತ್ರೆಗಳನ್ನು ಹುಡುಕಲು ಕೆಳಗಿನ *Send Location* ಒತ್ತಿ — ಅಥವಾ ನಿಮ್ಮ *6 ಅಂಕಿಯ ಪಿನ್ ಕೋಡ್* ಅಥವಾ *ಊರಿನ ಹೆಸರು* ಕಳುಹಿಸಿ.",
+      "voice_script": "ನಿಮ್ಮ ಹತ್ತಿರದ ನೋಂದಾಯಿತ ಆಸ್ಪತ್ರೆಗಳನ್ನು ಹುಡುಕಲು ಕೆಳಗಿನ ಸೆಂಡ್ ಲೊಕೇಶನ್ ಒತ್ತಿ, ಅಥವಾ ನಿಮ್ಮ 6 ಅಂಕಿಯ ಪಿನ್ ಕೋಡ್ ಅಥವಾ ಊರಿನ ಹೆಸರು ತಿಳಿಸಿ."
+    },
+    "gu-IN": {
+      "whatsapp_text": "તમારી સૌથી નજીકની નોંધાયેલ હોસ્પિટલો શોધવા માટે નીચે *Send Location* પર ટૅપ કરો — અથવા તમારો *6 અંકનો પિન કોડ* કે *શહેર/ગામનું નામ* મોકલો.",
+      "voice_script": "તમારી સૌથી નજીકની નોંધાયેલ હોસ્પિટલો શોધવા માટે નીચે સેન્ડ લોકેશન પર ટૅપ કરો, અથવા તમારો 6 અંકનો પિન કોડ કે શહેરનું નામ જણાવો."
+    }
   },
   "fallbacks": {
     "stt_empty": {
@@ -165,11 +304,11 @@
       "en-IN": "I couldn't hear that clearly. Please try recording a short voice note again in a quieter place (under 30 seconds)."
     },
     "unsupported_media": {
-      "hi-IN": "कृपया प्रिस्क्रिप्शन या अस्पताल के बिल की फ़ोटो, छोटा वॉइस नोट (30 सेकंड से कम), या टेक्स्ट संदेश भेजें।",
-      "mr-IN": "कृपया प्रिस्क्रिप्शन किंवा रुग्णालयाच्या बिलाचा फोटो, छोटा व्हॉइस नोट (30 सेकंदांपेक्षा कमी), किंवा मजकूर संदेश पाठवा.",
-      "kn-IN": "ದಯವಿಟ್ಟು ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಅಥವಾ ಆಸ್ಪತ್ರೆಯ ಬಿಲ್ ಫೋಟೋ, ಚಿಕ್ಕ ವಾಯ್ಸ್ ನೋಟ್ (30 ಸೆಕೆಂಡ್‌ಗಿಂತ ಕಡಿಮೆ), ಅಥವಾ ಟೆಕ್ಸ್ಟ್ ಪ್ರಶ್ನೆ ಕಳುಹಿಸಿ.",
-      "gu-IN": "કૃપા કરીને પ્રિસ્ક્રિપ્શન કે હોસ્પિટલ બિલનો ફોટો, નાનો વૉઇસ નોટ (30 સેકન્ડથી ઓછો), અથવા ટેક્સ્ટ સંદેશ મોકલો.",
-      "en-IN": "Please send a photo of a prescription or hospital bill, a short voice note (under 30 seconds), or a text question."
+      "hi-IN": "मैं आपकी मदद के लिए यहीं हूँ। कृपया वॉइस नोट में बताएं, टेक्स्ट लिखें, या अस्पताल के बिल या प्रिस्क्रिप्शन की फ़ोटो भेजें।",
+      "mr-IN": "मी तुमच्या मदतीसाठी येथेच आहे. कृपया व्हॉइस नोटमध्ये सांगा, मजकूर लिहा किंवा रुग्णालयाच्या बिलाचा अथवा प्रिस्क्रिप्शनचा फोटो पाठवा.",
+      "kn-IN": "ನಾನು ನಿಮ್ಮ ಸಹಾಯಕ್ಕಾಗಿ ಇಲ್ಲಿದ್ದೇನೆ. ದಯವಿಟ್ಟು ವಾಯ್ಸ್ ನೋಟ್ ಕಳುಹಿಸಿ, ಟೆಕ್ಸ್ಟ್ ಬರೆಯಿರಿ, ಅಥವಾ ಆಸ್ಪತ್ರೆ ಬಿಲ್ ಅಥವಾ ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಫೋಟೋ ಕಳುಹಿಸಿ.",
+      "gu-IN": "હું તમારી મદદ માટે અહીં છું. કૃપા કરીને વૉઇસ નોટમાં જણાવો, ટેક્સ્ટ લખો અથવા હોસ્પિટલ બિલ કે પ્રિસ્ક્રિપ્શનનો ફોટો મોકલો.",
+      "en-IN": "I'm right here to help. Please tell me in a short voice note or text message, or share a photo of any hospital bill or prescription."
     },
     "temporary_error": {
       "hi-IN": "क्षमा करें, आपका संदेश प्रोसेस करने में अस्थायी तकनीकी दिक्कत आई। कृपया थोड़ी देर बाद दोबारा भेजें।",
@@ -181,24 +320,24 @@
   },
   "reset_confirmation": {
     "hi-IN": {
-      "voice_script": "पिछली बातचीत साफ़ कर दी गई है। शुरू करने के लिए प्रिस्क्रिप्शन या अस्पताल के बिल की फ़ोटो भेजें, या अपना सवाल पूछें।",
-      "whatsapp_text": "🔄 *सेशन साफ़ हो गया!* नई शुरुआत के लिए प्रिस्क्रिप्शन/अस्पताल बिल की फ़ोटो या वॉइस नोट भेजें।"
+      "voice_script": "जी बिल्कुल, हमने नई शुरुआत कर ली है। जब भी तैयार हों, वॉइस नोट में बताएं या कोई फ़ोटो भेजें — राहत आपकी मदद के लिए यहीं है।",
+      "whatsapp_text": "✨ *नई शुरुआत तैयार है।* जब भी चाहें वॉइस नोट में बताएं या कोई बिल/प्रिस्क्रिप्शन फ़ोटो भेजें — *राहत* आपकी मदद के लिए यहीं है।"
     },
     "mr-IN": {
-      "voice_script": "मागील संभाषण साफ केले आहे. सुरू करण्यासाठी प्रिस्क्रिप्शन किंवा रुग्णालयाच्या खर्चाचा फोटो पाठवा, किंवा तुमचा प्रश्न विचारा.",
-      "whatsapp_text": "🔄 *सेशन साफ झाले!* नवीन सुरुवातीसाठी प्रिस्क्रिप्शन/रुग्णालयाच्या बिलाचा फोटो किंवा व्हॉइस नोट पाठवा."
+      "voice_script": "हो नक्की, आपण नवीन सुरुवात केली आहे. जेव्हा तयार असाल तेव्हा व्हॉइस नोटमध्ये सांगा किंवा फोटो पाठवा — राहत तुमच्या मदतीसाठी येथेच आहे.",
+      "whatsapp_text": "✨ *नवीन सुरुवात तयार आहे.* जेव्हा हवे तेव्हा व्हॉइस नोटमध्ये सांगा किंवा बिलाचा/प्रिस्क्रिप्शनचा फोटो पाठवा — *राहत* तुमच्या मदतीसाठी येथेच आहे."
     },
     "kn-IN": {
-      "voice_script": "ಹಿಂದಿನ ಮಾಹಿತಿಯನ್ನು ತೆರವುಗೊಳಿಸಲಾಗಿದೆ. ಪ್ರಾರಂಭಿಸಲು ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಅಥವಾ ಆಸ್ಪತ್ರೆ ಬಿಲ್ ಫೋಟೋ ಕಳುಹಿಸಿ, ಅಥವಾ ನಿಮ್ಮ ಪ್ರಶ್ನೆ ಕೇಳಿ.",
-      "whatsapp_text": "🔄 *ಸೆಷನ್ ತೆರವುಗೊಳಿಸಲಾಗಿದೆ!* ಹೊಸದಾಗಿ ಪ್ರಾರಂಭಿಸಲು ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್/ಆಸ್ಪತ್ರೆ ಬಿಲ್ ಫೋಟೋ ಅಥವಾ ವಾಯ್ಸ್ ನೋಟ್ ಕಳುಹಿಸಿ."
+      "voice_script": "ಖಂಡಿತ, ನಾವು ಹೊಸದಾಗಿ ಪ್ರಾರಂಭಿಸಿದ್ದೇವೆ. ನೀವು ಸಿದ್ಧವಾದಾಗ ವಾಯ್ಸ್ ನೋಟ್ ಕಳುಹಿಸಿ ಅಥವಾ ಫೋಟೋ ಹಂಚಿಕೊಳ್ಳಿ — ರಾಹತ್ ನಿಮ್ಮ ಸಹಾಯಕ್ಕಾಗಿ ಇಲ್ಲಿದೆ.",
+      "whatsapp_text": "✨ *ಹೊಸದಾಗಿ ಪ್ರಾರಂಭಿಸಲು ಸಿದ್ಧ.* ನೀವು ಸಿದ್ಧವಾದಾಗ ವಾಯ್ಸ್ ನೋಟ್ ಕಳುಹಿಸಿ ಅಥವಾ ಬಿಲ್/ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಫೋಟೋ ಹಂಚಿಕೊಳ್ಳಿ — *ರಾಹತ್* ನಿಮ್ಮ ಸಹಾಯಕ್ಕಾಗಿ ಇಲ್ಲಿದೆ."
     },
     "gu-IN": {
-      "voice_script": "અગાઉની વાતચીત સાફ કરી દેવામાં આવી છે. શરૂ કરવા માટે પ્રિસ્ક્રિપ્શન કે હોસ્પિટલ બિલનો ફોટો મોકલો, અથવા તમારો પ્રશ્ન પૂછો.",
-      "whatsapp_text": "🔄 *સેશન સાફ થયું!* નવી શરૂઆત માટે પ્રિસ્ક્રિપ્શન/હોસ્પિટલ બિલનો ફોટો અથવા વૉઇસ નોટ મોકલો."
+      "voice_script": "ચોક્કસ, આપણે નવી શરૂઆત કરી લીધી છે. જ્યારે તૈયાર હોવ ત્યારે વૉઇસ નોટમાં જણાવો અથવા ફોટો મોકલો — રાહત તમારી મદદ માટે અહીં છે.",
+      "whatsapp_text": "✨ *નવી શરૂઆત માટે તૈયાર.* જ્યારે ઈચ્છો ત્યારે વૉઇસ નોટમાં જણાવો અથવા બિલ/પ્રિસ્ક્રિપ્શનનો ફોટો મોકલો — *રાહત* તમારી મદદ માટે અહીં છે."
     },
     "en-IN": {
-      "voice_script": "Session cleared. Send a prescription or hospital estimate photo, or ask your question to begin.",
-      "whatsapp_text": "🔄 *Session cleared!* Send a prescription/hospital bill photo or a voice note in Hindi, Kannada, Gujarati, Marathi, or English to start fresh."
+      "voice_script": "All set for a fresh start. Whenever you are ready, send me a voice note or photo — Raahat is right here to help your family.",
+      "whatsapp_text": "✨ *Fresh start ready.* Whenever you're ready, tell me what your family needs in a voice note or share a bill/prescription photo — *Raahat* is right here to help."
     }
   },
   "section_headers": {
@@ -224,5 +363,457 @@
     "campaign_title": "Urgent Support Needed for {proc} in {city}",
     "english_story": "Our family member{age_part} from {city} has been advised {proc}. The hospital estimate is {amount_str}, which is beyond our family's savings. We are simultaneously checking all eligible government health schemes, and every contribution or share will directly help cover the verified hospital treatment costs. Hospital estimate and medical records are available for platform verification.",
     "whatsapp_share_text": "🙏 *Urgent Medical Appeal*\nOur family member{age_part} in {city} urgently needs *{proc}* (Est. {amount_str}).\nEvery small donation or forward helps save a life.\nVerified {platforms} fundraiser link shared with this message."
+  },
+  "CARD_UI": {
+    "en-IN": {
+      "html_lang": "en",
+      "page_title": "Raahat — Cost Audit & Scheme Desk Sheet",
+      "og_title": "Raahat — Hospital Cost Audit & Govt Scheme Sheet",
+      "og_description": "Verified PM-JAY package benchmarks, Jan Aushadhi generic savings, tap-to-navigate hospitals, helplines, and doctor questions.",
+      "header_subtitle": "Desk-Ready Cost & Scheme Sheet",
+      "header_tagline": "Verified Govt Rates · Zero Medical Advice",
+      "verified_badge": "Verified",
+      "btn_share_family": "Share With Family Group",
+      "btn_print": "Save / Print Desk Sheet",
+      "helplines_eyebrow": "Instant Desk Support",
+      "helplines_title": "Tap-to-Call Official Helplines",
+      "helplines_badge": "24×7 Toll-Free",
+      "disclaimer_title": "Information & Financial Navigation Only:",
+      "disclaimer_body": "Raahat explains official government benchmarks, generic medicine rates, and scheme eligibility. It is not medical advice—always consult a qualified doctor for clinical decisions.",
+      "cost_eyebrow": "Cost Audit & Clarity",
+      "cost_default_title": "Medical Estimate Summary",
+      "verdict_overcharge": "⚠ Overcharge Alert",
+      "verdict_elevated": "Above Govt Rate",
+      "verdict_within": "✓ Near Benchmark",
+      "verdict_opd": "OPD Prescription",
+      "label_quoted": "Hospital Quoted Estimate",
+      "label_benchmark": "PM-JAY HBP 2022 Package Reference",
+      "meds_eyebrow": "Generic & Regulated Rates",
+      "meds_title": "Medicine & Implant Savings",
+      "meds_save_prefix": "Save",
+      "waterfall_eyebrow": "High-Cost Funding Waterfall",
+      "waterfall_title_prefix": "How to Bridge a",
+      "waterfall_title_suffix": "Estimate",
+      "waterfall_badge": "3-Layer Plan",
+      "waterfall_step1": "1. Primary Scheme Cover",
+      "waterfall_step2": "2. Govt Gap Relief (RAN / CMRF)",
+      "waterfall_step3": "3. Remaining Crowdfunding / Trust Gap",
+      "waterfall_up_to": "Up to",
+      "schemes_eyebrow": "Financial Safety Nets",
+      "schemes_title": "Relevant Government Health Schemes",
+      "scheme_badge_universal": "✓ Universal 70+",
+      "scheme_badge_likely": "Likely Eligible",
+      "scheme_badge_copay": "Co-Pay Eligible",
+      "scheme_badge_check": "Check Eligibility",
+      "scheme_badge_legal": "Legal Right",
+      "scheme_badge_relief": "Gap Relief",
+      "scheme_badge_recommended": "Recommended",
+      "label_eligibility": "Who Qualifies:",
+      "label_conditions": "Key Conditions:",
+      "label_docs_needed": "Docs Needed:",
+      "btn_official_portal": "Open Official Portal →",
+      "btn_check_nha": "Check Eligibility (NHA Portal)",
+      "btn_sarathi_wa": "Ayushman Sarathi WhatsApp",
+      "opd_eyebrow": "OPD Savings Channels",
+      "opd_title": "Where to Save on Monthly Medicines",
+      "hospitals_eyebrow": "Cashless Network",
+      "hospitals_title": "Nearby Empanelled Hospitals",
+      "btn_navigate_maps": "Navigate (Maps)",
+      "label_accepted": "Accepted:",
+      "btn_hospital_directory": "Browse Full PM-JAY Hospital Directory →",
+      "cf_eyebrow": "Crowdfunding Kit (0% Platform Fee Options)",
+      "btn_copy_draft": "Copy Fundraiser Draft",
+      "btn_draft_copied": "✓ Draft Copied!",
+      "btn_start_milaap": "Start on Milaap →",
+      "btn_milaap_short": "Milaap (0% Fee) →",
+      "btn_ketto_short": "Ketto →",
+      "label_cf_docs": "Documents for Fast Platform Verification:",
+      "details_doctor_questions": "Questions to Ask Your Doctor / Billing Desk",
+      "details_sources": "Sources & Provenance",
+      "sources_verified_label": "Sources verified:",
+      "details_report": "Report Outdated Info",
+      "fb_heading": "Help keep Raahat accurate for other families",
+      "fb_cat_hospital": "Hospital empanelment changed",
+      "fb_cat_rate": "Package rate / cap outdated",
+      "fb_cat_medicine": "Medicine / Jan Aushadhi price changed",
+      "fb_cat_other": "Other correction",
+      "fb_entity_placeholder": "Hospital, scheme, or medicine name",
+      "fb_details_placeholder": "What changed at the counter or hospital? (No Aadhaar/phone numbers please)",
+      "fb_submit": "Submit Report",
+      "fb_saving": "Saving...",
+      "fb_saved": "✓ Report saved — thank you!",
+      "fb_error": "Could not save right now. Please try again.",
+      "footer_prefix": "Powered by",
+      "footer_suffix": "Built for India's families",
+      "share_wa": {
+        "header": "Raahat Desk Action Sheet — {title}",
+        "default_title": "Hospital Cost & Scheme Sheet",
+        "quoted": "Quoted Estimate: ₹{amount}",
+        "benchmark": "PM-JAY Benchmark: ₹{min_amt}–₹{max_amt}",
+        "schemes": "Schemes to Check: {schemes}",
+        "opd_savings": "OPD Generic Savings: Jan Aushadhi / AMRIT Pharmacy",
+        "full_card": "Full Card & Maps: {url}"
+      }
+    },
+    "hi-IN": {
+      "html_lang": "hi",
+      "page_title": "राहत (Raahat) — खर्च ऑडिट और सरकारी योजना शीट",
+      "og_title": "राहत — अस्पताल खर्च ऑडिट और सरकारी योजना शीट",
+      "og_description": "सत्यापित PM-JAY दरें, जन औषधि दवा बचत, नज़दीकी अस्पताल मैप, टोल-फ्री हेल्पलाइन और डॉक्टर से पूछने वाले प्रश्न।",
+      "header_subtitle": "अस्पताल डेस्क खर्च और योजना शीट",
+      "header_tagline": "सत्यापित सरकारी दरें · चिकित्सा सलाह नहीं",
+      "verified_badge": "सत्यापित",
+      "btn_share_family": "परिवार ग्रुप में शेयर करें",
+      "btn_print": "डेस्क शीट सेव / प्रिंट करें",
+      "helplines_eyebrow": "तुरंत डेस्क सहायता",
+      "helplines_title": "आधिकारिक टोल-फ्री हेल्पलाइन (टैप कर कॉल करें)",
+      "helplines_badge": "24×7 टोल-फ्री",
+      "disclaimer_title": "केवल खर्च व सरकारी योजना मार्गदर्शन:",
+      "disclaimer_body": "राहत सरकारी दरें, सस्ती जन औषधि दवाएँ और योजना पात्रता बताता है। यह चिकित्सा सलाह नहीं है—इलाज के फैसले हमेशा योग्य डॉक्टर से लें।",
+      "cost_eyebrow": "खर्च ऑडिट और दर तुलना",
+      "cost_default_title": "अस्पताल खर्च सारांश",
+      "verdict_overcharge": "⚠ ज़्यादा बिल अलर्ट",
+      "verdict_elevated": "सरकारी दर से अधिक",
+      "verdict_within": "✓ सरकारी दर के पास",
+      "verdict_opd": "OPD प्रिस्क्रिप्शन",
+      "label_quoted": "अस्पताल द्वारा बताया खर्च",
+      "label_benchmark": "PM-JAY HBP 2022 सरकारी पैकेज दर",
+      "meds_eyebrow": "जेनेरिक और नियंत्रित दरें",
+      "meds_title": "दवाई और इम्प्लांट पर बचत",
+      "meds_save_prefix": "बचत",
+      "waterfall_eyebrow": "अधिक खर्च के लिए फंडिंग प्लान",
+      "waterfall_title_prefix": "कैसे जुटाएँ",
+      "waterfall_title_suffix": "का खर्च",
+      "waterfall_badge": "3-स्तरीय प्लान",
+      "waterfall_step1": "1. मुख्य सरकारी योजना कवर",
+      "waterfall_step2": "2. सरकारी सहायता निधि (RAN / CMRF)",
+      "waterfall_step3": "3. शेष क्राउडफंडिंग / ट्रस्ट सहायता",
+      "waterfall_up_to": "अधिकतम",
+      "schemes_eyebrow": "वित्तीय सुरक्षा योजनाएँ",
+      "schemes_title": "उपयुक्त सरकारी स्वास्थ्य योजनाएँ",
+      "scheme_badge_universal": "✓ सभी 70+ वरिष्ठ",
+      "scheme_badge_likely": "संभावित पात्र",
+      "scheme_badge_copay": "को-पे पात्र",
+      "scheme_badge_check": "पात्रता जाँचें",
+      "scheme_badge_legal": "कानूनी अधिकार",
+      "scheme_badge_relief": "अतिरिक्त सहायता",
+      "scheme_badge_recommended": "सुझाया गया",
+      "label_eligibility": "कौन पात्र है:",
+      "label_conditions": "मुख्य शर्तें:",
+      "label_docs_needed": "ज़रूरी दस्तावेज़:",
+      "btn_official_portal": "आधिकारिक पोर्टल खोलें →",
+      "btn_check_nha": "पात्रता जाँचें (NHA पोर्टल)",
+      "btn_sarathi_wa": "आयुष्मान सारथी WhatsApp",
+      "opd_eyebrow": "OPD दवा बचत विकल्प",
+      "opd_title": "मासिक दवाइयों पर बचत कहाँ करें",
+      "hospitals_eyebrow": "कैशलेस नेटवर्क",
+      "hospitals_title": "नज़दीकी पंजीकृत (Empanelled) अस्पताल",
+      "btn_navigate_maps": "मैप रास्ता देखें",
+      "label_accepted": "मान्य योजनाएँ:",
+      "btn_hospital_directory": "पूरी PM-JAY अस्पताल सूची देखें →",
+      "cf_eyebrow": "क्राउडफंडिंग किट (0% प्लेटफॉर्म शुल्क विकल्प)",
+      "btn_copy_draft": "फंडरेज़र ड्राफ्ट कॉपी करें",
+      "btn_draft_copied": "✓ ड्राफ्ट कॉपी हो गया!",
+      "btn_start_milaap": "Milaap पर शुरू करें →",
+      "btn_milaap_short": "Milaap (0% शुल्क) →",
+      "btn_ketto_short": "Ketto →",
+      "label_cf_docs": "त्वरित सत्यापन के लिए दस्तावेज़:",
+      "details_doctor_questions": "डॉक्टर / बिलिंग डेस्क से पूछने वाले प्रश्न",
+      "details_sources": "आधिकारिक स्रोत और सत्यापन",
+      "sources_verified_label": "स्रोत सत्यापित:",
+      "details_report": "पुरानी / गलत जानकारी रिपोर्ट करें",
+      "fb_heading": "अन्य परिवारों के लिए जानकारी सही रखने में मदद करें",
+      "fb_cat_hospital": "अस्पताल पंजीकरण बदला है",
+      "fb_cat_rate": "पैकेज दर / सीमा पुरानी है",
+      "fb_cat_medicine": "दवाई / जन औषधि दाम बदला है",
+      "fb_cat_other": "अन्य सुधार",
+      "fb_entity_placeholder": "अस्पताल, योजना या दवाई का नाम",
+      "fb_details_placeholder": "काउंटर या अस्पताल में क्या बदला? (आधार/फ़ोन नंबर न लिखें)",
+      "fb_submit": "रिपोर्ट भेजें",
+      "fb_saving": "सेव हो रहा है...",
+      "fb_saved": "✓ रिपोर्ट सेव हो गई — धन्यवाद!",
+      "fb_error": "अभी सेव नहीं हो सका। कृपया पुनः प्रयास करें।",
+      "footer_prefix": "प्रस्तुतकर्ता",
+      "footer_suffix": "भारत के परिवारों के लिए",
+      "share_wa": {
+        "header": "राहत डेस्क एक्शन शीट — {title}",
+        "default_title": "अस्पताल खर्च और योजना शीट",
+        "quoted": "अस्पताल अनुमान: ₹{amount}",
+        "benchmark": "PM-JAY सरकारी दर: ₹{min_amt}–₹{max_amt}",
+        "schemes": "जाँचने योग्य योजनाएँ: {schemes}",
+        "opd_savings": "OPD दवा बचत: Jan Aushadhi / AMRIT Pharmacy",
+        "full_card": "पूरा कार्ड और मैप: {url}"
+      }
+    },
+    "mr-IN": {
+      "html_lang": "mr",
+      "page_title": "राहत (Raahat) — खर्च ऑडिट आणि सरकारी योजना शीट",
+      "og_title": "राहत — रुग्णालय खर्च ऑडिट आणि सरकारी योजना शीट",
+      "og_description": "सत्यापित PM-JAY व MJPJAY दर, जन औषधी बचत, जवळची रुग्णालये (Maps), हेल्पलाइन आणि डॉक्टरांना विचारण्याचे प्रश्न.",
+      "header_subtitle": "रुग्णालय डेस्क खर्च व योजना शीट",
+      "header_tagline": "सत्यापित सरकारी दर · वैद्यकीय सल्ला नाही",
+      "verified_badge": "सत्यापित",
+      "btn_share_family": "कुटुंब ग्रुपवर शेअर करा",
+      "btn_print": "डेस्क शीट सेव्ह / प्रिंट करा",
+      "helplines_eyebrow": "तातडीची डेस्क मदत",
+      "helplines_title": "अधिकृत टोल-फ्री हेल्पलाइन (टॅप करून कॉल करा)",
+      "helplines_badge": "24×7 टोल-फ्री",
+      "disclaimer_title": "केवळ खर्च व योजना मार्गदर्शन:",
+      "disclaimer_body": "राहत सरकारी दर, स्वस्त जन औषधी आणि योजनांची पात्रता समजावून सांगते. हा वैद्यकीय सल्ला नाही—उपचाराचा निर्णय नेहमी तज्ज्ञ डॉक्टरांच्या सल्ल्याने घ्या.",
+      "cost_eyebrow": "खर्च ऑडिट व दर तपासणी",
+      "cost_default_title": "रुग्णालय खर्च सारांश",
+      "verdict_overcharge": "⚠ जादा बिलाचा इशारा",
+      "verdict_elevated": "सरकारी दरापेक्षा जास्त",
+      "verdict_within": "✓ सरकारी दराच्या जवळ",
+      "verdict_opd": "OPD प्रिस्क्रिप्शन",
+      "label_quoted": "रुग्णालयाने सांगितलेला अंदाज",
+      "label_benchmark": "PM-JAY HBP 2022 सरकारी पॅकेज दर",
+      "meds_eyebrow": "जेनेरिक व नियंत्रित दर",
+      "meds_title": "औषधे आणि इम्प्लांटवरील बचत",
+      "meds_save_prefix": "बचत",
+      "waterfall_eyebrow": "जास्त खर्चासाठी फंडिंग नियोजन",
+      "waterfall_title_prefix": "खर्चाचे नियोजन:",
+      "waterfall_title_suffix": "अंदाज",
+      "waterfall_badge": "3-टप्प्यांचा आराखडा",
+      "waterfall_step1": "1. मुख्य सरकारी योजना संरक्षण",
+      "waterfall_step2": "2. सरकारी मदत निधी (RAN / CMRF)",
+      "waterfall_step3": "3. उर्वरित क्राउडफंडिंग / ट्रस्ट मदत",
+      "waterfall_up_to": "कमाल",
+      "schemes_eyebrow": "आर्थिक सुरक्षा कवच",
+      "schemes_title": "उपयुक्त सरकारी आरोग्य योजना",
+      "scheme_badge_universal": "✓ सर्व 70+ ज्येष्ठ",
+      "scheme_badge_likely": "संभाव्य पात्र",
+      "scheme_badge_copay": "को-पे पात्र",
+      "scheme_badge_check": "पात्रता तपासा",
+      "scheme_badge_legal": "कायदेशीर हक्क",
+      "scheme_badge_relief": "अतिरिक्त मदत",
+      "scheme_badge_recommended": "सुचवलेले",
+      "label_eligibility": "पात्रता (कोण पात्र आहे):",
+      "label_conditions": "मुख्य अटी:",
+      "label_docs_needed": "आवश्यक कागदपत्रे:",
+      "btn_official_portal": "अधिकृत पोर्टल उघडा →",
+      "btn_check_nha": "पात्रता तपासा (NHA पोर्टल)",
+      "btn_sarathi_wa": "आयुष्मान सारथी WhatsApp",
+      "opd_eyebrow": "OPD औषध बचत मार्ग",
+      "opd_title": "मासिक औषधांवर बचत कुठे करावी",
+      "hospitals_eyebrow": "कॅशलेस नेटवर्क",
+      "hospitals_title": "जवळची नोंदणीकृत (Empanelled) रुग्णालये",
+      "btn_navigate_maps": "मॅप मार्ग पहा",
+      "label_accepted": "मान्य योजना:",
+      "btn_hospital_directory": "संपूर्ण PM-JAY रुग्णालय यादी पहा →",
+      "cf_eyebrow": "क्राउडफंडिंग किट (0% प्लॅटफॉर्म शुल्क पर्याय)",
+      "btn_copy_draft": "फंडरेझर मसुदा कॉपी करा",
+      "btn_draft_copied": "✓ मसुदा कॉपी झाला!",
+      "btn_start_milaap": "Milaap वर सुरू करा →",
+      "btn_milaap_short": "Milaap (0% शुल्क) →",
+      "btn_ketto_short": "Ketto →",
+      "label_cf_docs": "जलद पडताळणीसाठी कागदपत्रे:",
+      "details_doctor_questions": "डॉक्टर / बिलिंग डेस्कला विचारण्याचे प्रश्न",
+      "details_sources": "अधिकृत स्रोत आणि पडताळणी",
+      "sources_verified_label": "स्रोत पडताळले:",
+      "details_report": "जुनी / चुकीची माहिती कळवा",
+      "fb_heading": "इतर कुटुंबांसाठी माहिती अचूक ठेवण्यास मदत करा",
+      "fb_cat_hospital": "रुग्णालय नोंदणी बदलली आहे",
+      "fb_cat_rate": "पॅकेज दर / मर्यादा जुनी आहे",
+      "fb_cat_medicine": "औषध / जन औषधी दर बदलला आहे",
+      "fb_cat_other": "इतर दुरुस्ती",
+      "fb_entity_placeholder": "रुग्णालय, योजना किंवा औषधाचे नाव",
+      "fb_details_placeholder": "काउंटर किंवा रुग्णालयात काय बदलले? (आधार/फोन नंबर टाकू नका)",
+      "fb_submit": "रिपोर्ट पाठवा",
+      "fb_saving": "जतन होत आहे...",
+      "fb_saved": "✓ रिपोर्ट जतन झाला — धन्यवाद!",
+      "fb_error": "आत्ता जतन होऊ शकले नाही. कृपया पुन्हा प्रयत्न करा.",
+      "footer_prefix": "प्रस्तुतकर्ता",
+      "footer_suffix": "भारतातील कुटुंबांसाठी",
+      "share_wa": {
+        "header": "राहत डेस्क ॲक्शन शीट — {title}",
+        "default_title": "रुग्णालय खर्च व योजना शीट",
+        "quoted": "रुग्णालय अंदाज: ₹{amount}",
+        "benchmark": "PM-JAY सरकारी दर: ₹{min_amt}–₹{max_amt}",
+        "schemes": "तपासण्यायोग्य योजना: {schemes}",
+        "opd_savings": "OPD औषध बचत: Jan Aushadhi / AMRIT Pharmacy",
+        "full_card": "संपूर्ण कार्ड व मॅप: {url}"
+      }
+    },
+    "kn-IN": {
+      "html_lang": "kn",
+      "page_title": "ರಾಹತ್ (Raahat) — ವೆಚ್ಚ ಆಡಿಟ್ ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆ ಶೀಟ್",
+      "og_title": "ರಾಹತ್ — ಆಸ್ಪತ್ರೆ ವೆಚ್ಚ ಆಡಿಟ್ ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆ ಶೀಟ್",
+      "og_description": "ಪರಿಶೀಲಿಸಿದ PM-JAY ಮತ್ತು AB-ArK ದರಗಳು, ಜನೌಷಧಿ ಉಳಿತಾಯ, ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆ ಮ್ಯಾಪ್, ಸಹಾಯವಾಣಿ ಮತ್ತು ಡಾಕ್ಟರ್ ಪ್ರಶ್ನೆಗಳು.",
+      "header_subtitle": "ಆಸ್ಪತ್ರೆ ಡೆಸ್ಕ್ ವೆಚ್ಚ ಮತ್ತು ಯೋಜನೆ ಶೀಟ್",
+      "header_tagline": "ಪರಿಶೀಲಿಸಿದ ಸರ್ಕಾರಿ ದರಗಳು · ವೈದ್ಯಕೀಯ ಸಲಹೆಯಲ್ಲ",
+      "verified_badge": "ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
+      "btn_share_family": "ಕುಟುಂಬ ಗ್ರೂಪ್‌ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ",
+      "btn_print": "ಡೆಸ್ಕ್ ಶೀಟ್ ಸೇವ್ / ಪ್ರಿಂಟ್ ಮಾಡಿ",
+      "helplines_eyebrow": "ತಕ್ಷಣದ ಡೆಸ್ಕ್ ಸಹಾಯ",
+      "helplines_title": "ಅಧಿಕೃತ ಟೋಲ್-ಫ್ರೀ ಸಹಾಯವಾಣಿಗಳು (ಕರೆ ಮಾಡಲು ಒತ್ತಿ)",
+      "helplines_badge": "24×7 ಟೋಲ್-ಫ್ರೀ",
+      "disclaimer_title": "ಮಾಹಿತಿ ಮತ್ತು ಆರ್ಥಿಕ ಮಾರ್ಗದರ್ಶನ ಮಾತ್ರ:",
+      "disclaimer_body": "ರಾಹತ್ ಸರ್ಕಾರಿ ಪ್ಯಾಕೇಜ್ ದರಗಳು, ಜನೌಷಧಿ ದರಗಳು ಮತ್ತು ಯೋಜನೆ ಅರ್ಹತೆಯನ್ನು ವಿವರಿಸುತ್ತದೆ. ಇದು ವೈದ್ಯಕೀಯ ಸಲಹೆಯಲ್ಲ—ಚಿಕಿತ್ಸೆಯ ನಿರ್ಧಾರಗಳಿಗೆ ಯಾವಾಗಲೂ ವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+      "cost_eyebrow": "ವೆಚ್ಚ ಆಡಿಟ್ ಮತ್ತು ದರ ಹೋಲಿಕೆ",
+      "cost_default_title": "ಆಸ್ಪತ್ರೆ ವೆಚ್ಚದ ಸಾರಾಂಶ",
+      "verdict_overcharge": "⚠ ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ ಎಚ್ಚರಿಕೆ",
+      "verdict_elevated": "ಸರ್ಕಾರಿ ದರಕ್ಕಿಂತ ಹೆಚ್ಚು",
+      "verdict_within": "✓ ಸರ್ಕಾರಿ ದರದ ಹತ್ತಿರ",
+      "verdict_opd": "OPD ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್",
+      "label_quoted": "ಆಸ್ಪತ್ರೆ ನೀಡಿದ ಅಂದಾಜು ವೆಚ್ಚ",
+      "label_benchmark": "PM-JAY HBP 2022 ಸರ್ಕಾರಿ ಪ್ಯಾಕೇಜ್ ದರ",
+      "meds_eyebrow": "ಜೆನೆರಿಕ್ ಮತ್ತು ನಿಯಂತ್ರಿತ ದರಗಳು",
+      "meds_title": "ಔಷಧಿ ಮತ್ತು ಇಂಪ್ಲಾಂಟ್ ಉಳಿತಾಯ",
+      "meds_save_prefix": "ಉಳಿತಾಯ",
+      "waterfall_eyebrow": "ಹೆಚ್ಚಿನ ವೆಚ್ಚದ ಫಂಡಿಂಗ್ ಯೋಜನೆ",
+      "waterfall_title_prefix": "ವೆಚ್ಚ ಭರಿಸುವ ಯೋಜನೆ:",
+      "waterfall_title_suffix": "ಅಂದಾಜು",
+      "waterfall_badge": "3-ಹಂತದ ಯೋಜನೆ",
+      "waterfall_step1": "1. ಮುಖ್ಯ ಸರ್ಕಾರಿ ಯೋಜನೆ ಕವರ್",
+      "waterfall_step2": "2. ಸರ್ಕಾರಿ ಪರಿಹಾರ ನಿಧಿ (RAN / CMRF)",
+      "waterfall_step3": "3. ಉಳಿದ ಕ್ರೌಡ್‌ಫಂಡಿಂಗ್ / ಟ್ರಸ್ಟ್ ನೆರವು",
+      "waterfall_up_to": "ಗರಿಷ್ಠ",
+      "schemes_eyebrow": "ಆರ್ಥಿಕ ಸುರಕ್ಷತಾ ಯೋಜನೆಗಳು",
+      "schemes_title": "ಸೂಕ್ತ ಸರ್ಕಾರಿ ಆರೋಗ್ಯ ಯೋಜನೆಗಳು",
+      "scheme_badge_universal": "✓ ಎಲ್ಲಾ 70+ ಹಿರಿಯರಿಗೆ",
+      "scheme_badge_likely": "ಅರ್ಹರಾಗುವ ಸಾಧ್ಯತೆ",
+      "scheme_badge_copay": "ಕೋ-ಪೇ ಅರ್ಹ",
+      "scheme_badge_check": "ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಿ",
+      "scheme_badge_legal": "ಕಾನೂನು ಹಕ್ಕು",
+      "scheme_badge_relief": "ಹೆಚ್ಚುವರಿ ಪರಿಹಾರ",
+      "scheme_badge_recommended": "ಶಿಫಾರಸು",
+      "label_eligibility": "ಯಾರು ಅರ್ಹರು:",
+      "label_conditions": "ಮುಖ್ಯ ಷರತ್ತುಗಳು:",
+      "label_docs_needed": "ಬೇಕಾದ ದಾಖಲೆಗಳು:",
+      "btn_official_portal": "ಅಧಿಕೃತ ಪೋರ್ಟಲ್ ತೆರೆಯಿರಿ →",
+      "btn_check_nha": "ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಿ (NHA ಪೋರ್ಟಲ್)",
+      "btn_sarathi_wa": "ಆಯುಷ್ಮಾನ್ ಸಾರಥಿ WhatsApp",
+      "opd_eyebrow": "OPD ಔಷಧಿ ಉಳಿತಾಯ ಮಾರ್ಗಗಳು",
+      "opd_title": "ತಿಂಗಳ ಔಷಧಿಗಳಲ್ಲಿ ಎಲ್ಲಿ ಉಳಿತಾಯ ಮಾಡಬಹುದು",
+      "hospitals_eyebrow": "ನಗದು ರಹಿತ ನೆಟ್‌ವರ್ಕ್",
+      "hospitals_title": "ಹತ್ತಿರದ ನೋಂದಾಯಿತ (Empanelled) ಆಸ್ಪತ್ರೆಗಳು",
+      "btn_navigate_maps": "ಮ್ಯಾಪ್ ದಾರಿ ನೋಡಿ",
+      "label_accepted": "ಮಾನ್ಯ ಯೋಜನೆಗಳು:",
+      "btn_hospital_directory": "ಸಂಪೂರ್ಣ PM-JAY ಆಸ್ಪತ್ರೆ ಪಟ್ಟಿ ನೋಡಿ →",
+      "cf_eyebrow": "ಕ್ರೌಡ್‌ಫಂಡಿಂಗ್ ಕಿಟ್ (0% ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಶುಲ್ಕ)",
+      "btn_copy_draft": "ಫಂಡ್‌ರೈಸರ್ ಕರಡು ಕಾಪಿ ಮಾಡಿ",
+      "btn_draft_copied": "✓ ಕರಡು ಕಾಪಿ ಆಗಿದೆ!",
+      "btn_start_milaap": "Milaap ನಲ್ಲಿ ಪ್ರಾರಂಭಿಸಿ →",
+      "btn_milaap_short": "Milaap (0% ಶುಲ್ಕ) →",
+      "btn_ketto_short": "Ketto →",
+      "label_cf_docs": "ವೇಗದ ಪರಿಶೀಲನೆಗೆ ದಾಖಲೆಗಳು:",
+      "details_doctor_questions": "ವೈದ್ಯರು / ಬಿಲ್ಲಿಂಗ್ ಡೆಸ್ಕ್‌ಗೆ ಕೇಳಬೇಕಾದ ಪ್ರಶ್ನೆಗಳು",
+      "details_sources": "ಅಧಿಕೃತ ಮೂಲಗಳು ಮತ್ತು ಪರಿಶೀಲನೆ",
+      "sources_verified_label": "ಮೂಲ ಪರಿಶೀಲಿಸಲಾಗಿದೆ:",
+      "details_report": "ಹಳೆಯ / ತಪ್ಪು ಮಾಹಿತಿ ವರದಿ ಮಾಡಿ",
+      "fb_heading": "ಇತರ ಕುಟುಂಬಗಳಿಗೆ ಮಾಹಿತಿ ನಿಖರವಾಗಿರಿಸಲು ಸಹಾಯ ಮಾಡಿ",
+      "fb_cat_hospital": "ಆಸ್ಪತ್ರೆ ನೋಂದಣಿ ಬದಲಾಗಿದೆ",
+      "fb_cat_rate": "ಪ್ಯಾಕೇಜ್ ದರ / ಮಿತಿ ಹಳೆಯದಾಗಿದೆ",
+      "fb_cat_medicine": "ಔಷಧಿ / ಜನೌಷಧಿ ಬೆಲೆ ಬದಲಾಗಿದೆ",
+      "fb_cat_other": "ಇತರೆ ತಿದ್ದುಪಡಿ",
+      "fb_entity_placeholder": "ಆಸ್ಪತ್ರೆ, ಯೋಜನೆ ಅಥವಾ ಔಷಧಿಯ ಹೆಸರು",
+      "fb_details_placeholder": "ಕೌಂಟರ್ ಅಥವಾ ಆಸ್ಪತ್ರೆಯಲ್ಲಿ ಏನು ಬದಲಾಗಿದೆ? (ಆಧಾರ್/ಫೋನ್ ನಂಬರ್ ಬರೆಯಬೇಡಿ)",
+      "fb_submit": "ವರದಿ ಕಳುಹಿಸಿ",
+      "fb_saving": "ಉಳಿಸಲಾಗುತ್ತಿದೆ...",
+      "fb_saved": "✓ ವರದಿ ಉಳಿಸಲಾಗಿದೆ — ಧನ್ಯವಾದಗಳು!",
+      "fb_error": "ಈಗ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+      "footer_prefix": "ನಡೆಸುವವರು",
+      "footer_suffix": "ಭಾರತದ ಕುಟುಂಬಗಳಿಗಾಗಿ",
+      "share_wa": {
+        "header": "ರಾಹತ್ ಡೆಸ್ಕ್ ಆಕ್ಷನ್ ಶೀಟ್ — {title}",
+        "default_title": "ಆಸ್ಪತ್ರೆ ವೆಚ್ಚ ಮತ್ತು ಯೋಜನೆ ಶೀಟ್",
+        "quoted": "ಆಸ್ಪತ್ರೆ ಅಂದಾಜು: ₹{amount}",
+        "benchmark": "PM-JAY ಸರ್ಕಾರಿ ದರ: ₹{min_amt}–₹{max_amt}",
+        "schemes": "ಪರಿಶೀಲಿಸಬೇಕಾದ ಯೋಜನೆಗಳು: {schemes}",
+        "opd_savings": "OPD ಔಷಧಿ ಉಳಿತಾಯ: Jan Aushadhi / AMRIT Pharmacy",
+        "full_card": "ಪೂರ್ಣ ಕಾರ್ಡ್ ಮತ್ತು ಮ್ಯಾಪ್: {url}"
+      }
+    },
+    "gu-IN": {
+      "html_lang": "gu",
+      "page_title": "રાહત (Raahat) — ખર્ચ ઑડિટ અને સરકારી યોજના શીટ",
+      "og_title": "રાહત — હોસ્પિટલ ખર્ચ ઑડિટ અને સરકારી યોજના શીટ",
+      "og_description": "ચકાસાયેલ PM-JAY અને PMJAY-MA દર, જન ઔષધિ દવા બચત, નજીકની હોસ્પિટલ મેપ, હેલ્પલાઇન અને ડૉક્ટરને પૂછવાના પ્રશ્નો.",
+      "header_subtitle": "હોસ્પિટલ ડેસ્ક ખર્ચ અને યોજના શીટ",
+      "header_tagline": "ચકાસાયેલ સરકારી દર · તબીબી સલાહ નહીં",
+      "verified_badge": "ચકાસાયેલ",
+      "btn_share_family": "પરિવાર ગ્રુપમાં શેર કરો",
+      "btn_print": "ડેસ્ક શીટ સેવ / પ્રિન્ટ કરો",
+      "helplines_eyebrow": "તાત્કાલિક ડેસ્ક મદદ",
+      "helplines_title": "સત્તાવાર ટોલ-ફ્રી હેલ્પલાઇન (કૉલ કરવા ટૅપ કરો)",
+      "helplines_badge": "24×7 ટોલ-ફ્રી",
+      "disclaimer_title": "માત્ર માહિતી અને આર્થિક માર્ગદર્શન:",
+      "disclaimer_body": "રાહત સરકારી પેકેજ દર, સસ્તી જન ઔષધિ દવાઓ અને યોજનાની પાત્રતા સમજાવે છે. આ તબીબી સલાહ નથી—સારવારના નિર્ણયો હંમેશા યોગ્ય ડૉક્ટરની સલાહથી લો.",
+      "cost_eyebrow": "ખર્ચ ઑડિટ અને દર તપાસ",
+      "cost_default_title": "હોસ્પિટલ ખર્ચ સારાંશ",
+      "verdict_overcharge": "⚠ વધુ બિલ ચેતવણી",
+      "verdict_elevated": "સરકારી દર કરતાં વધુ",
+      "verdict_within": "✓ સરકારી દરની નજીક",
+      "verdict_opd": "OPD પ્રિસ્ક્રિપ્શન",
+      "label_quoted": "હોસ્પિટલે જણાવેલ અંદાજ",
+      "label_benchmark": "PM-JAY HBP 2022 સરકારી પેકેજ દર",
+      "meds_eyebrow": "જેનેરિક અને નિયંત્રિત દર",
+      "meds_title": "દવા અને ઇમ્પ્લાન્ટ પર બચત",
+      "meds_save_prefix": "બચત",
+      "waterfall_eyebrow": "વધુ ખર્ચ માટે ફંડિંગ પ્લાન",
+      "waterfall_title_prefix": "ખર્ચનું આયોજન:",
+      "waterfall_title_suffix": "અંદાજ",
+      "waterfall_badge": "3-સ્તરીય પ્લાન",
+      "waterfall_step1": "1. મુખ્ય સરકારી યોજના કવર",
+      "waterfall_step2": "2. સરકારી સહાય ફંડ (RAN / CMRF)",
+      "waterfall_step3": "3. બાકી ક્રાઉડફંડિંગ / ટ્રસ્ટ મદદ",
+      "waterfall_up_to": "મહત્તમ",
+      "schemes_eyebrow": "આર્થિક સુરક્ષા યોજનાઓ",
+      "schemes_title": "લાગુ પડતી સરકારી આરોગ્ય યોજનાઓ",
+      "scheme_badge_universal": "✓ તમામ 70+ વડીલો",
+      "scheme_badge_likely": "સંભવિત પાત્ર",
+      "scheme_badge_copay": "કો-પે પાત્ર",
+      "scheme_badge_check": "પાત્રતા તપાસો",
+      "scheme_badge_legal": "કાયદેસર અધિકાર",
+      "scheme_badge_relief": "વધારાની સહાય",
+      "scheme_badge_recommended": "ભલામણ કરેલ",
+      "label_eligibility": "કોણ પાત્ર છે:",
+      "label_conditions": "મુખ્ય શરતો:",
+      "label_docs_needed": "જરૂરી દસ્તાવેજો:",
+      "btn_official_portal": "સત્તાવાર પોર્ટલ ખોલો →",
+      "btn_check_nha": "પાત્રતા તપાસો (NHA પોર્ટલ)",
+      "btn_sarathi_wa": "આયુષ્માન સારથી WhatsApp",
+      "opd_eyebrow": "OPD દવા બચત વિકલ્પો",
+      "opd_title": "માસિક દવાઓમાં ક્યાં બચત કરવી",
+      "hospitals_eyebrow": "કેશલેસ નેટવર્ક",
+      "hospitals_title": "નજીકની નોંધાયેલ (Empanelled) હોસ્પિટલો",
+      "btn_navigate_maps": "મેપ રસ્તો જુઓ",
+      "label_accepted": "માન્ય યોજનાઓ:",
+      "btn_hospital_directory": "સંપૂર્ણ PM-JAY હોસ્પિટલ યાદી જુઓ →",
+      "cf_eyebrow": "ક્રાઉડફંડિંગ કિટ (0% પ્લેટફોર્મ ફી વિકલ્પ)",
+      "btn_copy_draft": "ફંડરેઝર ડ્રાફ્ટ કૉપિ કરો",
+      "btn_draft_copied": "✓ ડ્રાફ્ટ કૉપિ થયો!",
+      "btn_start_milaap": "Milaap પર શરૂ કરો →",
+      "btn_milaap_short": "Milaap (0% ફી) →",
+      "btn_ketto_short": "Ketto →",
+      "label_cf_docs": "ઝડપી ચકાસણી માટેના દસ્તાવેજો:",
+      "details_doctor_questions": "ડૉક્ટર / બિલિંગ ડેસ્કને પૂછવાના પ્રશ્નો",
+      "details_sources": "સત્તાવાર સ્ત્રોત અને ચકાસણી",
+      "sources_verified_label": "સ્ત્રોત ચકાસાયેલ:",
+      "details_report": "જૂની / ખોટી માહિતી રિપોર્ટ કરો",
+      "fb_heading": "અન્ય પરિવારો માટે માહિતી સચોટ રાખવામાં મદદ કરો",
+      "fb_cat_hospital": "હોસ્પિટલ નોંધણી બદલાઈ છે",
+      "fb_cat_rate": "પેકેજ દર / મર્યાદા જૂની છે",
+      "fb_cat_medicine": "દવા / જન ઔષધિ ભાવ બદલાયો છે",
+      "fb_cat_other": "અન્ય સુધારો",
+      "fb_entity_placeholder": "હોસ્પિટલ, યોજના અથવા દવાનું નામ",
+      "fb_details_placeholder": "કાઉન્ટર કે હોસ્પિટલમાં શું બદલાયું? (આધાર/ફોન નંબર લખશો નહીં)",
+      "fb_submit": "રિપોર્ટ મોકલો",
+      "fb_saving": "સેવ થઈ રહ્યું છે...",
+      "fb_saved": "✓ રિપોર્ટ સેવ થયો — આભાર!",
+      "fb_error": "હાલ સેવ થઈ શક્યું નથી. કૃપા કરીને ફરી પ્રયાસ કરો.",
+      "footer_prefix": "સંચાલિત",
+      "footer_suffix": "ભારતના પરિવારો માટે",
+      "share_wa": {
+        "header": "રાહત ડેસ્ક ઍક્શન શીટ — {title}",
+        "default_title": "હોસ્પિટલ ખર્ચ અને યોજના શીટ",
+        "quoted": "હોસ્પિટલ અંદાજ: ₹{amount}",
+        "benchmark": "PM-JAY સરકારી દર: ₹{min_amt}–₹{max_amt}",
+        "schemes": "તપાસવા યોગ્ય યોજનાઓ: {schemes}",
+        "opd_savings": "OPD દવા બચત: Jan Aushadhi / AMRIT Pharmacy",
+        "full_card": "સંપૂર્ણ કાર્ડ અને મેપ: {url}"
+      }
+    }
   }
 }

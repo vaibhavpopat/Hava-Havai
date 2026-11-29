@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import json
 import logging
+import os
 import re
 import shutil
 import subprocess
@@ -24,6 +26,7 @@ logger = logging.getLogger(__name__)
 
 SUPPORTED_LANGS = {"hi-IN", "kn-IN", "gu-IN", "mr-IN", "en-IN"}
 SARVAM_MAX_KEYTERMS = 50
+TTS_CACHE_DIR: Path = DATA_DIR / "tts_cache"
 
 
 def _build_medical_keyterms(max_terms: int = SARVAM_MAX_KEYTERMS) -> List[str]:
@@ -136,12 +139,46 @@ EMOJI_RE = re.compile(
 )
 
 
-def clean_spoken_for_tts(text: str, max_chars: int = 345) -> str:
-    """Strips URLs, markdown, emojis and hard-truncates cleanly at a sentence boundary under 350 chars."""
+RAAHAT_EN_PHONETIC: str = "राहत"
+
+_RAAHAT_BRAND_RE = re.compile(
+    r"(?:\b(?:raahat|rahat)\b|(?:ರಾ|रा|રા)a?hat\b)",
+    flags=re.IGNORECASE,
+)
+
+_RAAHAT_PHONETIC_BY_LANG: Dict[str, str] = {
+    "hi-IN": "राहत",
+    "mr-IN": "राहत",
+    "kn-IN": "ರಾಹತ್",
+    "gu-IN": "રાહત",
+}
+
+
+def normalize_raahat_pronunciation(text: str, lang_code: Optional[str]) -> str:
+    """Normalizes Latin 'Raahat'/'Rahat' to native script or English phonetic spelling for Bulbul TTS."""
+    if not text or not lang_code:
+        return text
+    if lang_code == "en-IN":
+        replacement = RAAHAT_EN_PHONETIC
+    else:
+        replacement = _RAAHAT_PHONETIC_BY_LANG.get(lang_code)
+    if not replacement:
+        return text
+    return _RAAHAT_BRAND_RE.sub(replacement, text)
+
+
+def clean_spoken_for_tts(
+    text: str,
+    lang_code: Optional[str] = None,
+    max_chars: int = 345,
+) -> str:
+    """Strips URLs/markdown/emojis, normalizes 'Raahat' pronunciation for Bulbul TTS, and hard-truncates <350 chars."""
     cleaned = re.sub(r"https?://\S+", "", text or "")
     cleaned = EMOJI_RE.sub(" ", cleaned)
     cleaned = re.sub(r"[*_`#•\-–—|>\[\]()]+", " ", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if lang_code:
+        cleaned = normalize_raahat_pronunciation(cleaned, lang_code)
     if len(cleaned) <= max_chars:
         return cleaned
     clipped = cleaned[:max_chars]
@@ -152,7 +189,47 @@ def clean_spoken_for_tts(text: str, max_chars: int = 345) -> str:
     return clipped.rsplit(" ", 1)[0].strip()
 
 
-# ---------- 1. STT: saaras:v4 (codemix + auto language detect + dynamic data/*.json keyterms) ----------
+# ---------- 0. Quota Error Detection & Persistent TTS Cache Helpers ----------
+
+
+def is_quota_402_error(exc: BaseException) -> bool:
+    """Detects Sarvam HTTP 402 / insufficient_quota_error across SDK and httpx exceptions."""
+    status = getattr(exc, "status_code", None)
+    if status is None:
+        resp = getattr(exc, "response", None)
+        status = getattr(resp, "status_code", None)
+    if status == 402:
+        return True
+    msg = f"{exc} {getattr(exc, 'body', '')}".lower()
+    return any(
+        tok in msg
+        for tok in (
+            "402",
+            "insufficient_quota",
+            "insufficient quota",
+            "payment required",
+            "out of credits",
+            "quota exceeded",
+        )
+    )
+
+
+def build_tts_cache_key(
+    clean_text: str,
+    lang_code: str,
+    speaker: str,
+    model: str,
+) -> str:
+    """Deterministic SHA-256 cache key for (cleaned_text, lang_code, speaker, model)."""
+    canonical = json.dumps(
+        [clean_text, lang_code, speaker, model],
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+# ---------- 1. STT: saaras:v4 (codemix + auto language detect + Gemini 402 fallback) ----------
 
 
 def sarvam_stt_sync(
@@ -161,15 +238,43 @@ def sarvam_stt_sync(
     filename: str = "voice.ogg",
     mime_type: str = "audio/ogg",
 ) -> Tuple[str, str]:
-    """Transcribes audio via Sarvam Saaras v4 in codemix mode with dynamic medical/scheme keyterms."""
+    """Transcribes audio via Sarvam Saaras v4 in codemix mode with dynamic medical/scheme keyterms.
+    On HTTP 402 / insufficient_quota_error (or missing Sarvam key), seamlessly falls back to Gemini
+    audio transcription so regional voice notes never fail mid-demo.
+    """
+    if not audio_bytes:
+        return "", "hi-IN"
+
+    def _fallback_to_gemini(reason: str) -> Tuple[str, str]:
+        logger.warning(
+            "Sarvam STT unavailable (%s); falling back to Gemini audio transcription (%s).",
+            reason,
+            settings.gemini_parser_model,
+        )
+        if not settings.gemini_api_key:
+            logger.error("GEMINI_API_KEY is missing; cannot run STT fallback.")
+            return "", "hi-IN"
+        from app.services.llm_gemini import transcribe_audio_gemini
+
+        return transcribe_audio_gemini(audio_bytes, settings, mime_type=mime_type)
+
+    if not settings.sarvam_api_key:
+        return _fallback_to_gemini("SARVAM_API_KEY not configured")
+
     client = _get_client(settings)
-    resp = client.speech_to_text.transcribe(
-        file=(filename, audio_bytes, mime_type),
-        model=settings.sarvam_stt_model,
-        mode="codemix",
-        language_code="unknown",
-        keyterms=MEDICAL_KEYTERMS,
-    )
+    try:
+        resp = client.speech_to_text.transcribe(
+            file=(filename, audio_bytes, mime_type),
+            model=settings.sarvam_stt_model,
+            mode="codemix",
+            language_code="unknown",
+            keyterms=MEDICAL_KEYTERMS,
+        )
+    except Exception as exc:
+        if is_quota_402_error(exc):
+            return _fallback_to_gemini(f"HTTP 402 / quota error: {exc}")
+        raise
+
     transcript = (getattr(resp, "transcript", "") or "").strip()
     detected = getattr(resp, "language_code", None) or "hi-IN"
     lang_code = detected if detected in SUPPORTED_LANGS else "hi-IN"
@@ -185,7 +290,7 @@ async def sarvam_stt(
     return await asyncio.to_thread(sarvam_stt_sync, audio_bytes, settings, filename, mime_type)
 
 
-# ---------- 2. TTS: bulbul:v4-flash (16000 Hz Opus for WhatsApp voice notes) ----------
+# ---------- 2. TTS: bulbul:v4-flash (16000 Hz Opus + persistent SHA-256 disk cache + 402 fallback) ----------
 
 
 def sarvam_tts_sync(
@@ -193,27 +298,53 @@ def sarvam_tts_sync(
     lang_code: str,
     settings: Settings,
     speaker_override: Optional[str] = None,
+    cache_dir: Optional[Path] = None,
 ) -> Optional[bytes]:
-    """Synthesizes speech via Sarvam Bulbul v4 Flash at 16 kHz Opus with hard <350-char truncation."""
+    """Synthesizes speech via Sarvam Bulbul v4 Flash at 16 kHz Opus with hard <350-char truncation.
+    Checks persistent SHA-256 disk cache first (zero credit cost, <10ms latency on repeats) and
+    degrades cleanly to None on HTTP 402 quota exhaustion so WhatsApp text/buttons still deliver.
+    """
     if not settings.enable_tts:
         logger.info("ENABLE_TTS is false; skipping Sarvam TTS.")
         return None
-    if not settings.sarvam_api_key:
-        logger.error("SARVAM_API_KEY is not set; cannot synthesize voice note!")
-        return None
 
-    clean_text = clean_spoken_for_tts(text, max_chars=345)
+    target_lang = lang_code if lang_code in SUPPORTED_LANGS else "hi-IN"
+    clean_text = clean_spoken_for_tts(text, lang_code=target_lang, max_chars=345)
     if not clean_text:
         logger.warning("clean_spoken_for_tts produced empty text from input: %r", (text or "")[:120])
         return None
 
-    target_lang = lang_code if lang_code in SUPPORTED_LANGS else "hi-IN"
     speaker = speaker_override or get_speaker_for_lang(target_lang, settings)
+    model = settings.sarvam_tts_model
+    cache_root = cache_dir if cache_dir is not None else TTS_CACHE_DIR
+    cache_key = build_tts_cache_key(clean_text, target_lang, speaker, model)
+    cache_path = cache_root / f"{cache_key}.ogg"
+
+    # 1. Persistent local cache check (zero API cost, <10ms return)
+    try:
+        if cache_path.is_file() and cache_path.stat().st_size > 0:
+            cached = cache_path.read_bytes()
+            logger.info(
+                "Bulbul TTS cache HIT (key=%s lang=%s speaker=%s bytes=%d)",
+                cache_key[:12],
+                target_lang,
+                speaker,
+                len(cached),
+            )
+            return cached
+    except OSError as exc:
+        logger.warning("Failed reading TTS cache file %s: %s", cache_path, exc)
+
+    if not settings.sarvam_api_key:
+        logger.warning("SARVAM_API_KEY is not set; skipping TTS and degrading to text-only reply.")
+        return None
+
     logger.info(
-        "Synthesizing Bulbul TTS: lang=%s speaker=%s chars=%d",
+        "Synthesizing Bulbul TTS: lang=%s speaker=%s chars=%d cache_key=%s",
         target_lang,
         speaker,
         len(clean_text),
+        cache_key[:12],
     )
 
     client = _get_client(settings)
@@ -221,13 +352,23 @@ def sarvam_tts_sync(
         resp = client.text_to_speech.convert(
             text=clean_text,
             language_code=target_lang,
-            model=settings.sarvam_tts_model,
+            model=model,
             speaker=speaker,
             output_audio_codec="opus",
             speech_sample_rate=16000,
             enable_preprocessing=True,
         )
     except Exception as exc:
+        if is_quota_402_error(exc):
+            logger.warning(
+                "Sarvam Bulbul TTS quota exhausted (HTTP 402 / insufficient_quota_error) "
+                "(lang=%s speaker=%s chars=%d); returning None so WhatsApp text & buttons still send: %s",
+                target_lang,
+                speaker,
+                len(clean_text),
+                exc,
+            )
+            return None
         logger.exception(
             "Sarvam Bulbul TTS FAILED (lang=%s speaker=%s chars=%d text=%r): %s",
             target_lang,
@@ -244,10 +385,21 @@ def sarvam_tts_sync(
         return None
     raw_audio = base64.b64decode(audios[0])
     ogg_bytes = ensure_ogg_opus_mono(raw_audio)
+
+    # 2. Persist atomically into local TTS cache for zero-cost future replays
+    try:
+        cache_root.mkdir(parents=True, exist_ok=True)
+        tmp_path = cache_root / f".{cache_key}.{os.getpid()}.tmp"
+        tmp_path.write_bytes(ogg_bytes)
+        os.replace(tmp_path, cache_path)
+    except OSError as exc:
+        logger.warning("Failed writing TTS cache file %s: %s", cache_path, exc)
+
     logger.info(
-        "Bulbul TTS succeeded: %d bytes (OggS=%s)",
+        "Bulbul TTS succeeded: %d bytes (OggS=%s, cached=%s)",
         len(ogg_bytes),
         ogg_bytes[:4] == b"OggS",
+        cache_key[:12],
     )
     return ogg_bytes
 
@@ -257,8 +409,16 @@ async def sarvam_tts(
     lang_code: str,
     settings: Settings,
     speaker_override: Optional[str] = None,
+    cache_dir: Optional[Path] = None,
 ) -> Optional[bytes]:
-    return await asyncio.to_thread(sarvam_tts_sync, text, lang_code, settings, speaker_override)
+    return await asyncio.to_thread(
+        sarvam_tts_sync,
+        text,
+        lang_code,
+        settings,
+        speaker_override,
+        cache_dir,
+    )
 
 
 def ensure_ogg_opus_mono(audio_bytes: bytes) -> bytes:
@@ -299,3 +459,53 @@ def ensure_ogg_opus_mono(audio_bytes: bytes) -> bytes:
             stderr=subprocess.DEVNULL,
         )
         return Path(dst.name).read_bytes()
+
+
+def convert_browser_audio_to_16k_mono(
+    audio_bytes: bytes,
+    filename: str = "recording.webm",
+    mime_type: str = "audio/webm",
+) -> Tuple[bytes, str, str]:
+    """Converts browser MediaRecorder uploads (webm/mp4/ogg/wav) to 16 kHz mono WAV via ffmpeg
+    for reliable Sarvam Saaras v4 transcription. Gracefully returns original bytes if ffmpeg is absent.
+    """
+    if not audio_bytes:
+        return audio_bytes, filename, mime_type
+
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if not ffmpeg_bin:
+        logger.info("ffmpeg not found locally; passing browser audio (%s) directly to STT.", mime_type)
+        return audio_bytes, filename, mime_type
+
+    ext = Path(filename or "recording.webm").suffix or ".webm"
+    try:
+        with tempfile.NamedTemporaryFile(suffix=ext) as src, tempfile.NamedTemporaryFile(
+            suffix=".wav"
+        ) as dst:
+            src.write(audio_bytes)
+            src.flush()
+            subprocess.run(
+                [
+                    ffmpeg_bin,
+                    "-y",
+                    "-i",
+                    src.name,
+                    "-ac",
+                    "1",
+                    "-ar",
+                    "16000",
+                    "-c:a",
+                    "pcm_s16le",
+                    dst.name,
+                ],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=20,
+            )
+            converted = Path(dst.name).read_bytes()
+            if converted:
+                return converted, "recording.wav", "audio/wav"
+    except Exception as exc:
+        logger.warning("ffmpeg browser audio conversion failed (falling back to original bytes): %s", exc)
+    return audio_bytes, filename, mime_type

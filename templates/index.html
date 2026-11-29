@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Raahat — Multilingual Healthcare Cost, Scheme &amp; Medicine Navigator</title>
+  <link rel="icon" type="image/jpeg" href="/static/raahat_whatsapp_dp_blue_green.jpg" />
+  <meta name="theme-color" content="#013766" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            raahatNavy: '#013766',
+            raahatDeep: '#012D56',
+            raahatGreen: '#32A826',
+            raahatMarigold: '#FEC802',
+            raahatTeal: '#00ACA9',
+            raahatBg: '#F4F8FB',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    .pulse-dot {
+      animation: pulse-ring 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulse-ring {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .wa-bubble strong { font-weight: 700; color: #013766; }
+  </style>
+</head>
+<body class="bg-[#F4F8FB] text-[#012D56] min-h-screen antialiased">
+
+  <!-- Top Brand Navigation & Live Capability Status Strip -->
+  <header class="bg-white border-b border-[#DCE7F0] sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="/" class="flex items-center gap-2.5">
+          <img
+            src="/static/raahat_full_logo_blue_green.jpg"
+            alt="Raahat"
+            class="h-10 sm:h-11 w-auto object-contain"
+          />
+        </a>
+        <span class="hidden md:inline-block text-xs font-semibold text-[#012D56]/60 border-l border-[#DCE7F0] pl-3">
+          India's Voice &amp; Photo Healthcare Navigator
+        </span>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-2 text-xs font-bold">
+        <a href="#studio" class="px-2.5 py-1.5 rounded-lg text-[#013766] hover:bg-[#F4F8FB] transition">Voice Studio</a>
+        <a href="#offline-auditor" class="px-2.5 py-1.5 rounded-lg text-[#013766] hover:bg-[#F4F8FB] transition">Offline Auditor</a>
+        <a href="#kb-explorer" class="px-2.5 py-1.5 rounded-lg text-[#013766] hover:bg-[#F4F8FB] transition">Verified KB</a>
+        <a href="#whatsapp-qr" class="px-2.5 py-1.5 rounded-lg bg-[#013766] text-white hover:bg-[#012D56] transition">WhatsApp QR</a>
+      </nav>
+    </div>
+
+    <!-- Live Capability Strip (zero secrets exposed) -->
+    <div class="bg-[#013766] text-white">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#32A826]/25 border border-[#32A826]/60 font-bold text-[#D9FBE0]">
+            <span class="w-2 h-2 rounded-full bg-[#32A826]"></span>
+            Deterministic KB: Ready ({{ kb_summary.total_records }} records)
+          </span>
+
+          {% if capabilities.gemini_configured %}
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#00ACA9]/25 border border-[#00ACA9]/60 font-semibold text-[#CCFBF1]">
+            <span class="w-2 h-2 rounded-full bg-[#00ACA9]"></span>
+            Gemini AI: Active
+          </span>
+          {% else %}
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FEC802]/20 border border-[#FEC802]/60 font-semibold text-[#FEF08A]">
+            <span class="w-2 h-2 rounded-full bg-[#FEC802]"></span>
+            Gemini AI: Key Not Set
+          </span>
+          {% endif %}
+
+          {% if capabilities.sarvam_configured %}
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#00ACA9]/25 border border-[#00ACA9]/60 font-semibold text-[#CCFBF1]">
+            <span class="w-2 h-2 rounded-full bg-[#00ACA9]"></span>
+            Sarvam Voice: Active
+          </span>
+          {% else %}
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FEC802]/20 border border-[#FEC802]/60 font-semibold text-[#FEF08A]">
+            <span class="w-2 h-2 rounded-full bg-[#FEC802]"></span>
+            Sarvam Voice: Key Not Set
+          </span>
+          {% endif %}
+
+          {% if capabilities.whatsapp_configured %}
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#32A826]/25 border border-[#32A826]/60 font-semibold text-[#D9FBE0]">
+            <span class="w-2 h-2 rounded-full bg-[#32A826]"></span>
+            WhatsApp: Active
+          </span>
+          {% else %}
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/25 font-semibold text-white/80">
+            <span class="w-2 h-2 rounded-full bg-white/50"></span>
+            WhatsApp: Key Not Set
+          </span>
+          {% endif %}
+        </div>
+
+        <div class="flex items-center gap-3 text-white/75">
+          <span>Verified: <strong class="text-white">{{ kb_summary.oldest_verified_date }}</strong></span>
+          <a href="/health" target="_blank" class="underline hover:text-white">GET /health</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+
+    <!-- Compact Hero Summary -->
+    <section class="bg-gradient-to-br from-[#013766] via-[#012D56] to-[#005B6E] rounded-3xl p-6 sm:p-8 text-white shadow-lg border border-[#013766]/20">
+      <div class="grid md:grid-cols-3 gap-6 items-center">
+        <div class="md:col-span-2 space-y-3">
+          <span class="inline-block text-[11px] uppercase tracking-widest font-extrabold text-[#FEC802] bg-white/10 px-3 py-1 rounded-full">
+            Hindi · Marathi · Kannada · Gujarati · English
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight">
+            Check fair government hospital rates, free schemes, and cheaper generic medicines in seconds.
+          </h1>
+          <p class="text-sm text-white/85 leading-relaxed max-w-2xl">
+            Raahat pairs a <strong>zero-key deterministic healthcare engine</strong> ({{ kb_summary.counts.procedures }} PM-JAY HBP 2022 rates, {{ kb_summary.counts.schemes }} central/state schemes, {{ kb_summary.counts.medicines }} Jan Aushadhi / AMRIT / NPPA medicines &amp; implants, {{ kb_summary.counts.hospitals }} geo-tagged hospitals, &amp; refusal playbooks) with <strong>Sarvam AI Indic Voice + Gemini Vision/Reasoning</strong> over WhatsApp and Web.
+          </p>
+          <div class="flex flex-wrap gap-2.5 pt-1">
+            <a href="#offline-auditor" class="inline-flex items-center gap-2 bg-[#32A826] hover:bg-[#298d1f] text-white text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-xl shadow-sm transition">
+              Try Zero-Key Offline Auditor ↓
+            </a>
+            <a href="#studio" class="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl border border-white/25 transition">
+              Open Voice &amp; Photo Studio
+            </a>
+            <a href="/qr" class="inline-flex items-center gap-2 bg-[#FEC802] hover:bg-[#eab800] text-[#012D56] text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-xl transition">
+              Scan WhatsApp QR
+            </a>
+          </div>
+        </div>
+
+        <div class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-4 space-y-2.5 text-xs">
+          <div class="font-extrabold text-[#FEC802] uppercase tracking-wider text-[11px]">Zero-Key Evaluator Ready</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-white/10 rounded-xl p-2.5">
+              <div class="text-lg font-extrabold">{{ kb_summary.counts.schemes }}</div>
+              <div class="text-white/75">Govt Schemes</div>
+            </div>
+            <div class="bg-white/10 rounded-xl p-2.5">
+              <div class="text-lg font-extrabold">{{ kb_summary.counts.procedures }}</div>
+              <div class="text-white/75">PM-JAY Rates</div>
+            </div>
+            <div class="bg-white/10 rounded-xl p-2.5">
+              <div class="text-lg font-extrabold">{{ kb_summary.counts.medicines }}</div>
+              <div class="text-white/75">Medicines/Caps</div>
+            </div>
+            <div class="bg-white/10 rounded-xl p-2.5">
+              <div class="text-lg font-extrabold">{{ kb_summary.counts.hospitals }}</div>
+              <div class="text-white/75">Geo Hospitals</div>
+            </div>
+          </div>
+          <p class="text-[11px] text-white/75">
+            Information &amp; financial navigation only · Strict zero medical advice guardrail.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PANEL 1: LIVE VOICE, PHOTO & CHAT STUDIO                              -->
+    <!-- ===================================================================== -->
+    <section id="studio" class="bg-white rounded-3xl shadow-sm border border-[#DCE7F0] overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#DCE7F0] bg-[#F8FBFD] flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#00ACA9]">Panel 1 · Multimodal Interactive</span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#013766]">Live Voice, Photo &amp; Chat Studio</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          {% if capabilities.voice_ai_ready %}
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-[#E8F8E6] text-[#217018] border border-[#32A826]/30">
+            Live Sarvam + Gemini Connected
+          </span>
+          {% else %}
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-[#FFF9DB] text-[#855B00] border border-[#FEC802]">
+            Local Mic Active · AI Keys Not Set
+          </span>
+          {% endif %}
+          <button
+            type="button"
+            id="studioResetBtn"
+            class="text-xs font-bold px-3 py-1.5 rounded-lg border border-[#DCE7F0] text-[#013766] hover:bg-[#F4F8FB] transition"
+          >
+            Reset Chat
+          </button>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-5">
+        {% if not capabilities.voice_ai_ready %}
+        <div class="rounded-2xl bg-[#FFFBEB] border-2 border-[#FEC802] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1 text-xs sm:text-sm text-[#012D56]">
+            <div class="font-extrabold text-[#013766]">API Keys Not Set — Local Preview Mode</div>
+            <p>
+              Live multilingual voice &amp; AI require <code class="px-1.5 py-0.5 rounded bg-white border border-[#FEC802]/60 font-mono text-xs">GEMINI_API_KEY</code> and <code class="px-1.5 py-0.5 rounded bg-white border border-[#FEC802]/60 font-mono text-xs">SARVAM_API_KEY</code> in <code class="px-1 py-0.5 rounded bg-white border border-[#DCE7F0] font-mono text-xs">.env</code> — try the live hosted app on Railway or use the zero-key Offline Auditor below.
+            </p>
+            <p class="text-[11px] text-[#012D56]/70">
+              You can still test the browser microphone recorder and local audio playback right here!
+            </p>
+          </div>
+          <a
+            href="#offline-auditor"
+            class="shrink-0 inline-flex items-center justify-center bg-[#013766] hover:bg-[#012D56] text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition"
+          >
+            Jump to Offline Auditor →
+          </a>
+        </div>
+        {% endif %}
+
+        <div class="grid lg:grid-cols-2 gap-6">
+          <!-- Left: Voice Recorder + Photo Upload + Text Composer -->
+          <div class="space-y-4">
+            <!-- Mic Recorder Card -->
+            <div class="rounded-2xl border border-[#DCE7F0] bg-[#F8FBFD] p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-[#013766]">
+                  1. Voice Note Recorder (Browser MediaRecorder)
+                </div>
+                <span id="recTimer" class="text-xs font-mono font-bold text-[#012D56]/60">00:00</span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  id="recordBtn"
+                  class="inline-flex items-center gap-2 bg-[#013766] hover:bg-[#012D56] text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition"
+                >
+                  <span id="recDot" class="w-2.5 h-2.5 rounded-full bg-[#FEC802]"></span>
+                  <span id="recBtnLabel">Start Recording</span>
+                </button>
+                <button
+                  type="button"
+                  id="clearAudioBtn"
+                  class="hidden text-xs font-bold px-3 py-2 rounded-xl border border-[#DCE7F0] bg-white text-[#012D56] hover:bg-red-50 hover:text-red-700 transition"
+                >
+                  Clear Recording
+                </button>
+                <span id="recStatus" class="text-xs text-[#012D56]/70">
+                  Speak in Hindi, Marathi, Kannada, Gujarati, or English
+                </span>
+              </div>
+
+              <div id="localPlaybackWrap" class="hidden pt-1 space-y-1.5">
+                <div class="text-[11px] font-bold text-[#32A826]">Your recorded voice note (local browser playback):</div>
+                <audio id="localAudioPlayer" controls class="w-full h-10"></audio>
+              </div>
+            </div>
+
+            <!-- Photo Uploader -->
+            <div class="rounded-2xl border border-[#DCE7F0] bg-[#F8FBFD] p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <label for="studioImageInput" class="text-xs font-extrabold uppercase tracking-wider text-[#013766]">
+                  2. Hospital Bill or Prescription Photo (Optional)
+                </label>
+                <button type="button" id="clearImageBtn" class="hidden text-xs font-bold text-red-600 hover:underline">
+                  Remove photo
+                </button>
+              </div>
+              <input
+                type="file"
+                id="studioImageInput"
+                accept="image/*"
+                class="block w-full text-xs text-[#012D56] file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#013766]/10 file:text-[#013766] hover:file:bg-[#013766]/20 cursor-pointer"
+              />
+              <div id="imagePreviewWrap" class="hidden pt-1">
+                <img id="imagePreview" alt="Selected medical document preview" class="max-h-36 rounded-xl border border-[#DCE7F0] object-contain bg-white p-1" />
+              </div>
+            </div>
+
+            <!-- Text & Language Input -->
+            <div class="rounded-2xl border border-[#DCE7F0] bg-[#F8FBFD] p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="studioTextInput" class="text-xs font-extrabold uppercase tracking-wider text-[#013766]">
+                  3. Or Type Your Question
+                </label>
+                <select id="studioLangSelect" class="text-xs font-bold bg-white border border-[#DCE7F0] rounded-lg px-2.5 py-1 text-[#013766]">
+                  <option value="">Auto-detect language</option>
+                  <option value="en-IN">English (en-IN)</option>
+                  <option value="hi-IN">Hindi — हिंदी (hi-IN)</option>
+                  <option value="mr-IN">Marathi — मराठी (mr-IN)</option>
+                  <option value="kn-IN">Kannada — ಕನ್ನಡ (kn-IN)</option>
+                  <option value="gu-IN">Gujarati — ગુજરાતી (gu-IN)</option>
+                </select>
+              </div>
+              <textarea
+                id="studioTextInput"
+                rows="3"
+                placeholder="e.g. My 74-year-old father in Pune was quoted Rs 2.5 lakh for angioplasty. What schemes apply?"
+                class="w-full rounded-xl border border-[#DCE7F0] bg-white p-3 text-sm text-[#012D56] focus:outline-none focus:ring-2 focus:ring-[#00ACA9]"
+              ></textarea>
+              <button
+                type="button"
+                id="studioSendBtn"
+                class="w-full inline-flex items-center justify-center gap-2 bg-[#32A826] hover:bg-[#298d1f] text-white font-extrabold text-sm py-3 px-5 rounded-xl shadow-sm transition"
+              >
+                <span id="studioSendLabel">Send to Raahat Voice &amp; AI Studio</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Live Conversation & Voice Reply Player -->
+          <div class="rounded-2xl border border-[#DCE7F0] bg-[#F8FBFD] p-4 flex flex-col justify-between min-h-[380px]">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between border-b border-[#DCE7F0] pb-2.5">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-[#013766]">
+                  Raahat Live Response &amp; Voice Output
+                </div>
+                <span id="studioLangBadge" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#00ACA9]/15 text-[#007370]"></span>
+              </div>
+
+              <div id="studioMessages" class="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+                <div class="rounded-2xl bg-white border border-[#DCE7F0] p-4 text-xs sm:text-sm text-[#012D56]/80 leading-relaxed">
+                  <div class="font-extrabold text-[#013766] mb-1">Namaste, I'm Raahat</div>
+                  Record a voice note, upload a hospital estimate or prescription photo, or type a question on the left. When <code class="font-mono text-xs">GEMINI_API_KEY</code> and <code class="font-mono text-xs">SARVAM_API_KEY</code> are set, Raahat transcribes your speech, audits costs &amp; schemes, and speaks back with an inline voice player.
+                </div>
+              </div>
+            </div>
+
+            <!-- Raahat Voice Reply Player -->
+            <div id="replyAudioWrap" class="hidden mt-4 pt-3 border-t border-[#DCE7F0] space-y-1.5">
+              <div class="text-[11px] font-extrabold text-[#013766] flex items-center justify-between">
+                <span>🔊 Raahat Voice Reply (Sarvam Bulbul v4 Flash)</span>
+                <span id="replyVoiceLang" class="text-[#00ACA9]"></span>
+              </div>
+              <audio id="replyAudioPlayer" controls class="w-full h-10"></audio>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PANEL 2: ZERO-KEY DETERMINISTIC COST & SCHEME AUDITOR                 -->
+    <!-- ===================================================================== -->
+    <section id="offline-auditor" class="bg-white rounded-3xl shadow-sm border border-[#DCE7F0] overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#DCE7F0] bg-[#F8FBFD] flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#32A826]">Panel 2 · 100% Zero-Key Deterministic Engine</span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#013766]">Offline Cost, Scheme &amp; Medicine Auditor</h2>
+        </div>
+        <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-[#E8F8E6] text-[#217018] border border-[#32A826]/40">
+          Works 100% Without API Keys
+        </span>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <!-- 4 One-Click Autofill Preset Chips -->
+        <div class="space-y-2">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-[#012D56]/65">
+            One-Click Demo Presets (Click to autofill &amp; audit instantly):
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-preset="pune_angio" class="preset-chip px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#013766] text-white hover:bg-[#012D56] shadow-sm transition">
+              1) Pune · 74yo · ₹2.5L Angioplasty
+            </button>
+            <button type="button" data-preset="ahm_cancer" class="preset-chip px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#00ACA9]/15 text-[#013766] border border-[#00ACA9]/40 hover:bg-[#00ACA9]/25 transition">
+              2) Ahmedabad · 58yo · ₹18L Cancer Estimate
+            </button>
+            <button type="button" data-preset="hubli_knee" class="preset-chip px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#00ACA9]/15 text-[#013766] border border-[#00ACA9]/40 hover:bg-[#00ACA9]/25 transition">
+              3) Hubli · 62yo · APL Knee Replacement
+            </button>
+            <button type="button" data-preset="opd_meds" class="preset-chip px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#32A826]/15 text-[#1F6A17] border border-[#32A826]/40 hover:bg-[#32A826]/25 transition">
+              4) OPD Prescription · Atorva 20mg + Telma 40mg
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Auditor Form -->
+        <form id="offlineAuditForm" class="rounded-2xl border border-[#DCE7F0] bg-[#F8FBFD] p-5 space-y-4">
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label for="audState" class="block text-xs font-bold text-[#013766] mb-1">State</label>
+              <select id="audState" class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm font-medium">
+                {% for st in kb_summary.form_options.states %}
+                <option value="{{ st }}">{{ st }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div>
+              <label for="audDistrict" class="block text-xs font-bold text-[#013766] mb-1">District / City</label>
+              <select id="audDistrict" class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm font-medium"></select>
+            </div>
+
+            <div>
+              <label for="audAge" class="block text-xs font-bold text-[#013766] mb-1">Patient Age (Years)</label>
+              <input id="audAge" type="number" min="0" max="120" value="74" class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm font-medium" />
+            </div>
+
+            <div>
+              <label for="audRation" class="block text-xs font-bold text-[#013766] mb-1">Ration Card Category</label>
+              <select id="audRation" class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm font-medium">
+                <option value="">Unknown / General</option>
+                <option value="BPL">BPL / Yellow / Antyodaya</option>
+                <option value="APL">APL / Orange / White</option>
+                <option value="AAY">AAY (Antyodaya)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="sm:col-span-2">
+              <label for="audProcedure" class="block text-xs font-bold text-[#013766] mb-1">
+                Inpatient Procedure ({{ kb_summary.counts.procedures }} PM-JAY HBP 2022 Packages)
+              </label>
+              <select id="audProcedure" class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm font-medium">
+                <option value="">— None (OPD Prescription / Medicines Only) —</option>
+                {% for proc in kb_summary.form_options.procedures %}
+                <option value="{{ proc.id }}">{{ proc.name }} ({{ proc.specialty }} · ₹{{ "{:,}".format(proc.pmjay_min_inr) }}–₹{{ "{:,}".format(proc.pmjay_max_inr) }})</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div>
+              <label for="audQuote" class="block text-xs font-bold text-[#013766] mb-1">Quoted Hospital Estimate (₹)</label>
+              <input id="audQuote" type="number" min="0" step="1000" value="250000" placeholder="e.g. 250000" class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm font-medium" />
+            </div>
+
+            <div>
+              <label for="audLang" class="block text-xs font-bold text-[#013766] mb-1">Action Card Language</label>
+              <select id="audLang" class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm font-medium">
+                <option value="en-IN">English (en-IN)</option>
+                <option value="hi-IN">Hindi — हिंदी</option>
+                <option value="mr-IN">Marathi — मराठी</option>
+                <option value="kn-IN">Kannada — ಕನ್ನಡ</option>
+                <option value="gu-IN">Gujarati — ગુજરાતી</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-3 gap-4 items-end">
+            <div>
+              <label for="audMedPicker" class="block text-xs font-bold text-[#013766] mb-1">Add Medicine from Verified KB</label>
+              <div class="flex gap-2">
+                <select id="audMedPicker" class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs font-medium">
+                  <option value="">Select medicine to add…</option>
+                  {% for med in kb_summary.form_options.medicines %}
+                  <option value="{{ med.query_value }}">{{ med.label }}</option>
+                  {% endfor %}
+                </select>
+                <button type="button" id="addMedBtn" class="shrink-0 px-3 py-2 rounded-xl bg-[#013766] text-white text-xs font-bold hover:bg-[#012D56]">
+                  + Add
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label for="audMedicines" class="block text-xs font-bold text-[#013766] mb-1">Medicines (comma-separated)</label>
+              <input id="audMedicines" type="text" placeholder="e.g. Atorva 20mg, Telma 40mg" class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm font-medium" />
+            </div>
+
+            <div class="flex items-center justify-between gap-3">
+              <label class="inline-flex items-center gap-2 text-xs font-bold text-[#013766] cursor-pointer">
+                <input id="audOpdOnly" type="checkbox" class="rounded border-[#DCE7F0] text-[#32A826] w-4 h-4" />
+                <span>OPD Prescription Only</span>
+              </label>
+              <button
+                type="submit"
+                id="runOfflineAuditBtn"
+                class="inline-flex items-center justify-center gap-2 bg-[#32A826] hover:bg-[#298d1f] text-white font-extrabold text-sm px-5 py-2.5 rounded-xl shadow-sm transition"
+              >
+                Run Offline Audit
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Deterministic Audit Output -->
+        <div id="offlineResults" class="space-y-5 hidden">
+          <!-- Top Action Bar with Mobile Action Card CTA -->
+          <div class="rounded-2xl bg-[#013766] text-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div id="resVerdictBadge" class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FEC802] text-[#012D56]"></div>
+              <h3 id="resHeadline" class="text-base sm:text-lg font-extrabold"></h3>
+              <p id="resSubline" class="text-xs text-white/80"></p>
+            </div>
+            <a
+              id="resCardLink"
+              href="#"
+              target="_blank"
+              rel="noopener"
+              class="inline-flex items-center gap-2 bg-[#32A826] hover:bg-[#298d1f] text-white font-extrabold text-xs sm:text-sm px-5 py-3 rounded-xl shadow transition"
+            >
+              <span>📱</span>
+              <span>Open Mobile Action Card</span>
+              <span>↗</span>
+            </a>
+          </div>
+
+          <!-- Rate Check + NPPA Implant Caps + Inclusions -->
+          <div id="resRateSection" class="grid md:grid-cols-2 gap-4"></div>
+
+          <!-- >5L Funding Waterfall -->
+          <div id="resWaterfallSection" class="hidden rounded-2xl border-2 border-[#00ACA9]/40 bg-[#F0FDFA] p-5 space-y-3"></div>
+
+          <!-- Matched Schemes with Explicit Eligibility -->
+          <div id="resSchemesSection" class="space-y-3"></div>
+
+          <!-- 3-Channel Medicine Savings -->
+          <div id="resMedicinesSection" class="hidden space-y-3"></div>
+
+          <!-- Nearby Verified Hospitals -->
+          <div id="resHospitalsSection" class="hidden space-y-3"></div>
+
+          <!-- Hospital Refusal Counter-Script -->
+          <div id="resPlaybooksSection" class="hidden space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PANEL 3: VERIFIED KNOWLEDGE BASE EXPLORER                             -->
+    <!-- ===================================================================== -->
+    <section id="kb-explorer" class="bg-white rounded-3xl shadow-sm border border-[#DCE7F0] overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#DCE7F0] bg-[#F8FBFD] flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#00ACA9]">Panel 3 · Provenance-Tagged JSON Data</span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#013766]">Verified Knowledge Base Explorer</h2>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded-full bg-[#F4F8FB] border border-[#DCE7F0] font-bold text-[#013766]">
+            Oldest verified_date: {{ kb_summary.oldest_verified_date }}
+          </span>
+          <a href="/api/kb-summary" target="_blank" class="font-bold text-[#00ACA9] hover:underline">JSON API ↗</a>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- 6 Category Summary Cards / Tabs -->
+        <div id="kbTabs" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          {% for cat in kb_summary.categories %}
+          <button
+            type="button"
+            data-kb-tab="{{ cat.key }}"
+            class="kb-tab text-left rounded-2xl border p-3 transition {% if loop.first %}bg-[#013766] text-white border-[#013766] shadow-sm{% else %}bg-[#F8FBFD] text-[#012D56] border-[#DCE7F0] hover:border-[#00ACA9]{% endif %}"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-xl font-extrabold">{{ cat.count }}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/10">TTL {{ cat.ttl_days }}d</span>
+            </div>
+            <div class="text-xs font-extrabold mt-1 leading-tight">{{ cat.title }}</div>
+            <div class="text-[10px] opacity-75 mt-0.5">{{ cat.verified_date }}</div>
+          </button>
+          {% endfor %}
+        </div>
+
+        <!-- Search & Browse Table -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <input
+            id="kbSearchInput"
+            type="search"
+            placeholder="Filter records by name, state, salt, domain, or specialty…"
+            class="w-full sm:w-96 rounded-xl border border-[#DCE7F0] bg-[#F8FBFD] px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#00ACA9]"
+          />
+          <div id="kbMetaLine" class="text-xs font-semibold text-[#012D56]/65"></div>
+        </div>
+
+        <div id="kbList" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[420px] overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PANEL 4: WHATSAPP EXPERIENCE & SCANNABLE QR                           -->
+    <!-- ===================================================================== -->
+    <section id="whatsapp-qr" class="bg-white rounded-3xl shadow-sm border border-[#DCE7F0] overflow-hidden">
+      <div class="p-6 sm:p-8 grid md:grid-cols-3 gap-6 items-center">
+        <div class="flex flex-col items-center text-center space-y-3">
+          <a href="/qr" class="p-3 bg-white rounded-2xl border-2 border-[#013766]/15 shadow-sm hover:shadow-md transition inline-block">
+            <img
+              src="{{ qr_image_url }}"
+              alt="Scan QR to chat with Raahat on WhatsApp"
+              class="w-48 h-48 object-contain rounded-xl"
+            />
+          </a>
+          <div class="flex flex-wrap justify-center gap-2">
+            <a
+              href="{{ wa_url }}"
+              target="_blank"
+              rel="noopener"
+              class="inline-flex items-center gap-1.5 bg-[#32A826] hover:bg-[#298d1f] text-white text-xs font-extrabold px-4 py-2 rounded-xl transition"
+            >
+              <span>💬</span>
+              <span>Open WhatsApp (+{{ phone_digits }})</span>
+            </a>
+            <a
+              href="/qr"
+              class="inline-flex items-center gap-1.5 bg-[#F4F8FB] hover:bg-[#E7F0F7] text-[#013766] text-xs font-bold px-3.5 py-2 rounded-xl border border-[#DCE7F0] transition"
+            >
+              Full-Screen QR ↗
+            </a>
+          </div>
+        </div>
+
+        <div class="md:col-span-2 space-y-3">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#32A826]">Panel 4 · WhatsApp-First Field Companion</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-[#013766]">
+            5-Language WhatsApp Experience Built for Hospital Desks
+          </h2>
+          <p class="text-sm text-[#012D56]/80 leading-relaxed">
+            Families don't need to install an app or type English forms. Scanning the QR opens Raahat directly in WhatsApp with pre-filled onboarding and native voice replies on every turn.
+          </p>
+          <div class="grid sm:grid-cols-2 gap-3 pt-1 text-xs">
+            <div class="rounded-xl bg-[#F8FBFD] border border-[#DCE7F0] p-3">
+              <div class="font-extrabold text-[#013766]">🎙️ Auto-Language Indic Voice</div>
+              <p class="text-[#012D56]/75 mt-1">Speak naturally in Hindi, Marathi, Kannada, Gujarati, or English (Sarvam Saaras v4 STT + Bulbul v4 Flash TTS).</p>
+            </div>
+            <div class="rounded-xl bg-[#F8FBFD] border border-[#DCE7F0] p-3">
+              <div class="font-extrabold text-[#013766]">📸 Bill &amp; Prescription Photo OCR</div>
+              <p class="text-[#012D56]/75 mt-1">Send a hospital quote or OPD slip photo for instant PM-JAY rate benchmarking and Jan Aushadhi / AMRIT savings.</p>
+            </div>
+            <div class="rounded-xl bg-[#F8FBFD] border border-[#DCE7F0] p-3">
+              <div class="font-extrabold text-[#013766]">📍 1-Tap Nearby Hospitals</div>
+              <p class="text-[#012D56]/75 mt-1">Native WhatsApp "Send Location" button or 6-digit Indian PIN code sorts verified empanelled hospitals by Haversine km.</p>
+            </div>
+            <div class="rounded-xl bg-[#F8FBFD] border border-[#DCE7F0] p-3">
+              <div class="font-extrabold text-[#013766]">🛡️ Desk Playbooks &amp; Zero PII</div>
+              <p class="text-[#012D56]/75 mt-1">Polite cashless-refusal scripts, state SHA helplines (14555 / 155388 / 104), and shareable localized Mobile Action Cards.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-[#012D56]/55 pb-6 space-y-1">
+      <div><strong>Raahat</strong> — Healthcare Cost, Scheme &amp; Generic Medicine Navigator</div>
+      <div>Information &amp; financial navigation only · Not medical advice · Always verify live empanelment at hospitals.pmjay.gov.in or 14555</div>
+    </footer>
+  </main>
+
+  <script>
+    // ---------- Bootstrap Data from Server (Zero-Key Ready) ----------
+    const KB_INITIAL = {{ kb_summary | tojson }};
+    const DISTRICTS_BY_STATE = KB_INITIAL.form_options.districts_by_state || {};
+
+    function escHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatInr(val) {
+      if (val === null || val === undefined || val === '') return '—';
+      const n = Number(val);
+      if (Number.isNaN(n)) return escHtml(val);
+      return '₹' + Math.round(n).toLocaleString('en-IN');
+    }
+
+    function formatWaMarkdown(text) {
+      const escaped = escHtml(text || '');
+      return escaped
+        .replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
+    }
+
+    // =====================================================================
+    // PANEL 1: BROWSER MICROPHONE RECORDER + PHOTO + LIVE WEB STUDIO
+    // =====================================================================
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordedBlob = null;
+    let recordedFilename = 'recording.webm';
+    let recTimerInterval = null;
+    let recSeconds = 0;
+    const webSessionPhone = 'web_studio_' + Math.random().toString(36).slice(2, 9);
+
+    const recordBtn = document.getElementById('recordBtn');
+    const recBtnLabel = document.getElementById('recBtnLabel');
+    const recDot = document.getElementById('recDot');
+    const recTimer = document.getElementById('recTimer');
+    const recStatus = document.getElementById('recStatus');
+    const clearAudioBtn = document.getElementById('clearAudioBtn');
+    const localPlaybackWrap = document.getElementById('localPlaybackWrap');
+    const localAudioPlayer = document.getElementById('localAudioPlayer');
+
+    function updateTimerDisplay() {
+      const mm = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+      const ss = String(recSeconds % 60).padStart(2, '0');
+      recTimer.textContent = `${mm}:${ss}`;
+    }
+
+    recordBtn.addEventListener('click', async () => {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        recStatus.textContent = 'Microphone recording is not supported in this browser. You can type or upload a photo.';
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeCandidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+        const chosenMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+        mediaRecorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+        audioChunks = [];
+        recSeconds = 0;
+        updateTimerDisplay();
+
+        mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
+        };
+        mediaRecorder.onstop = () => {
+          clearInterval(recTimerInterval);
+          stream.getTracks().forEach(t => t.stop());
+          const mime = mediaRecorder.mimeType || chosenMime || 'audio/webm';
+          recordedBlob = new Blob(audioChunks, { type: mime });
+          recordedFilename = mime.includes('mp4') ? 'recording.mp4' : (mime.includes('ogg') ? 'recording.ogg' : 'recording.webm');
+          const url = URL.createObjectURL(recordedBlob);
+          localAudioPlayer.src = url;
+          localPlaybackWrap.classList.remove('hidden');
+          clearAudioBtn.classList.remove('hidden');
+          recBtnLabel.textContent = 'Re-record Voice Note';
+          recDot.className = 'w-2.5 h-2.5 rounded-full bg-[#32A826]';
+          recStatus.textContent = `Recorded ${recSeconds}s (${(recordedBlob.size / 1024).toFixed(1)} KB) — play below or send`;
+        };
+
+        mediaRecorder.start();
+        recTimerInterval = setInterval(() => { recSeconds += 1; updateTimerDisplay(); }, 1000);
+        recBtnLabel.textContent = 'Stop Recording';
+        recDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 pulse-dot';
+        recStatus.textContent = 'Recording… click Stop when finished';
+      } catch (err) {
+        recStatus.textContent = 'Microphone access denied or unavailable: ' + (err.message || err);
+      }
+    });
+
+    clearAudioBtn.addEventListener('click', () => {
+      recordedBlob = null;
+      localAudioPlayer.removeAttribute('src');
+      localPlaybackWrap.classList.add('hidden');
+      clearAudioBtn.classList.add('hidden');
+      recSeconds = 0;
+      updateTimerDisplay();
+      recBtnLabel.textContent = 'Start Recording';
+      recDot.className = 'w-2.5 h-2.5 rounded-full bg-[#FEC802]';
+      recStatus.textContent = 'Speak in Hindi, Marathi, Kannada, Gujarati, or English';
+    });
+
+    const studioImageInput = document.getElementById('studioImageInput');
+    const imagePreviewWrap = document.getElementById('imagePreviewWrap');
+    const imagePreview = document.getElementById('imagePreview');
+    const clearImageBtn = document.getElementById('clearImageBtn');
+
+    studioImageInput.addEventListener('change', () => {
+      const f = studioImageInput.files && studioImageInput.files[0];
+      if (!f) {
+        imagePreviewWrap.classList.add('hidden');
+        clearImageBtn.classList.add('hidden');
+        return;
+      }
+      imagePreview.src = URL.createObjectURL(f);
+      imagePreviewWrap.classList.remove('hidden');
+      clearImageBtn.classList.remove('hidden');
+    });
+
+    clearImageBtn.addEventListener('click', () => {
+      studioImageInput.value = '';
+      imagePreview.removeAttribute('src');
+      imagePreviewWrap.classList.add('hidden');
+      clearImageBtn.classList.add('hidden');
+    });
+
+    const studioMessages = document.getElementById('studioMessages');
+    const studioTextInput = document.getElementById('studioTextInput');
+    const studioLangSelect = document.getElementById('studioLangSelect');
+    const studioSendBtn = document.getElementById('studioSendBtn');
+    const studioSendLabel = document.getElementById('studioSendLabel');
+    const studioLangBadge = document.getElementById('studioLangBadge');
+    const replyAudioWrap = document.getElementById('replyAudioWrap');
+    const replyAudioPlayer = document.getElementById('replyAudioPlayer');
+    const replyVoiceLang = document.getElementById('replyVoiceLang');
+
+    function appendStudioBubble(htmlContent, isUser = false) {
+      const div = document.createElement('div');
+      div.className = isUser
+        ? 'ml-auto max-w-[88%] rounded-2xl bg-[#013766] text-white px-4 py-2.5 text-xs sm:text-sm'
+        : 'mr-auto max-w-[95%] rounded-2xl bg-white border border-[#DCE7F0] px-4 py-3 text-xs sm:text-sm text-[#012D56] wa-bubble shadow-sm space-y-2';
+      div.innerHTML = htmlContent;
+      studioMessages.appendChild(div);
+      studioMessages.scrollTop = studioMessages.scrollHeight;
+      return div;
+    }
+
+    async function sendWebTurn({ buttonId = '', overrideText = '' } = {}) {
+      const textVal = (overrideText || studioTextInput.value || '').trim();
+      const imgFile = studioImageInput.files && studioImageInput.files[0];
+      const hasAudio = Boolean(recordedBlob) && !buttonId;
+
+      if (!textVal && !imgFile && !hasAudio && !buttonId) {
+        appendStudioBubble('<span class="text-[#013766] font-bold">Tip:</span> Record a voice note, upload a bill/prescription photo, or type a question first.');
+        return;
+      }
+
+      const userLabelParts = [];
+      if (hasAudio) userLabelParts.push('🎙️ Voice note attached');
+      if (imgFile) userLabelParts.push('📸 Photo: ' + escHtml(imgFile.name));
+      if (textVal) userLabelParts.push(escHtml(textVal));
+      appendStudioBubble(userLabelParts.join('<br>'), true);
+
+      const formData = new FormData();
+      formData.append('phone', webSessionPhone);
+      formData.append('text', textVal);
+      if (studioLangSelect.value) formData.append('lang_code', studioLangSelect.value);
+      if (buttonId) formData.append('button_id', buttonId);
+      if (imgFile && !buttonId) formData.append('image', imgFile, imgFile.name);
+      if (hasAudio) formData.append('audio', recordedBlob, recordedFilename);
+
+      studioSendBtn.disabled = true;
+      studioSendLabel.textContent = 'Processing…';
+
+      try {
+        const resp = await fetch('/api/web-turn', { method: 'POST', body: formData });
+        const data = await resp.json();
+
+        if (data.key_missing) {
+          appendStudioBubble(`
+            <div class="font-extrabold text-[#855B00]">Live AI / Voice Keys Not Set</div>
+            <div>${escHtml(data.message)}</div>
+            <div class="pt-1">
+              <a href="#offline-auditor" class="inline-block bg-[#32A826] text-white text-xs font-extrabold px-3 py-1.5 rounded-lg">
+                Open Zero-Key Offline Auditor ↓
+              </a>
+            </div>
+          `);
+          return;
+        }
+
+        if (!data.ok) {
+          appendStudioBubble(`<div class="font-bold text-[#013766]">${escHtml(data.message || 'Unable to process turn.')}</div>`);
+          return;
+        }
+
+        if (data.detected_lang) {
+          studioLangBadge.textContent = data.detected_lang;
+          studioLangBadge.classList.remove('hidden');
+        }
+
+        let replyHtml = '';
+        if (data.transcript) {
+          replyHtml += `<div class="text-[11px] bg-[#F4F8FB] border border-[#DCE7F0] rounded-lg px-2.5 py-1.5 text-[#012D56]/80"><strong>Transcript (${escHtml(data.detected_lang)}):</strong> ${escHtml(data.transcript)}</div>`;
+        }
+        replyHtml += `<div>${formatWaMarkdown(data.whatsapp_text || data.voice_script || '')}</div>`;
+
+        if (data.card_path || data.card_url) {
+          const href = data.card_path || data.card_url;
+          replyHtml += `<div class="pt-1"><a href="${escHtml(href)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 bg-[#013766] text-white text-xs font-extrabold px-3.5 py-2 rounded-xl">📱 Open Mobile Action Card ↗</a></div>`;
+        }
+
+        const bubble = appendStudioBubble(replyHtml, false);
+
+        if (data.interactive_mcq && Array.isArray(data.interactive_mcq.buttons) && data.interactive_mcq.buttons.length) {
+          const btnRow = document.createElement('div');
+          btnRow.className = 'flex flex-wrap gap-1.5 pt-2 border-t border-[#DCE7F0]';
+          data.interactive_mcq.buttons.forEach(b => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-[#00ACA9]/15 text-[#013766] hover:bg-[#00ACA9]/30 transition';
+            btn.textContent = b.title;
+            btn.addEventListener('click', () => sendWebTurn({ buttonId: b.id, overrideText: b.title }));
+            btnRow.appendChild(btn);
+          });
+          bubble.appendChild(btnRow);
+        }
+
+        if (data.audio_base64) {
+          replyAudioPlayer.src = `data:${data.audio_mime || 'audio/ogg'};base64,${data.audio_base64}`;
+          replyVoiceLang.textContent = data.detected_lang || '';
+          replyAudioWrap.classList.remove('hidden');
+        }
+
+        if (!buttonId) {
+          studioTextInput.value = '';
+          if (hasAudio) clearAudioBtn.click();
+          if (imgFile) clearImageBtn.click();
+        }
+      } catch (err) {
+        appendStudioBubble(`<div class="text-red-700 font-bold">Network error: ${escHtml(err.message || err)}</div>`);
+      } finally {
+        studioSendBtn.disabled = false;
+        studioSendLabel.textContent = 'Send to Raahat Voice & AI Studio';
+      }
+    }
+
+    studioSendBtn.addEventListener('click', () => sendWebTurn());
+    document.getElementById('studioResetBtn').addEventListener('click', () => {
+      studioMessages.innerHTML = '';
+      replyAudioWrap.classList.add('hidden');
+      sendWebTurn({ overrideText: 'reset' });
+    });
+
+    // =====================================================================
+    // PANEL 2: ZERO-KEY DETERMINISTIC OFFLINE AUDITOR
+    // =====================================================================
+    const audState = document.getElementById('audState');
+    const audDistrict = document.getElementById('audDistrict');
+    const audAge = document.getElementById('audAge');
+    const audRation = document.getElementById('audRation');
+    const audProcedure = document.getElementById('audProcedure');
+    const audQuote = document.getElementById('audQuote');
+    const audLang = document.getElementById('audLang');
+    const audMedPicker = document.getElementById('audMedPicker');
+    const audMedicines = document.getElementById('audMedicines');
+    const audOpdOnly = document.getElementById('audOpdOnly');
+
+    function syncDistrictOptions(selectedDistrict = '') {
+      const st = audState.value;
+      const list = DISTRICTS_BY_STATE[st] || [];
+      audDistrict.innerHTML = '<option value="">Any / State-wide</option>';
+      list.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d;
+        opt.textContent = d;
+        if (d === selectedDistrict) opt.selected = true;
+        audDistrict.appendChild(opt);
+      });
+    }
+
+    audState.addEventListener('change', () => syncDistrictOptions());
+
+    document.getElementById('addMedBtn').addEventListener('click', () => {
+      const picked = audMedPicker.value.trim();
+      if (!picked) return;
+      const cur = audMedicines.value.split(',').map(s => s.trim()).filter(Boolean);
+      if (!cur.includes(picked)) cur.push(picked);
+      audMedicines.value = cur.join(', ');
+      audMedPicker.value = '';
+    });
+
+    const PRESETS = {
+      pune_angio: {
+        state: 'Maharashtra',
+        district: 'Pune',
+        age: 74,
+        ration_card_type: 'BPL',
+        procedure_id: 'cardiac_ptca',
+        quoted_amount_inr: 250000,
+        medicines: '',
+        is_opd_only: false,
+      },
+      ahm_cancer: {
+        state: 'Gujarat',
+        district: 'Ahmedabad',
+        age: 58,
+        ration_card_type: 'BPL',
+        procedure_id: 'onco_bone_marrow_transplant',
+        quoted_amount_inr: 1800000,
+        medicines: '',
+        is_opd_only: false,
+      },
+      hubli_knee: {
+        state: 'Karnataka',
+        district: 'Hubli-Dharwad',
+        age: 62,
+        ration_card_type: 'APL',
+        procedure_id: 'ortho_tkr',
+        quoted_amount_inr: 240000,
+        medicines: '',
+        is_opd_only: false,
+      },
+      opd_meds: {
+        state: 'Maharashtra',
+        district: 'Pune',
+        age: 55,
+        ration_card_type: '',
+        procedure_id: '',
+        quoted_amount_inr: '',
+        medicines: 'Atorva 20mg, Telma 40mg',
+        is_opd_only: true,
+      },
+    };
+
+    function applyPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      audState.value = p.state;
+      syncDistrictOptions(p.district);
+      audAge.value = p.age;
+      audRation.value = p.ration_card_type;
+      audProcedure.value = p.procedure_id;
+      audQuote.value = p.quoted_amount_inr;
+      audMedicines.value = p.medicines;
+      audOpdOnly.checked = Boolean(p.is_opd_only);
+      executeOfflineAudit();
+    }
+
+    document.querySelectorAll('.preset-chip').forEach(btn => {
+      btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+    });
+
+    async function executeOfflineAudit() {
+      const payload = {
+        state: audState.value,
+        district: audDistrict.value,
+        age: audAge.value ? Number(audAge.value) : null,
+        ration_card_type: audRation.value || null,
+        procedure_id: audOpdOnly.checked ? null : (audProcedure.value || null),
+        quoted_amount_inr: audOpdOnly.checked ? null : (audQuote.value ? Number(audQuote.value) : null),
+        medicines: audMedicines.value.split(',').map(s => s.trim()).filter(Boolean),
+        is_opd_only: audOpdOnly.checked,
+        lang_code: audLang.value || 'en-IN',
+      };
+
+      const btn = document.getElementById('runOfflineAuditBtn');
+      btn.disabled = true;
+      btn.textContent = 'Auditing…';
+
+      try {
+        const resp = await fetch('/api/offline-audit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        renderOfflineResults(data);
+      } catch (err) {
+        alert('Offline audit failed: ' + (err.message || err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Run Offline Audit';
+      }
+    }
+
+    document.getElementById('offlineAuditForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      executeOfflineAudit();
+    });
+
+    function renderOfflineResults(data) {
+      const wrap = document.getElementById('offlineResults');
+      wrap.classList.remove('hidden');
+
+      const audit = data.audit || {};
+      const elig = data.eligibility || {};
+      const proc = audit.matched_procedure;
+      const meds = audit.matched_medicines || [];
+      const schemes = elig.eligible_schemes || [];
+      const hospitals = elig.nearby_hospitals || [];
+      const waterfall = elig.funding_waterfall;
+      const playbooks = data.playbooks || [];
+
+      // Header Banner
+      const verdictMap = {
+        within_benchmark: ['Within Govt Benchmark', 'bg-[#32A826] text-white'],
+        elevated: ['Elevated vs Govt Package', 'bg-[#FEC802] text-[#012D56]'],
+        significantly_above_benchmark: ['Significantly Above Govt Rate', 'bg-red-500 text-white'],
+        opd_medicines_only: ['OPD Prescription — 3-Channel Medicine Savings', 'bg-[#00ACA9] text-white'],
+        benchmark_available: ['PM-JAY Package Benchmark Ready', 'bg-[#00ACA9] text-white'],
+      };
+      const [vLabel, vCls] = verdictMap[audit.cost_verdict] || ['Deterministic Audit Ready', 'bg-[#FEC802] text-[#012D56]'];
+      const vBadge = document.getElementById('resVerdictBadge');
+      vBadge.textContent = vLabel;
+      vBadge.className = `inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${vCls}`;
+
+      document.getElementById('resHeadline').textContent = data.is_opd_only
+        ? `OPD Medicine Savings Check (${meds.length} matched generic equivalents)`
+        : (proc ? proc.name : 'Government Scheme Eligibility & Rate Check');
+
+      const profileParts = [];
+      if (elig.resolved_profile?.district) profileParts.push(elig.resolved_profile.district);
+      if (elig.resolved_profile?.state) profileParts.push(elig.resolved_profile.state);
+      if (data.slots?.age) profileParts.push(`Age ${data.slots.age}`);
+      if (data.slots?.ration_card_type) profileParts.push(`${data.slots.ration_card_type} Card`);
+      document.getElementById('resSubline').textContent = profileParts.join(' · ') + ` · Verified ${data.freshness?.oldest_verified_date || '2026-11-29'}`;
+
+      const cardLink = document.getElementById('resCardLink');
+      cardLink.href = data.card_path || data.card_url || '#';
+
+      // Rate Check + Implant Caps + Inclusions
+      const rateSec = document.getElementById('resRateSection');
+      if (data.is_opd_only) {
+        rateSec.innerHTML = `
+          <div class="md:col-span-2 rounded-2xl border border-[#00ACA9]/40 bg-[#F0FDFA] p-4 text-xs sm:text-sm text-[#012D56]">
+            <div class="font-extrabold text-[#013766] mb-1">OPD Guard Active — Zero Inpatient Scheme Noise</div>
+            <p>${escHtml(elig.opd_guard_note || 'OPD tablets are outside inpatient PM-JAY admission cover. Use Jan Aushadhi Kendras, AMRIT Pharmacy counters, and NPPA price caps below.')}</p>
+          </div>
+        `;
+      } else {
+        const implantHtml = (audit.nppa_implant_caps || []).length
+          ? `<div class="mt-3 pt-3 border-t border-[#DCE7F0] space-y-1">
+              <div class="text-[11px] font-extrabold uppercase text-[#00ACA9]">NPPA Statutory Implant Caps</div>
+              ${(audit.nppa_implant_caps || []).map(c => `<div class="text-xs">• <strong>${escHtml(c.display_salt)}</strong>: Ceiling <strong>${formatInr(c.nppa_ceiling_inr)}</strong> (typical private MRP ${formatInr(c.branded_mrp_approx_inr)})</div>`).join('')}
+            </div>`
+          : '';
+        const incHtml = (audit.package_inclusions || []).length
+          ? `<ul class="space-y-1 text-xs text-[#012D56]/85">${audit.package_inclusions.slice(0, 6).map(i => `<li>✓ ${escHtml(i)}</li>`).join('')}</ul>`
+          : '<p class="text-xs text-[#012D56]/65">Select a procedure above to view exact all-inclusive PM-JAY package components.</p>';
+        rateSec.innerHTML = `
+          <div class="rounded-2xl border border-[#DCE7F0] bg-[#F8FBFD] p-4 space-y-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-[#013766]">Rate Benchmark (PM-JAY HBP 2022)</div>
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div class="bg-white rounded-xl border border-[#DCE7F0] p-3">
+                <div class="text-[11px] text-[#012D56]/60 font-bold">Hospital Quote</div>
+                <div class="text-lg font-extrabold text-[#013766]">${formatInr(audit.quoted_amount_inr)}</div>
+              </div>
+              <div class="bg-white rounded-xl border border-[#DCE7F0] p-3">
+                <div class="text-[11px] text-[#012D56]/60 font-bold">Govt Package Range</div>
+                <div class="text-lg font-extrabold text-[#32A826]">${proc ? `${formatInr(proc.pmjay_min_inr)} – ${formatInr(proc.pmjay_max_inr)}` : '—'}</div>
+              </div>
+            </div>
+            ${audit.cost_summary ? `<p class="text-xs text-[#012D56]/80 pt-1">${escHtml(audit.cost_summary)}</p>` : ''}
+            ${implantHtml}
+          </div>
+          <div class="rounded-2xl border border-[#DCE7F0] bg-[#F8FBFD] p-4 space-y-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-[#013766]">Double-Billing Protection (Included in Cashless Package)</div>
+            ${incHtml}
+          </div>
+        `;
+      }
+
+      // Funding Waterfall (>5L)
+      const wfSec = document.getElementById('resWaterfallSection');
+      if (waterfall && waterfall.steps && waterfall.steps.length) {
+        wfSec.classList.remove('hidden');
+        wfSec.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-[#013766]">
+              High-Cost Funding Waterfall (Estimate ${formatInr(waterfall.quoted_amount_inr)})
+            </div>
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white border border-[#00ACA9]/40 text-[#013766]">
+              Primary Cap: ${formatInr(waterfall.primary_cover_inr)} · Remaining Gap: ${formatInr(waterfall.remaining_gap_inr)}
+            </span>
+          </div>
+          <div class="grid md:grid-cols-3 gap-3">
+            ${waterfall.steps.map(st => `
+              <div class="rounded-xl bg-white border border-[#DCE7F0] p-3.5 space-y-1">
+                <div class="text-[11px] font-extrabold text-[#00ACA9]">STEP ${st.step}</div>
+                <div class="text-xs font-extrabold text-[#013766]">${escHtml(st.title)}</div>
+                <div class="text-xs text-[#012D56]/80">${escHtml(st.detail)}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        wfSec.classList.add('hidden');
+        wfSec.innerHTML = '';
+      }
+
+      // Matched Schemes
+      const schSec = document.getElementById('resSchemesSection');
+      if (schemes.length) {
+        schSec.innerHTML = `
+          <div class="text-xs font-extrabold uppercase tracking-wider text-[#013766]">Matched Government Schemes &amp; Exact Eligibility Rules (${schemes.length})</div>
+          <div class="grid md:grid-cols-2 gap-3">
+            ${schemes.map(s => `
+              <div class="rounded-2xl border border-[#DCE7F0] bg-[#F8FBFD] p-4 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-[#013766] text-white">${escHtml(s.short_code || s.id)}</span>
+                    <h4 class="text-sm font-extrabold text-[#013766] mt-1">${escHtml(s.name)}</h4>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="text-sm font-extrabold text-[#32A826]">${s.annual_cap_inr ? formatInr(s.annual_cap_inr) : 'Relief / Bed'}</div>
+                    <div class="text-[10px] font-bold text-[#012D56]/60">${escHtml(s.status || '')}</div>
+                  </div>
+                </div>
+                <div class="text-xs text-[#012D56]/90"><strong>Eligibility:</strong> ${escHtml(s.eligibility_summary || '')}</div>
+                ${(s.exclusions_or_conditions || s.exclusivity_note) ? `<div class="text-[11px] bg-[#FFFBEB] border border-[#FEC802]/60 rounded-lg px-2.5 py-1.5 text-[#012D56]"><strong>Conditions:</strong> ${escHtml(s.exclusions_or_conditions || s.exclusivity_note)}</div>` : ''}
+                ${s.required_docs?.length ? `<div class="text-[11px] text-[#012D56]/75"><strong>Docs:</strong> ${escHtml(s.required_docs.slice(0, 4).join(' · '))}</div>` : ''}
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-[#012D56]/65">
+                  <span>Helpline: <strong class="text-[#013766]">${escHtml(s.helpline || '14555')}</strong></span>
+                  ${s.official_url ? `<a href="${escHtml(s.official_url)}" target="_blank" rel="noopener" class="text-[#00ACA9] font-bold hover:underline">Official Portal ↗</a>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        schSec.innerHTML = '';
+      }
+
+      // 3-Channel Medicines
+      const medSec = document.getElementById('resMedicinesSection');
+      if (meds.length) {
+        medSec.classList.remove('hidden');
+        medSec.innerHTML = `
+          <div class="text-xs font-extrabold uppercase tracking-wider text-[#013766]">3-Channel Medicine Savings (Jan Aushadhi / AMRIT / NPPA)</div>
+          <div class="overflow-x-auto rounded-2xl border border-[#DCE7F0]">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-[#013766] text-white">
+                <tr>
+                  <th class="px-3.5 py-2.5">Salt &amp; Strength</th>
+                  <th class="px-3.5 py-2.5">Typical Branded</th>
+                  <th class="px-3.5 py-2.5">Jan Aushadhi MRP</th>
+                  <th class="px-3.5 py-2.5">AMRIT / NPPA</th>
+                  <th class="px-3.5 py-2.5">Est. Savings</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#DCE7F0] bg-white">
+                ${meds.map(m => `
+                  <tr>
+                    <td class="px-3.5 py-2.5 font-bold text-[#013766]">${escHtml(m.display_salt)}<div class="text-[10px] font-normal text-[#012D56]/60">${escHtml((m.brand_aliases || []).slice(0, 3).join(', '))}</div></td>
+                    <td class="px-3.5 py-2.5">${formatInr(m.branded_mrp_approx_inr)}</td>
+                    <td class="px-3.5 py-2.5 font-extrabold text-[#32A826]">${m.jan_aushadhi_mrp_inr != null ? formatInr(m.jan_aushadhi_mrp_inr) : '—'}</td>
+                    <td class="px-3.5 py-2.5">${m.amrit_eligible ? 'AMRIT (~50% off)' : '—'}${m.nppa_ceiling_inr ? ` · NPPA ${formatInr(m.nppa_ceiling_inr)}` : ''}</td>
+                    <td class="px-3.5 py-2.5"><span class="px-2 py-0.5 rounded-full bg-[#E8F8E6] text-[#1F6A17] font-extrabold">${m.estimated_savings_pct || 0}%</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <p class="text-[11px] text-[#012D56]/70">
+            ⚕️ ${escHtml(meds[0].pharmacist_confirmation_guardrail || 'Always confirm exact salt & strength with a licensed pharmacist or doctor before switching brands.')} · Toll-free Jan Aushadhi Helpline: <strong>1800-180-8080</strong>
+          </p>
+        `;
+      } else {
+        medSec.classList.add('hidden');
+        medSec.innerHTML = '';
+      }
+
+      // Nearby Verified Hospitals
+      const hospSec = document.getElementById('resHospitalsSection');
+      if (hospitals.length) {
+        hospSec.classList.remove('hidden');
+        hospSec.innerHTML = `
+          <div class="text-xs font-extrabold uppercase tracking-wider text-[#013766]">Verified Empanelled &amp; Govt / RCC Hospitals (${hospitals.length})</div>
+          <div class="grid md:grid-cols-3 gap-3">
+            ${hospitals.map(h => `
+              <div class="rounded-2xl border border-[#DCE7F0] bg-[#F8FBFD] p-3.5 space-y-1.5 text-xs">
+                <div class="font-extrabold text-[#013766]">${escHtml(h.name)}</div>
+                <div class="text-[#012D56]/75">${escHtml(h.facility_type || h.type)} · ${escHtml(h.district)}, ${escHtml(h.state)}</div>
+                <div class="flex flex-wrap gap-1 pt-0.5">
+                  ${h.has_amrit_pharmacy ? '<span class="px-2 py-0.5 rounded bg-[#00ACA9]/15 text-[#007370] font-bold text-[10px]">AMRIT Pharmacy</span>' : ''}
+                  ${h.has_jan_aushadhi ? '<span class="px-2 py-0.5 rounded bg-[#32A826]/15 text-[#1F6A17] font-bold text-[10px]">Jan Aushadhi</span>' : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        hospSec.classList.add('hidden');
+        hospSec.innerHTML = '';
+      }
+
+      // Hospital Refusal Playbook
+      const pbSec = document.getElementById('resPlaybooksSection');
+      if (playbooks.length) {
+        pbSec.classList.remove('hidden');
+        const pb = playbooks[0];
+        pbSec.innerHTML = `
+          <div class="rounded-2xl border border-[#DCE7F0] bg-[#FFFDF5] p-4 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-[#013766]">Hospital Refusal Counter-Script (${escHtml(pb.title)})</div>
+              <span class="text-xs font-extrabold text-[#013766]">Escalation Helpline: ${escHtml(pb.primary_helpline || '14555')}</span>
+            </div>
+            <p class="text-xs sm:text-sm bg-white border border-[#FEC802]/60 rounded-xl p-3 text-[#012D56] leading-relaxed">
+              "${escHtml(pb.what_to_say_at_desk)}"
+            </p>
+            <div class="text-[11px] text-[#012D56]/70">${escHtml(pb.verification_caveat || '')}</div>
+          </div>
+        `;
+      } else {
+        pbSec.classList.add('hidden');
+        pbSec.innerHTML = '';
+      }
+    }
+
+    // =====================================================================
+    // PANEL 3: VERIFIED KNOWLEDGE BASE EXPLORER
+    // =====================================================================
+    let kbData = KB_INITIAL;
+    let activeKbTab = 'schemes';
+    const kbList = document.getElementById('kbList');
+    const kbSearchInput = document.getElementById('kbSearchInput');
+    const kbMetaLine = document.getElementById('kbMetaLine');
+
+    function renderKbTab() {
+      const cat = (kbData.categories || []).find(c => c.key === activeKbTab) || kbData.categories[0];
+      if (!cat) return;
+      const q = (kbSearchInput.value || '').trim().toLowerCase();
+      const items = (cat.items || []).filter(item => !q || JSON.stringify(item).toLowerCase().includes(q));
+      kbMetaLine.textContent = `${cat.file} · Showing ${items.length} of ${cat.count} verified records · verified_date ${cat.verified_date} · TTL ${cat.ttl_days} days`;
+
+      kbList.innerHTML = items.map(item => {
+        let title = item.name || item.display_salt || item.title || item.id || '';
+        let sub = '';
+        let extra = '';
+        if (cat.key === 'schemes') {
+          sub = `${(item.states || []).join(', ')} · Cap: ${item.annual_cap_inr ? formatInr(item.annual_cap_inr) : 'Relief/Bed'}`;
+          extra = item.eligibility_summary || '';
+        } else if (cat.key === 'procedures') {
+          sub = `${item.specialty} · PM-JAY ${formatInr(item.pmjay_min_inr)}–${formatInr(item.pmjay_max_inr)}`;
+          extra = item.nppa_implant_cap_applicable ? 'NPPA Statutory Implant Cap Applicable' : 'All-inclusive cashless package';
+        } else if (cat.key === 'medicines') {
+          sub = `${item.category} · ${item.formulation}`;
+          extra = `JA: ${item.jan_aushadhi_mrp_inr != null ? formatInr(item.jan_aushadhi_mrp_inr) : '—'} vs Branded: ${formatInr(item.branded_mrp_approx_inr)} (${item.estimated_savings_pct || 0}% est. savings)`;
+        } else if (cat.key === 'hospitals') {
+          sub = `${item.facility_type} · ${item.district}, ${item.state}`;
+          extra = `GPS: ${Number(item.lat).toFixed(3)}, ${Number(item.lng).toFixed(3)}${item.has_amrit_pharmacy ? ' · AMRIT' : ''}${item.has_jan_aushadhi ? ' · Jan Aushadhi' : ''}`;
+        } else if (cat.key === 'playbooks') {
+          sub = `States: ${(item.applicable_states || []).join(', ')}`;
+          extra = item.trigger_summary || '';
+        } else {
+          sub = `${item.base_domain} · ${item.geography}`;
+          extra = `Trust: ${item.trust_level}`;
+        }
+
+        return `
+          <div class="rounded-2xl border border-[#DCE7F0] bg-[#F8FBFD] p-3.5 space-y-1.5 flex flex-col justify-between">
+            <div class="space-y-1">
+              <div class="text-xs font-extrabold text-[#013766] leading-snug">${escHtml(title)}</div>
+              <div class="text-[11px] font-bold text-[#00ACA9]">${escHtml(sub)}</div>
+              <p class="text-[11px] text-[#012D56]/75 leading-relaxed">${escHtml(extra).slice(0, 170)}</p>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-[#DCE7F0]/70 text-[10px] font-bold text-[#012D56]/60">
+              <span>✓ ${escHtml(item.verified_date || cat.verified_date)}</span>
+              <span>TTL ${escHtml(item.ttl_days || cat.ttl_days)}d</span>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div class="col-span-full text-center text-xs text-[#012D56]/60 py-6">No matching KB records found.</div>';
+    }
+
+    document.querySelectorAll('.kb-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeKbTab = btn.dataset.kbTab;
+        document.querySelectorAll('.kb-tab').forEach(b => {
+          const active = b.dataset.kbTab === activeKbTab;
+          b.className = active
+            ? 'kb-tab text-left rounded-2xl border p-3 transition bg-[#013766] text-white border-[#013766] shadow-sm'
+            : 'kb-tab text-left rounded-2xl border p-3 transition bg-[#F8FBFD] text-[#012D56] border-[#DCE7F0] hover:border-[#00ACA9]';
+        });
+        renderKbTab();
+      });
+    });
+
+    kbSearchInput.addEventListener('input', renderKbTab);
+
+    // Initialize district options, KB explorer, and run Preset #1 so evaluators see live results immediately
+    renderKbTab();
+    applyPreset('pune_angio');
+  </script>
+</body>
+</html>

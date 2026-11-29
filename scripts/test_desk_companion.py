@@ -28,13 +28,13 @@ from app.config import DATA_DIR, get_settings
 from app.engine.audit import audit_medical_context
 from app.engine.crowdfunding import build_crowdfunding_fallback_draft
 from app.engine.eligibility import evaluate_eligibility
-from app.engine.ui_copy import get_action_buttons, get_photo_nudge
+from app.engine.ui_copy import get_action_buttons, get_card_ui, get_photo_nudge
 from app.main import app
 import app.main as main_mod
 from app.pipeline import run_turn
-from app.services.sarvam import sarvam_tts
 from app.storage.card_codec import decode_card_token, encode_card_token
 from app.storage.sessions import SessionStore
+from scripts._sarvam_test_helpers import verify_tts_async
 
 BRACKET_RE = re.compile(r"\[[^\]]+\]")
 
@@ -149,16 +149,17 @@ def test_2_card_mobile_action_sheet_and_feedback() -> None:
         assert_true(resp.status_code == 200, "GET /card/{token} returns HTTP 200")
         html = resp.text
 
+        ui_gu = get_card_ui("gu-IN")
         assert_true("#013766" in html and "#32A826" in html and "#FEC802" in html and "#00ACA9" in html, "Raahat brand palette preserved")
         assert_true("raahat_full_logo_blue_green.jpg" in html and "raahat_whatsapp_dp_blue_green.jpg" in html, "Raahat static logos preserved")
-        assert_true('id="fundingWaterfallSection"' in html and "Copy Fundraiser Draft" in html, "Funding Waterfall bar + Copy Fundraiser Draft rendered on ₹18L Ahmedabad case")
+        assert_true('id="fundingWaterfallSection"' in html and ui_gu["btn_copy_draft"] in html, "Funding Waterfall bar + localized Copy Fundraiser Draft rendered on ₹18L Ahmedabad case")
         assert_true("https://www.google.com/maps/search/?api=1&amp;query=" in html or "https://www.google.com/maps/search/?api=1&query=" in html, "Tap-to-Navigate Google Maps links rendered on hospital cards")
-        assert_true("Navigate (Maps)" in html and "Regional Cancer Centre" in html and "AMRIT Pharmacy" in html, "Hospital Maps button and clean facility/pharmacy badges rendered")
+        assert_true(ui_gu["btn_navigate_maps"] in html and "Regional Cancer Centre" in html and "AMRIT Pharmacy" in html, "Localized Maps button and clean facility/pharmacy badges rendered")
         assert_true('href="tel:14555"' in html and 'href="tel:18002331022"' in html, "Tap-to-Call tel:14555 and Gujarat SHA tel:18002331022 rendered")
-        assert_true("https://wa.me/?text=" in html and "Share With Family Group" in html, "One-Tap Share With Family Group WhatsApp link rendered")
-        assert_true("@media print" in html and "window.print()" in html and "Save / Print Desk Sheet" in html, "Save / Print 1-Page Desk Sheet + @media print CSS rendered")
-        assert_true("Sources verified: 2026-11-29" in html and "pmjay.gov.in" in html and "ma.gujarat.gov.in" in html, "Freshness stamp + clickable official .gov.in source links rendered")
-        assert_true("Report outdated hospital/rate" in html and "/feedback" in html, "Report outdated hospital/rate UI wired to /feedback")
+        assert_true("https://wa.me/?text=" in html and ui_gu["btn_share_family"] in html, "One-Tap localized Share With Family Group WhatsApp link rendered")
+        assert_true("@media print" in html and "window.print()" in html and ui_gu["btn_print"] in html, "Localized Save / Print 1-Page Desk Sheet + @media print CSS rendered")
+        assert_true(f"{ui_gu['sources_verified_label']} 2026-11-29" in html and "pmjay.gov.in" in html and "ma.gujarat.gov.in" in html, "Localized Freshness stamp + clickable official .gov.in source links rendered")
+        assert_true(ui_gu["details_report"] in html and "/feedback" in html, "Localized Report Outdated Info disclosure wired to /feedback")
 
         # Verify zero raw [brackets] in fundraiser textarea
         cf_match = re.search(r'<textarea id="cfStory"[^>]*>(.*?)</textarea>', html, re.S)
@@ -179,13 +180,21 @@ def test_2_card_mobile_action_sheet_and_feedback() -> None:
         html_ka = client.get(f"/card/{tok_ka}").text
         assert_true('href="tel:104"' in html_ka and 'href="tel:14555"' in html_ka, "Karnataka card includes SAST tel:104 and National tel:14555")
 
-        # Case 2C: OPD-only card (zero inpatient schemes, shows OPD channels + Jan Aushadhi helpline)
+        # Case 2C: OPD-only card (zero inpatient schemes/hospitals/helplines, shows OPD channels + Jan Aushadhi helpline)
         slots_opd = {"is_opd_only": True, "state": "Maharashtra", "medicines": ["Atorvastatin 10mg", "Metformin 500mg"]}
         audit_opd = audit_medical_context(None, medicines=["Atorvastatin 10mg", "Metformin 500mg"], is_opd_only=True)
         elig_opd = evaluate_eligibility(slots_opd, audit_opd, None)
         tok_opd = encode_card_token({"lang_code": "en-IN", "slots": slots_opd, "audit": audit_opd, "eligibility": elig_opd})
         html_opd = client.get(f"/card/{tok_opd}").text
-        assert_true("OPD Savings Channels" in html_opd and 'href="tel:18001808080"' in html_opd and "Relevant Government Health Schemes" not in html_opd, "OPD card renders Jan Aushadhi channels + tel:18001808080 and omits inpatient schemes")
+        assert_true(
+            "OPD Savings Channels" in html_opd
+            and 'href="tel:18001808080"' in html_opd
+            and 'href="tel:14555"' not in html_opd
+            and 'id="hospitalsSection"' not in html_opd
+            and 'id="costAuditSection"' not in html_opd
+            and "Relevant Government Health Schemes" not in html_opd,
+            "OPD card renders Jan Aushadhi channels + tel:18001808080 and omits inpatient schemes, hospitals, cost audit & inpatient helplines",
+        )
 
         # Case 2D: POST /feedback persistence in SQLite
         fb_resp = client.post(
@@ -243,7 +252,8 @@ async def test_3_live_actions_photo_nudge_and_bulbul_tts() -> None:
         assert_true(res_audit["eligibility"].get("funding_waterfall") is not None, "Live ₹18L Ahmedabad AUDIT generated funding_waterfall")
         assert_true(len(res_audit["card_token"]) < 1800, f"Live card token compact ({len(res_audit['card_token'])} chars)")
 
-        # Tap all 4 inpatient action buttons & synthesize REAL Bulbul OggS audio for each!
+        # Tap all 4 inpatient action buttons & verify ZERO previously clicked buttons resurface
+        seen_actions: set[str] = set()
         for action_id, title in [
             ("action:refusal_playbook", "Hospital Refused?"),
             ("action:doc_checklist", "Docs Needed"),
@@ -258,6 +268,7 @@ async def test_3_live_actions_photo_nudge_and_bulbul_tts() -> None:
                 settings=settings,
                 button_id=action_id,
             )
+            seen_actions.add(action_id)
             assert_true(r["stage"] == "FOLLOW_UP", f"{action_id} ran in FOLLOW_UP")
             assert_true(r.get("crowdfunding_kit") is None, f"{action_id} did not append redundant crowdfunding kit")
             wa = r["whatsapp_text"]
@@ -268,16 +279,18 @@ async def test_3_live_actions_photo_nudge_and_bulbul_tts() -> None:
             bullet_lines = [ln for ln in wa.splitlines() if ln.strip().startswith(("-", "•", "* "))]
             assert_true(len(bullet_lines) <= 6, f"{action_id} concise structured bullets ({len(bullet_lines)} bullets)")
 
-            next_btn_ids = [b["id"] for b in r["interactive_mcq"]["buttons"]]
-            assert_true(len(next_btn_ids) <= 3 and action_id not in next_btn_ids, f"{action_id} next buttons <=3 & excludes self: {next_btn_ids}")
+            mcq = r["interactive_mcq"]
+            next_btn_ids = [b["id"] for b in (mcq or {}).get("buttons", [])]
+            assert_true(
+                len(next_btn_ids) <= 3 and seen_actions.isdisjoint(next_btn_ids),
+                f"{action_id} next buttons <=3 & excludes all completed actions ({seen_actions}): {next_btn_ids}",
+            )
             if action_id != "action:doctor_questions":
                 assert_true("action:doctor_questions" in next_btn_ids, f"{action_id} surfaces action:doctor_questions in follow-up buttons")
+            else:
+                assert_true(mcq is None, f"{action_id} (final action) returns interactive_mcq=None (0 buttons left)")
 
-            audio_bytes = await sarvam_tts(vs, r["lang_code"], settings)
-            assert_true(
-                bool(audio_bytes) and audio_bytes[:4] == b"OggS" and len(audio_bytes) > 1000,
-                f"{action_id} synthesized REAL Bulbul OggS audio ({len(audio_bytes or b'')} bytes)",
-            )
+            await verify_tts_async(action_id, vs, r["lang_code"], settings)
 
         # 3B: OPD-only turn verifying OPD buttons (NEVER 'Hospital Refused?') + action:jan_aushadhi_finder
         phone_opd = "test_desk_opd_1"
@@ -307,12 +320,146 @@ async def test_3_live_actions_photo_nudge_and_bulbul_tts() -> None:
         )
         assert_true(res_ja["stage"] == "FOLLOW_UP", "action:jan_aushadhi_finder ran in FOLLOW_UP")
         assert_true("1800-180-8080" in res_ja["whatsapp_text"] or "Sugam" in res_ja["whatsapp_text"], "Jan Aushadhi finder includes Sugam app / 1800-180-8080")
-        ja_audio = await sarvam_tts(res_ja["voice_script"], res_ja["lang_code"], settings)
+        await verify_tts_async("action:jan_aushadhi_finder", res_ja["voice_script"], res_ja["lang_code"], settings)
+    finally:
+        if os.path.exists(tmp.name):
+            os.unlink(tmp.name)
+
+
+async def test_webhook_hardening() -> None:
+    print("\n=== Test 4: Webhook Hardening (Persistent SQLite wamid Dedupe, Stale Drop, Per-User Lock) ===")
+    import time
+
+    tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+    tmp.close()
+    orig_store = main_mod.store
+    orig_proc = main_mod.process_whatsapp_message
+    orig_locked = main_mod._process_whatsapp_message_locked
+
+    def _wa_payload(wamid: str, sender: str, ts: int, body: str) -> dict:
+        return {
+            "entry": [
+                {
+                    "changes": [
+                        {
+                            "value": {
+                                "messages": [
+                                    {
+                                        "id": wamid,
+                                        "from": sender,
+                                        "timestamp": str(ts),
+                                        "type": "text",
+                                        "text": {"body": body},
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+
+    try:
+        # (a) Persistent SQLite wamid deduplication across SessionStore reopen + <100ms 200 OK ACK
+        processed_ids: list[str] = []
+
+        async def _spy_process(msg: dict) -> None:
+            processed_ids.append(str(msg.get("id")))
+
+        main_mod.store = SessionStore(tmp.name)
+        main_mod.process_whatsapp_message = _spy_process
+        client = TestClient(app)
+
+        now_ts = int(time.time())
+        t0 = time.perf_counter()
+        r1 = client.post("/webhook", json=_wa_payload("wamid.dedupe_restart_1", "919999000001", now_ts, "hello"))
+        ack_ms = (time.perf_counter() - t0) * 1000.0
+        assert_true(r1.status_code == 200 and r1.json() == {"status": "ok"}, f"POST /webhook returned HTTP 200 in {ack_ms:.1f}ms")
+        assert_true(ack_ms < 250.0, f"Webhook ACK is fast ({ack_ms:.1f}ms)")
+        assert_true(processed_ids == ["wamid.dedupe_restart_1"], "Fresh wamid processed exactly once")
+
+        # Simulate uvicorn restart / Railway redeploy by reopening a brand-new SessionStore on the same SQLite file
+        main_mod.store = SessionStore(tmp.name)
+        r2 = client.post("/webhook", json=_wa_payload("wamid.dedupe_restart_1", "919999000001", now_ts, "hello"))
+        assert_true(r2.status_code == 200, "Duplicate wamid after SessionStore reopen returns HTTP 200")
         assert_true(
-            bool(ja_audio) and ja_audio[:4] == b"OggS" and len(ja_audio) > 1000,
-            f"action:jan_aushadhi_finder synthesized REAL Bulbul OggS audio ({len(ja_audio or b'')} bytes)",
+            processed_ids == ["wamid.dedupe_restart_1"],
+            "Duplicate wamid strictly ignored even after reopening SessionStore from SQLite",
+        )
+
+        # (b) Stale retried 'reset' webhook (timestamp = now - 300s) is dropped without clearing active session
+        active_phone = "919999000002"
+        main_mod.store.save_session(
+            active_phone,
+            stage="AUDIT",
+            lang_code="gu-IN",
+            slots={"state": "Gujarat", "district": "Ahmedabad", "procedure": "Bone Marrow Transplant"},
+        )
+        r_stale = client.post(
+            "/webhook",
+            json=_wa_payload("wamid.stale_reset_300s", active_phone, now_ts - 300, "reset"),
+        )
+        assert_true(r_stale.status_code == 200, "Stale webhook returns HTTP 200 (ACKed without execution)")
+        assert_true(
+            "wamid.stale_reset_300s" not in processed_ids,
+            "Stale webhook (age=300s > 120s) was NOT executed",
+        )
+        # Confirm active session was NOT cleared AND stale wamid was recorded in SQLite
+        reopened = SessionStore(tmp.name)
+        sess_after = reopened.get_session(active_phone)
+        assert_true(
+            sess_after["stage"] == "AUDIT" and sess_after["slots"].get("state") == "Gujarat",
+            "Active session remained completely intact after 5-minute-old retried 'reset' was dropped",
+        )
+        assert_true(
+            reopened.mark_message_processed("wamid.stale_reset_300s") is False,
+            "Dropped stale wamid was recorded in SQLite processed_messages table",
+        )
+
+        # (c) Per-user sequential asyncio.Lock serialization (same sender serializes, different senders overlap)
+        main_mod.process_whatsapp_message = orig_proc
+        trace: list[tuple[str, str]] = []
+
+        async def _slow_locked(msg: dict) -> None:
+            mid = str(msg.get("id"))
+            trace.append(("start", mid))
+            await asyncio.sleep(0.06)
+            trace.append(("end", mid))
+
+        main_mod._process_whatsapp_message_locked = _slow_locked
+        await asyncio.gather(
+            main_mod.process_whatsapp_message({"id": "m1", "from": "919999000003"}),
+            main_mod.process_whatsapp_message({"id": "m2", "from": "919999000003"}),
+        )
+        assert_true(
+            trace in (
+                [("start", "m1"), ("end", "m1"), ("start", "m2"), ("end", "m2")],
+                [("start", "m2"), ("end", "m2"), ("start", "m1"), ("end", "m1")],
+            ),
+            f"Same-sender concurrent tasks serialized strictly without interleaving: {trace}",
+        )
+
+        trace_diff: list[tuple[str, str]] = []
+
+        async def _slow_diff(msg: dict) -> None:
+            mid = str(msg.get("id"))
+            trace_diff.append(("start", mid))
+            await asyncio.sleep(0.06)
+            trace_diff.append(("end", mid))
+
+        main_mod._process_whatsapp_message_locked = _slow_diff
+        await asyncio.gather(
+            main_mod.process_whatsapp_message({"id": "uA", "from": "919999000010"}),
+            main_mod.process_whatsapp_message({"id": "uB", "from": "919999000011"}),
+        )
+        assert_true(
+            trace_diff[0][0] == "start" and trace_diff[1][0] == "start",
+            f"Different senders execute concurrently without blocking each other: {trace_diff}",
         )
     finally:
+        main_mod.store = orig_store
+        main_mod.process_whatsapp_message = orig_proc
+        main_mod._process_whatsapp_message_locked = orig_locked
         if os.path.exists(tmp.name):
             os.unlink(tmp.name)
 
@@ -320,5 +467,6 @@ async def test_3_live_actions_photo_nudge_and_bulbul_tts() -> None:
 if __name__ == "__main__":
     test_1_ui_copy_button_lengths_and_routing()
     test_2_card_mobile_action_sheet_and_feedback()
+    asyncio.run(test_webhook_hardening())
     asyncio.run(test_3_live_actions_photo_nudge_and_bulbul_tts())
-    print("\nALL PROMPT 3 DESK-COMPANION TESTS PASSED!")
+    print("\nALL PROMPT 3 DESK-COMPANION & WEBHOOK HARDENING TESTS PASSED!")

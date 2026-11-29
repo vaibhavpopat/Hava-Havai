@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Raahat — Scan to Chat on WhatsApp</title>
+  <link rel="icon" type="image/jpeg" href="/static/raahat_whatsapp_dp_blue_green.jpg" />
+  <meta name="theme-color" content="#013766" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#F4F8FB] text-[#012D56] min-h-screen flex items-center justify-center p-4 antialiased">
+  <main class="w-full max-w-md bg-white rounded-3xl shadow-lg border border-[#DCE7F0] p-6 sm:p-8 text-center space-y-5">
+    <div class="flex justify-center">
+      <img
+        src="/static/raahat_full_logo_blue_green.jpg"
+        alt="Raahat"
+        class="h-16 sm:h-20 w-auto object-contain"
+      />
+    </div>
+
+    <div class="space-y-1">
+      <p class="text-[11px] uppercase tracking-widest font-extrabold text-[#00ACA9]">
+        Voice &amp; Photo Healthcare Navigator
+      </p>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-[#013766]">
+        Scan to start chatting with Raahat on WhatsApp
+      </h1>
+    </div>
+
+    <div class="flex justify-center">
+      <div class="p-3 bg-white rounded-2xl border-2 border-[#013766]/15 shadow-sm inline-block">
+        <img
+          src="{{ qr_image_url }}"
+          alt="Scan QR code to chat with Raahat on WhatsApp"
+          class="w-64 h-64 sm:w-72 sm:h-72 object-contain rounded-xl"
+        />
+      </div>
+    </div>
+
+    <p class="text-xs sm:text-sm text-[#012D56]/75 leading-relaxed">
+      Check fair government hospital rates, free schemes, and cheaper Jan Aushadhi / AMRIT medicines in
+      <strong>Hindi, Marathi, Kannada, Gujarati, or English</strong>.
+    </p>
+
+    <div class="pt-1">
+      <a
+        href="{{ wa_url }}"
+        target="_blank"
+        rel="noopener"
+        class="inline-flex items-center justify-center gap-2 w-full bg-[#32A826] hover:bg-[#298d1f] text-white font-extrabold text-sm py-3.5 px-5 rounded-xl shadow-sm transition"
+      >
+        <span>💬</span>
+        <span>Open in WhatsApp (+{{ phone_digits }})</span>
+      </a>
+    </div>
+
+    <p class="text-[11px] text-[#012D56]/50">
+      Information &amp; financial navigation only · Not medical advice
+    </p>
+  </main>
+</body>
+</html>

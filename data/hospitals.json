@@ -12,6 +12,8 @@
       "district": "Bengaluru",
       "state": "Karnataka",
       "facility_type": "Regional Cancer Centre",
+      "lat": 12.9372,
+      "lng": 77.5967,
       "city_aliases": [
         "bengaluru",
         "bangalore",
@@ -45,6 +47,8 @@
       "district": "Bengaluru",
       "state": "Karnataka",
       "facility_type": "Government",
+      "lat": 12.9182,
+      "lng": 77.6001,
       "city_aliases": [
         "bengaluru",
         "bangalore",
@@ -76,6 +80,8 @@
       "district": "Bengaluru",
       "state": "Karnataka",
       "facility_type": "Government",
+      "lat": 12.9636,
+      "lng": 77.5741,
       "city_aliases": [
         "bengaluru",
         "bangalore",
@@ -110,6 +116,8 @@
       "district": "Bengaluru",
       "state": "Karnataka",
       "facility_type": "Government",
+      "lat": 12.9822,
+      "lng": 77.6042,
       "city_aliases": [
         "bengaluru",
         "bangalore",
@@ -142,6 +150,8 @@
       "district": "Bengaluru",
       "state": "Karnataka",
       "facility_type": "Charitable Trust",
+      "lat": 12.9296,
+      "lng": 77.6203,
       "city_aliases": [
         "bengaluru",
         "bangalore",
@@ -176,6 +186,8 @@
       "district": "Hubli-Dharwad",
       "state": "Karnataka",
       "facility_type": "Government",
+      "lat": 15.3617,
+      "lng": 75.1286,
       "city_aliases": [
         "hubli",
         "hubballi",
@@ -213,6 +225,8 @@
       "district": "Hubli-Dharwad",
       "state": "Karnataka",
       "facility_type": "Charitable Trust",
+      "lat": 15.4267,
+      "lng": 75.0445,
       "city_aliases": [
         "hubli",
         "hubballi",
@@ -249,6 +263,8 @@
       "district": "Hubli-Dharwad",
       "state": "Karnataka",
       "facility_type": "Government",
+      "lat": 15.4589,
+      "lng": 75.0078,
       "city_aliases": [
         "hubli",
         "hubballi",
@@ -282,6 +298,8 @@
       "district": "Mysuru",
       "state": "Karnataka",
       "facility_type": "Government",
+      "lat": 12.3137,
+      "lng": 76.6512,
       "city_aliases": [
         "mysuru",
         "mysore",
@@ -316,6 +334,8 @@
       "district": "Mysuru",
       "state": "Karnataka",
       "facility_type": "Government",
+      "lat": 12.3372,
+      "lng": 76.6331,
       "city_aliases": [
         "mysuru",
         "mysore",
@@ -346,6 +366,8 @@
       "district": "Mysuru",
       "state": "Karnataka",
       "facility_type": "Charitable Trust",
+      "lat": 12.2994,
+      "lng": 76.6544,
       "city_aliases": [
         "mysuru",
         "mysore",
@@ -380,6 +402,8 @@
       "district": "Belagavi",
       "state": "Karnataka",
       "facility_type": "Government",
+      "lat": 15.8628,
+      "lng": 74.5131,
       "city_aliases": [
         "belagavi",
         "belgaum",
@@ -413,6 +437,8 @@
       "district": "Belagavi",
       "state": "Karnataka",
       "facility_type": "Charitable Trust",
+      "lat": 15.8878,
+      "lng": 74.5194,
       "city_aliases": [
         "belagavi",
         "belgaum",
@@ -447,6 +473,8 @@
       "district": "Belagavi",
       "state": "Karnataka",
       "facility_type": "Charitable Trust",
+      "lat": 15.8147,
+      "lng": 74.5244,
       "city_aliases": [
         "belagavi",
         "belgaum",
@@ -478,6 +506,8 @@
       "district": "Mangaluru",
       "state": "Karnataka",
       "facility_type": "Government",
+      "lat": 12.8669,
+      "lng": 74.8427,
       "city_aliases": [
         "mangaluru",
         "mangalore",
@@ -511,6 +541,8 @@
       "district": "Mangaluru",
       "state": "Karnataka",
       "facility_type": "Charitable Trust",
+      "lat": 12.8673,
+      "lng": 74.8617,
       "city_aliases": [
         "mangaluru",
         "mangalore",
@@ -545,6 +577,8 @@
       "district": "Mangaluru",
       "state": "Karnataka",
       "facility_type": "Private",
+      "lat": 12.8634,
+      "lng": 74.8458,
       "city_aliases": [
         "mangaluru",
         "mangalore",
@@ -576,6 +610,8 @@
       "district": "Mumbai",
       "state": "Maharashtra",
       "facility_type": "Regional Cancer Centre",
+      "lat": 19.0048,
+      "lng": 72.8432,
       "city_aliases": [
         "mumbai",
         "bombay",
@@ -609,6 +645,8 @@
       "district": "Mumbai",
       "state": "Maharashtra",
       "facility_type": "Government",
+      "lat": 19.0024,
+      "lng": 72.8419,
       "city_aliases": [
         "mumbai",
         "parel",
@@ -643,6 +681,8 @@
       "district": "Mumbai",
       "state": "Maharashtra",
       "facility_type": "Government",
+      "lat": 18.9631,
+      "lng": 72.8339,
       "city_aliases": [
         "mumbai",
         "byculla",
@@ -677,6 +717,8 @@
       "district": "Mumbai",
       "state": "Maharashtra",
       "facility_type": "Government",
+      "lat": 19.038,
+      "lng": 72.8594,
       "city_aliases": [
         "mumbai",
         "sion",
@@ -710,6 +752,8 @@
       "district": "Mumbai",
       "state": "Maharashtra",
       "facility_type": "Charitable Trust",
+      "lat": 18.9408,
+      "lng": 72.8286,
       "city_aliases": [
         "mumbai",
         "marine lines",
@@ -740,6 +784,8 @@
       "district": "Pune",
       "state": "Maharashtra",
       "facility_type": "Government",
+      "lat": 18.5256,
+      "lng": 73.8712,
       "city_aliases": [
         "pune",
         "poona",
@@ -776,6 +822,8 @@
       "district": "Pune",
       "state": "Maharashtra",
       "facility_type": "Charitable Trust",
+      "lat": 18.5023,
+      "lng": 73.8327,
       "city_aliases": [
         "pune",
         "पुणे",
@@ -810,6 +858,8 @@
       "district": "Pune",
       "state": "Maharashtra",
       "facility_type": "Charitable Trust",
+      "lat": 18.521,
+      "lng": 73.866,
       "city_aliases": [
         "pune",
         "पुणे"
@@ -842,6 +892,8 @@
       "district": "Pune",
       "state": "Maharashtra",
       "facility_type": "Government",
+      "lat": 18.6238,
+      "lng": 73.8213,
       "city_aliases": [
         "pune",
         "pimpri",
@@ -876,6 +928,8 @@
       "district": "Nagpur",
       "state": "Maharashtra",
       "facility_type": "Government",
+      "lat": 21.1322,
+      "lng": 79.0933,
       "city_aliases": [
         "nagpur",
         "नागपुर",
@@ -911,6 +965,8 @@
       "district": "Nagpur",
       "state": "Maharashtra",
       "facility_type": "Government",
+      "lat": 21.0445,
+      "lng": 79.0265,
       "city_aliases": [
         "nagpur",
         "mihan",
@@ -947,6 +1003,8 @@
       "district": "Nagpur",
       "state": "Maharashtra",
       "facility_type": "Regional Cancer Centre",
+      "lat": 21.1258,
+      "lng": 79.0977,
       "city_aliases": [
         "nagpur",
         "नागपुर",
@@ -977,6 +1035,8 @@
       "district": "Nagpur",
       "state": "Maharashtra",
       "facility_type": "Government",
+      "lat": 21.1536,
+      "lng": 79.0942,
       "city_aliases": [
         "nagpur",
         "नागपुर",
@@ -1009,6 +1069,8 @@
       "district": "Nashik",
       "state": "Maharashtra",
       "facility_type": "Government",
+      "lat": 20.0022,
+      "lng": 73.7764,
       "city_aliases": [
         "nashik",
         "nasik",
@@ -1042,6 +1104,8 @@
       "district": "Nashik",
       "state": "Maharashtra",
       "facility_type": "Charitable Trust",
+      "lat": 20.0449,
+      "lng": 73.8453,
       "city_aliases": [
         "nashik",
         "nasik",
@@ -1075,6 +1139,8 @@
       "district": "Nashik",
       "state": "Maharashtra",
       "facility_type": "Charitable Trust",
+      "lat": 19.6997,
+      "lng": 73.686,
       "city_aliases": [
         "nashik",
         "igatpuri",
@@ -1108,6 +1174,8 @@
       "district": "Chhatrapati Sambhajinagar",
       "state": "Maharashtra",
       "facility_type": "Government",
+      "lat": 19.8886,
+      "lng": 75.3183,
       "city_aliases": [
         "chhatrapati sambhajinagar",
         "sambhajinagar",
@@ -1144,6 +1212,8 @@
       "district": "Chhatrapati Sambhajinagar",
       "state": "Maharashtra",
       "facility_type": "Regional Cancer Centre",
+      "lat": 19.8878,
+      "lng": 75.3168,
       "city_aliases": [
         "chhatrapati sambhajinagar",
         "sambhajinagar",
@@ -1175,6 +1245,8 @@
       "district": "Chhatrapati Sambhajinagar",
       "state": "Maharashtra",
       "facility_type": "Charitable Trust",
+      "lat": 19.8812,
+      "lng": 75.3563,
       "city_aliases": [
         "chhatrapati sambhajinagar",
         "sambhajinagar",
@@ -1209,6 +1281,8 @@
       "district": "Ahmedabad",
       "state": "Gujarat",
       "facility_type": "Regional Cancer Centre",
+      "lat": 23.0522,
+      "lng": 72.6033,
       "city_aliases": [
         "ahmedabad",
         "amdavad",
@@ -1242,6 +1316,8 @@
       "district": "Ahmedabad",
       "state": "Gujarat",
       "facility_type": "Government",
+      "lat": 23.0531,
+      "lng": 72.6041,
       "city_aliases": [
         "ahmedabad",
         "amdavad",
@@ -1273,6 +1349,8 @@
       "district": "Ahmedabad",
       "state": "Gujarat",
       "facility_type": "Government",
+      "lat": 23.0518,
+      "lng": 72.6025,
       "city_aliases": [
         "ahmedabad",
         "amdavad",
@@ -1303,6 +1381,8 @@
       "district": "Ahmedabad",
       "state": "Gujarat",
       "facility_type": "Government",
+      "lat": 23.0525,
+      "lng": 72.6028,
       "city_aliases": [
         "ahmedabad",
         "amdavad",
@@ -1336,6 +1416,8 @@
       "district": "Ahmedabad",
       "state": "Gujarat",
       "facility_type": "Government",
+      "lat": 23.0205,
+      "lng": 72.5718,
       "city_aliases": [
         "ahmedabad",
         "amdavad",
@@ -1369,6 +1451,8 @@
       "district": "Surat",
       "state": "Gujarat",
       "facility_type": "Government",
+      "lat": 21.1815,
+      "lng": 72.8235,
       "city_aliases": [
         "surat",
         "સુરત",
@@ -1404,6 +1488,8 @@
       "district": "Surat",
       "state": "Gujarat",
       "facility_type": "Government",
+      "lat": 21.1965,
+      "lng": 72.8476,
       "city_aliases": [
         "surat",
         "સુરત",
@@ -1437,6 +1523,8 @@
       "district": "Surat",
       "state": "Gujarat",
       "facility_type": "Charitable Trust",
+      "lat": 21.2255,
+      "lng": 72.8271,
       "city_aliases": [
         "surat",
         "સુરત"
@@ -1469,6 +1557,8 @@
       "district": "Vadodara",
       "state": "Gujarat",
       "facility_type": "Government",
+      "lat": 22.3033,
+      "lng": 73.192,
       "city_aliases": [
         "vadodara",
         "baroda",
@@ -1505,6 +1595,8 @@
       "district": "Vadodara",
       "state": "Gujarat",
       "facility_type": "Government",
+      "lat": 22.3156,
+      "lng": 73.1538,
       "city_aliases": [
         "vadodara",
         "baroda",
@@ -1539,6 +1631,8 @@
       "district": "Vadodara",
       "state": "Gujarat",
       "facility_type": "Charitable Trust",
+      "lat": 22.2921,
+      "lng": 73.3627,
       "city_aliases": [
         "vadodara",
         "baroda",
@@ -1572,6 +1666,8 @@
       "district": "Rajkot",
       "state": "Gujarat",
       "facility_type": "Government",
+      "lat": 22.3025,
+      "lng": 70.8009,
       "city_aliases": [
         "rajkot",
         "રાજકોટ",
@@ -1606,6 +1702,8 @@
       "district": "Rajkot",
       "state": "Gujarat",
       "facility_type": "Government",
+      "lat": 22.3712,
+      "lng": 70.7204,
       "city_aliases": [
         "rajkot",
         "રાજકોટ"
@@ -1638,6 +1736,8 @@
       "district": "Rajkot",
       "state": "Gujarat",
       "facility_type": "Charitable Trust",
+      "lat": 22.2909,
+      "lng": 70.7662,
       "city_aliases": [
         "rajkot",
         "રાજકોટ"

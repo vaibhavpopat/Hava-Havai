@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#013766" />
+  <meta name="description" content="Meet Rahat, a multilingual healthcare cost and scheme guide for Indian families. Try the live chat or scan to continue on WhatsApp." />
+  <title>Rahat — Live Healthcare Guide</title>
+  <link rel="icon" type="image/jpeg" href="../static/raahat_whatsapp_dp_blue_green.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { color-scheme: light; --navy:#013766; --deep:#012D56; --teal:#00ACA9; --green:#32A826; --gold:#FEC802; --ink:#16334d; --muted:#698096; --paper:#f6f9fb; --line:#e4ebf0; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--deep); font-family:'DM Sans',sans-serif; }
+    button,input,select { font:inherit; }
+    button { cursor:pointer; }
+    .topbar { height:76px; background:rgba(255,255,255,.94); border-bottom:1px solid var(--line); display:flex; align-items:center; position:sticky; top:0; z-index:5; backdrop-filter:blur(14px); }
+    .top-inner { width:min(1180px,calc(100% - 44px)); margin:auto; display:flex; align-items:center; justify-content:space-between; gap:20px; }
+    .brand { display:flex; align-items:center; gap:17px; min-width:0; }
+    .brand img { width:139px; height:48px; object-fit:contain; }
+    .brand-copy { border-left:1px solid var(--line); padding-left:17px; color:#526b80; font-size:13px; }
+    .top-right { display:flex; align-items:center; gap:14px; }
+    .live-tag { display:flex; align-items:center; gap:8px; color:#3e7768; font-size:12px; font-weight:700; }
+    .live-dot { width:8px; height:8px; border-radius:50%; background:#32A826; box-shadow:0 0 0 4px rgba(50,168,38,.11); }
+    .wa-top { display:inline-flex; align-items:center; gap:9px; background:var(--green); color:white; padding:11px 16px; border-radius:11px; text-decoration:none; font-weight:700; font-size:13px; box-shadow:0 5px 14px rgba(50,168,38,.16); transition:.18s; }
+    .wa-top:hover { background:#278d1e; transform:translateY(-1px); }
+    main { width:min(1320px,calc(100% - 44px)); margin:0 auto; padding:40px 0 64px; }
+    .hero { display:grid; grid-template-columns:minmax(250px,.68fr) minmax(0,1.32fr); align-items:center; gap:38px; }
+    .eyebrow { display:inline-flex; align-items:center; gap:8px; background:#e8f5f4; border:1px solid #d8eeec; color:#087c79; border-radius:999px; padding:7px 11px; font-size:11px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
+    h1,h2,h3,p { margin-top:0; }
+    h1 { font:800 clamp(38px,5vw,58px)/1.07 Manrope,sans-serif; letter-spacing:-.055em; color:var(--navy); margin:19px 0 17px; max-width:620px; }
+    .hero-copy { color:#526b80; max-width:560px; font-size:17px; line-height:1.7; margin-bottom:22px; }
+    .language-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; color:#3f5970; font-size:13px; font-weight:700; }
+    .language-row span { background:#fff; border:1px solid var(--line); padding:7px 10px; border-radius:8px; }
+    .language-row .lang-sep { border:0; background:none; color:var(--teal); padding:0; }
+    .hero-note { color:#8194a4; font-size:12px; line-height:1.6; margin:18px 0 0; }
+    .chat-shell { border-radius:24px; background:white; border:1px solid #e2eaf0; overflow:hidden; box-shadow:0 24px 70px -36px rgba(1,45,86,.35),0 4px 14px rgba(1,45,86,.04); }
+    .chat-head { display:flex; align-items:center; gap:12px; padding:16px 19px; background:#fff; border-bottom:1px solid #edf1f4; }
+    .avatar { width:42px; height:42px; border-radius:14px; display:grid; place-items:center; background:#e8f5f4; color:var(--navy); border:1px solid #d9eeec; overflow:hidden; }
+    .avatar img { width:100%; height:100%; object-fit:cover; }
+    .chat-title { flex:1; min-width:0; }
+    .chat-title strong { display:block; color:var(--navy); font:800 14px Manrope,sans-serif; }
+    .chat-title span { display:block; margin-top:3px; color:#7d919f; font-size:11px; }
+    .chat-status { font-size:10px; font-weight:800; letter-spacing:.04em; color:#328765; background:#edf8f2; padding:6px 8px; border-radius:7px; }
+    .chat-content { background:#f4f8f8; padding:16px 17px 12px; }
+    .chat-welcome { display:flex; justify-content:center; margin:0 0 12px; }
+    .chat-welcome span { color:#78909b; background:#fff; border:1px solid #e7edef; padding:6px 10px; border-radius:999px; font-size:10px; font-weight:700; }
+    .messages { height:420px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; padding:3px 2px 12px; scroll-behavior:smooth; }
+    .message { max-width:88%; align-self:flex-start; background:#fff; color:#2b4356; padding:13px 15px; border-radius:5px 15px 15px 15px; box-shadow:0 2px 5px rgba(30,60,70,.04); font-size:14px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .message.user { align-self:flex-end; background:#e2f4df; border-radius:15px 5px 15px 15px; color:#163f35; }
+    .message .time { display:block; color:#91a0a9; font-size:9px; text-align:right; margin-top:5px; }
+    .message .transcript { color:#718493; font-size:11px; border-bottom:1px solid #eef1f2; margin-bottom:8px; padding-bottom:7px; }
+    .message a.card-link { display:inline-flex; margin-top:10px; color:#fff; background:var(--green); border-radius:8px; padding:8px 10px; font-size:11px; font-weight:800; text-decoration:none; }
+    .quick-options { display:flex; flex-direction:column; gap:6px; margin-top:10px; padding-top:9px; border-top:1px solid #edf1f1; }
+    .quick-options button { border:1px solid #cce7e3; background:#f5fbfa; color:#087c79; border-radius:9px; padding:8px 10px; text-align:left; font-size:11px; font-weight:700; transition:.15s; }
+    .quick-options button:hover { background:#e6f5f3; border-color:#8bcac4; }
+    .typing { display:flex; align-items:center; gap:5px; color:#7d919f; font-size:11px; }
+    .typing i { width:5px; height:5px; border-radius:50%; background:#85a0a0; animation:bob .7s ease-in-out infinite alternate; }
+    .typing i:nth-child(2) { animation-delay:.16s; }.typing i:nth-child(3) { animation-delay:.32s; }
+    @keyframes bob { to { transform:translateY(-4px); opacity:.5; } }
+    .chat-tools { background:#fff; padding:10px 13px 13px; border-top:1px solid #e8eef1; }
+    .tool-row { display:flex; align-items:center; gap:8px; }
+    .tool-btn { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; border:1px solid #e4ebef; background:#fff; color:#537087; border-radius:12px; transition:.15s; }
+    .tool-btn:hover { background:#f4f8fa; color:var(--navy); }
+    .tool-btn svg { width:18px; height:18px; }
+    .mic-btn { width:46px; height:46px; flex-basis:46px; border:0; color:#fff; background:var(--navy); border-radius:15px; box-shadow:0 5px 13px rgba(1,55,102,.18); }
+    .mic-btn:hover { background:var(--deep); }
+    .mic-btn.recording { background:#d64a4a; animation:pulse 1.25s infinite; }
+    @keyframes pulse { 50% { box-shadow:0 0 0 7px rgba(214,74,74,.13); } }
+    .composer { display:flex; align-items:center; flex:1; min-width:0; min-height:44px; border:1px solid #e4ebef; background:#f8fafb; border-radius:13px; padding:0 11px; }
+    .composer input { flex:1; min-width:0; border:0; outline:0; background:transparent; color:#24445e; font-size:12px; }
+    .composer input::placeholder { color:#91a1ac; }
+    .send-btn { border:0; background:var(--teal); color:white; display:grid; place-items:center; width:39px; height:39px; border-radius:12px; flex:0 0 39px; transition:.15s; }
+    .send-btn:hover { background:#078d8a; }.send-btn:disabled { opacity:.5; cursor:wait; }
+    .send-btn svg { width:17px; height:17px; }
+    .attach-preview { display:none; align-items:center; gap:8px; padding:7px 10px; margin:8px 2px 0; background:#f0f7f7; border-radius:9px; color:#4a6577; font-size:11px; }
+    .attach-preview.visible { display:flex; }.attach-preview span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; flex:1; }
+    .attach-preview button { background:none; border:0; color:#bb4a4a; font-size:11px; font-weight:700; }
+    .chat-foot { display:flex; justify-content:space-between; gap:10px; color:#90a0aa; padding:8px 3px 0; font-size:9px; }
+    .qr-section { display:grid; grid-template-columns:1fr auto; align-items:center; gap:30px; margin-top:50px; padding:25px 29px; border-radius:20px; border:1px solid #e2eaf0; background:#fff; box-shadow:0 8px 28px -22px rgba(1,45,86,.22); }
+    .qr-copy h2 { font:800 18px Manrope,sans-serif; letter-spacing:-.025em; color:var(--navy); margin:0 0 8px; }
+    .qr-copy p { max-width:620px; color:#718596; font-size:13px; line-height:1.65; margin:0; }
+    .qr-cta { display:flex; align-items:center; gap:16px; }
+    .qr-img-link { border:1px solid var(--line); border-radius:13px; padding:5px; display:block; line-height:0; background:white; }
+    .qr-img-link img { width:90px; height:90px; object-fit:contain; border-radius:9px; }
+    .qr-links { display:flex; flex-direction:column; gap:9px; }
+    .qr-links a { text-decoration:none; text-align:center; border-radius:9px; padding:10px 13px; white-space:nowrap; font-size:11px; font-weight:800; }
+    .qr-whatsapp { color:#fff; background:var(--green); }.qr-full { color:#087c79; background:#eff8f7; }
+    .footer { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-top:24px; color:#91a1ac; font-size:10px; }
+    .footer a { color:#6f8798; text-decoration:none; }.footer a:hover { color:var(--navy); }
+    .toast { position:fixed; left:50%; bottom:22px; transform:translate(-50%,15px); opacity:0; pointer-events:none; padding:10px 14px; border-radius:10px; color:white; background:var(--navy); font-size:12px; box-shadow:0 6px 24px rgba(1,45,86,.22); transition:.2s; z-index:9; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    .key-notice { color:#84621a; background:#fff8de; border:1px solid #f2e2ac; border-radius:10px; padding:10px 12px; font-size:11px; line-height:1.55; margin-bottom:10px; }
+    @media(max-width:900px) { .hero { grid-template-columns:1fr; gap:25px; max-width:820px; margin:auto; } main { padding-top:32px; } .hero-copy { max-width:700px; } .qr-section { max-width:820px; margin-left:auto; margin-right:auto; } }
+    @media(max-width:600px) { .topbar { height:66px; }.top-inner,main { width:calc(100% - 28px); }.brand { gap:9px; }.brand img { width:103px; height:40px; }.brand-copy { display:none; }.top-right { gap:0; }.live-tag { display:none; }.wa-top { padding:10px 12px; font-size:11px; } main { padding-top:24px; }.eyebrow { font-size:9px; } h1 { font-size:39px; margin-top:15px; }.hero-copy { font-size:15px; }.chat-shell { border-radius:19px; }.chat-head { padding:13px; }.chat-content { padding:13px 11px 9px; }.messages { height:390px; }.message { max-width:94%; }.chat-tools { padding:9px 9px 11px; }.tool-row { gap:6px; }.tool-btn { width:34px; height:36px; flex-basis:34px; border-radius:10px; }.mic-btn { width:42px; height:44px; flex-basis:42px; border-radius:13px; }.composer { min-height:42px; padding:0 8px; }.composer input { font-size:11px; }.send-btn { width:36px; height:36px; flex-basis:36px; }.qr-section { grid-template-columns:1fr; gap:18px; padding:20px; margin-top:27px; }.qr-cta { justify-content:space-between; }.qr-img-link img { width:79px; height:79px; }.qr-links { flex:1; }.footer { flex-direction:column; align-items:flex-start; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-inner">
+      <div class="brand">
+        <a href="/live" aria-label="Rahat live portal"><img src="../static/raahat_full_logo_blue_green.jpg" alt="Rahat" /></a>
+        <div class="brand-copy">Voice-first healthcare guidance for Indian families</div>
+      </div>
+      <div class="top-right">
+        <div class="live-tag"><span class="live-dot"></span><span>Live demo</span></div>
+        <a class="wa-top" href="{{ wa_url }}" target="_blank" rel="noopener">Continue on WhatsApp <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy-wrap">
+        <div class="eyebrow"><span class="live-dot"></span> A healthcare cost guide for India</div>
+        <h1 id="hero-title">Care should feel less confusing.</h1>
+        <p class="hero-copy">Rahat helps families make sense of hospital costs, government health schemes, affordable medicines, and what to do next. Ask in your own words, by text, voice, or a photo.</p>
+        <div class="language-row" aria-label="Supported languages">
+          <span>हिन्दी</span><span class="lang-sep">·</span><span>मराठी</span><span class="lang-sep">·</span><span>ಕನ್ನಡ</span><span class="lang-sep">·</span><span>ગુજરાતી</span><span class="lang-sep">·</span><span>English</span>
+        </div>
+        <p class="hero-note">This guide helps with healthcare costs and access. It does not provide medical diagnosis or treatment advice.</p>
+      </div>
+
+      <section class="chat-shell" aria-label="Chat with Rahat">
+        <div class="chat-head">
+          <div class="avatar"><img src="../static/raahat_whatsapp_dp_blue_green.jpg" alt="" /></div>
+          <div class="chat-title"><strong>Rahat</strong><span>Healthcare support · Hindi, Marathi, Kannada, Gujarati & English</span></div>
+          <div class="chat-status" id="serviceStatus">READY</div>
+        </div>
+        <div class="chat-content">
+          <div class="key-notice" id="keyNotice" hidden></div>
+          <div class="chat-welcome"><span>Today · Your conversation stays in this browser</span></div>
+          <div class="messages" id="messages" aria-live="polite" aria-label="Conversation">
+            <div class="message">Namaste! I’m Rahat. I can help you understand hospital bills, check health scheme options, and find more affordable medicines. What would you like help with?<span class="time">Rahat</span></div>
+            <div class="message" id="starterMessage">Choose a prompt, or type, speak, or share a photo to get started.
+              <div class="quick-options" id="starterOptions">
+                <button type="button" data-prompt="I need help understanding a hospital bill">Help me understand a hospital bill</button>
+                <button type="button" data-prompt="Which health schemes might my family qualify for?">Check health scheme options</button>
+                <button type="button" data-prompt="Can you help me find a lower-cost version of my medicine?">Find a lower-cost medicine</button>
+              </div>
+              <span class="time">Rahat</span>
+            </div>
+          </div>
+        </div>
+        <div class="chat-tools">
+          <form id="chatForm" autocomplete="off">
+            <div class="tool-row">
+              <button class="tool-btn" id="attachBtn" type="button" aria-label="Attach bill or prescription photo" title="Attach bill or prescription photo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m20.5 11.5-8.8 8.8a5 5 0 0 1-7.1-7.1l9.2-9.1a3.5 3.5 0 0 1 4.9 4.9l-9.2 9.1a2 2 0 0 1-2.8-2.8l8.5-8.4"/></svg>
+              </button>
+              <input id="imageInput" type="file" accept="image/*" capture="environment" hidden />
+              <div class="composer"><input id="textInput" type="text" maxlength="1500" placeholder="Type a message…" aria-label="Type a message" /><button class="send-btn" id="sendBtn" type="submit" aria-label="Send message">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg>
+              </button></div>
+              <button class="tool-btn mic-btn" id="micBtn" type="button" aria-label="Record voice message" title="Tap to record a voice message">
+                <svg id="micIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>
+              </button>
+              <input id="audioInput" type="file" accept="audio/*" hidden />
+            </div>
+            <div class="attach-preview" id="attachPreview"><span id="attachName"></span><button type="button" id="removeAttach">Remove</button></div>
+          </form>
+          <div class="chat-foot"><span id="micStatus">Tap the microphone to speak</span><span>Replies are generated by Rahat</span></div>
+        </div>
+      </section>
+    </section>
+
+    <section class="qr-section" aria-label="Try Rahat on WhatsApp">
+      <div class="qr-copy"><h2>Continue the conversation on WhatsApp</h2><p>Scan the QR code to open Rahat on WhatsApp and explore the same voice and photo based support from your phone.</p></div>
+      <div class="qr-cta">
+        <a class="qr-img-link" href="/qr" aria-label="Open full-screen WhatsApp QR code"><img src="../static/raahat_qr.png" alt="Scan to open Rahat on WhatsApp" /></a>
+        <div class="qr-links"><a class="qr-whatsapp" href="{{ wa_url }}" target="_blank" rel="noopener">Open WhatsApp ↗</a><a class="qr-full" href="/qr">View full-screen QR</a></div>
+      </div>
+    </section>
+    <footer class="footer"><span>Rahat · Scaler × Wispr Flow hackathon project</span><span><a href="/">Offline auditor</a> · Information is for navigation support, not medical advice.</span></footer>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    (() => {
+      const messages = document.getElementById('messages');
+      const form = document.getElementById('chatForm');
+      const input = document.getElementById('textInput');
+      const sendBtn = document.getElementById('sendBtn');
+      const micBtn = document.getElementById('micBtn');
+      const micStatus = document.getElementById('micStatus');
+      const imageInput = document.getElementById('imageInput');
+      const audioInput = document.getElementById('audioInput');
+      const preview = document.getElementById('attachPreview');
+      const attachName = document.getElementById('attachName');
+      const serviceStatus = document.getElementById('serviceStatus');
+      const keyNotice = document.getElementById('keyNotice');
+      const toast = document.getElementById('toast');
+      const standalonePreview = window.location.protocol === 'file:';
+      const sessionKey = 'rahat_live_demo_id';
+      let senderId = localStorage.getItem(sessionKey);
+      if (!senderId) {
+        senderId = 'web_live_' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
+        localStorage.setItem(sessionKey, senderId);
+      }
+      let selectedImage = null;
+      let recordedBlob = null;
+      let recorder = null;
+      let chunks = [];
+      let busy = false;
+      let toastTimer;
+
+      const esc = (value) => String(value || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+      const formatWa = (value) => esc(value).replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>').replace(/_([^_\n]+)_/g, '<em>$1</em>').replace(/\n/g, '<br>');
+      const nowLabel = () => new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
+      function addBubble(text, who='bot', opts={}) {
+        const bubble = document.createElement('div');
+        bubble.className = 'message' + (who === 'user' ? ' user' : '');
+        if (opts.transcript) {
+          const transcript = document.createElement('div');
+          transcript.className = 'transcript';
+          transcript.textContent = 'Heard: ' + opts.transcript;
+          bubble.appendChild(transcript);
+        }
+        const body = document.createElement('div');
+        body.innerHTML = formatWa(text);
+        bubble.appendChild(body);
+        if (opts.imageName) {
+          const note = document.createElement('div'); note.className = 'time'; note.textContent = 'Photo: ' + opts.imageName; bubble.appendChild(note);
+        }
+        if (opts.voice) {
+          const note = document.createElement('div'); note.className = 'time'; note.textContent = 'Voice message'; bubble.appendChild(note);
+        }
+        if (opts.cardPath) {
+          const link = document.createElement('a'); link.className = 'card-link'; link.href = opts.cardPath; link.target = '_blank'; link.rel = 'noopener'; link.textContent = 'Open your action card ↗'; bubble.appendChild(link);
+        }
+        const stamp = document.createElement('span'); stamp.className = 'time'; stamp.textContent = nowLabel(); bubble.appendChild(stamp);
+        messages.appendChild(bubble);
+        messages.scrollTop = messages.scrollHeight;
+        return bubble;
+      }
+      function addTyping() {
+        const bubble = document.createElement('div'); bubble.className='message'; bubble.id='typingBubble';
+        bubble.innerHTML = '<div class="typing"><i></i><i></i><i></i><span>Rahat is replying…</span></div>';
+        messages.appendChild(bubble); messages.scrollTop = messages.scrollHeight; return bubble;
+      }
+      function notify(text) {
+        toast.textContent = text; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2600);
+      }
+      function showAttachment() {
+        const file = selectedImage || (recordedBlob ? new File([recordedBlob], 'voice-message.webm', {type:recordedBlob.type || 'audio/webm'}) : null);
+        if (!file) { preview.classList.remove('visible'); return; }
+        attachName.textContent = selectedImage ? 'Photo · ' + file.name : 'Voice message ready'; preview.classList.add('visible');
+      }
+      function clearAttachment() { selectedImage=null; recordedBlob=null; imageInput.value=''; audioInput.value=''; preview.classList.remove('visible'); }
+      document.getElementById('attachBtn').addEventListener('click', () => imageInput.click());
+      imageInput.addEventListener('change', () => { selectedImage=imageInput.files && imageInput.files[0] || null; if (selectedImage) { recordedBlob=null; showAttachment(); } });
+      audioInput.addEventListener('change', () => { const file=audioInput.files && audioInput.files[0]; if(file) { recordedBlob=file; selectedImage=null; showAttachment(); } });
+      document.getElementById('removeAttach').addEventListener('click', clearAttachment);
+
+      async function startRecording() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { notify('Voice recording is not supported in this browser.'); return; }
+        try {
+          const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+          const mime=['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/mp4'].find(x=>MediaRecorder.isTypeSupported(x));
+          recorder=mime ? new MediaRecorder(stream,{mimeType:mime}) : new MediaRecorder(stream); chunks=[];
+          recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+          recorder.onstop=()=>{ recordedBlob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'}); stream.getTracks().forEach(t=>t.stop()); selectedImage=null; showAttachment(); micStatus.textContent='Voice note ready · tap send'; micBtn.classList.remove('recording'); micBtn.setAttribute('aria-label','Record another voice message'); };
+          recorder.start(); micBtn.classList.add('recording'); micBtn.setAttribute('aria-label','Stop voice recording'); micStatus.textContent='Recording… tap mic to stop';
+        } catch(e) { notify('Allow microphone access to record a voice message.'); }
+      }
+      micBtn.addEventListener('click',()=>{
+        if (recorder && recorder.state==='recording') { recorder.stop(); return; }
+        if (recordedBlob) { recordedBlob=null; showAttachment(); micStatus.textContent='Tap the microphone to speak'; }
+        startRecording();
+      });
+      document.getElementById('starterOptions').addEventListener('click', e=>{ const btn=e.target.closest('button[data-prompt]'); if(btn) sendTurn({text:btn.dataset.prompt}); });
+      async function sendTurn({text=null,buttonId='',image=null,audio=null}={}) {
+        if (busy) return;
+        if (standalonePreview) {
+          keyNotice.hidden = false;
+          keyNotice.textContent = 'You are viewing the template file directly. Open Rahat through its web app at /live to use the chatbot, voice, uploads, and server generated replies.';
+          serviceStatus.textContent='OPEN /LIVE';
+          return;
+        }
+        const messageText=(text === null ? input.value : text).trim();
+        image=image||selectedImage; audio=audio||recordedBlob;
+        if (!messageText && !image && !audio && !buttonId) { input.focus(); return; }
+        const userLabel=messageText || (image ? 'Please check this photo.' : 'Please listen to my voice message.');
+        addBubble(userLabel,'user',{imageName:image&&image.name,voice:!!audio&&!image});
+        input.value='';
+        const body=new FormData(); body.append('phone',senderId); body.append('text',messageText);
+        if(buttonId) body.append('button_id',buttonId);
+        if(image) body.append('image',image,image.name||'healthcare-document.jpg');
+        if(audio) body.append('audio',audio,audio.name||'voice-message.webm');
+        const typing=addTyping(); busy=true; sendBtn.disabled=true; serviceStatus.textContent='THINKING';
+        try {
+          const response=await fetch('/api/web-turn',{method:'POST',body});
+          let data;
+          try { data=await response.json(); }
+          catch { throw new Error('The chat service returned an unreadable response. Please reload and try again.'); }
+          typing.remove();
+          if (!response.ok) throw new Error(data.detail || `The chat service returned status ${response.status}.`);
+          if(data.key_missing) {
+            serviceStatus.textContent='SETUP'; keyNotice.hidden=false;
+            keyNotice.textContent=data.message||'The server needs its Gemini and Sarvam API keys configured before live chat can reply.';
+            addBubble(data.message||'Live AI is not configured on this server.'); return;
+          }
+          if(!data.ok) { serviceStatus.textContent='READY'; addBubble(data.message||'I couldn’t process that just now. Please try again.'); return; }
+          serviceStatus.textContent='READY';
+          const bubble=addBubble(data.whatsapp_text||data.voice_script||'I’m here to help.', 'bot', {transcript:data.transcript,cardPath:data.card_path||data.card_url});
+          const buttons=data.interactive_mcq&&Array.isArray(data.interactive_mcq.buttons)?data.interactive_mcq.buttons:[];
+          if(buttons.length) {
+            const options=document.createElement('div'); options.className='quick-options';
+            buttons.forEach(item=>{ const btn=document.createElement('button'); btn.type='button'; btn.textContent=item.title||'Continue'; btn.addEventListener('click',()=>sendTurn({buttonId:item.id,text:item.title||''})); options.appendChild(btn); });
+            bubble.appendChild(options);
+          }
+          if(data.audio_base64) { const audioEl=document.createElement('audio'); audioEl.controls=true; audioEl.preload='none'; audioEl.style.cssText='display:block;width:min(250px,100%);height:34px;margin-top:8px'; audioEl.src='data:'+(data.audio_mime||'audio/ogg')+';base64,'+data.audio_base64; bubble.appendChild(audioEl); }
+          clearAttachment(); micStatus.textContent='Tap the microphone to speak';
+        } catch(e) { typing.remove(); serviceStatus.textContent='RETRY'; addBubble(e.message||'Rahat could not reach the chat service. Please try again in a moment.'); }
+        finally { busy=false; sendBtn.disabled=false; messages.scrollTop=messages.scrollHeight; }
+      }
+      form.addEventListener('submit',e=>{e.preventDefault();sendTurn();});
+      if (standalonePreview) {
+        serviceStatus.textContent='PREVIEW ONLY'; keyNotice.hidden=false;
+        keyNotice.textContent='This template was opened directly from disk, so the app server cannot answer chat requests. Open the site at its /live address (for local development: http://localhost:8000/live) to load the logo, QR code, and working chatbot.';
+        document.querySelectorAll('a').forEach(link=>{
+          const href=link.getAttribute('href')||'';
+          if(href.startsWith('/')||href.includes('{{')) {
+            link.setAttribute('href','#');
+            link.addEventListener('click',event=>{event.preventDefault();notify('Open the served Rahat site at /live to use this link.');});
+          }
+        });
+      } else {
+        fetch('/health').then(async r=>{
+          if (!r.ok) throw new Error('Health check failed');
+          return r.json();
+        }).then(data=>{
+          if(data.gemini_configured===false || data.sarvam_configured===false) {
+            serviceStatus.textContent='SETUP'; keyNotice.hidden=false;
+            keyNotice.textContent='Live chat needs the Gemini and Sarvam API keys configured on this server.';
+          }
+        }).catch(()=>{serviceStatus.textContent='CHECK SERVER'; keyNotice.hidden=false; keyNotice.textContent='Could not reach the Rahat server. Check that the live app is running, then reload this page.';});
+      }
+    })();
+  </script>
+</body>
+</html>

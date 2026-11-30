@@ -84,6 +84,7 @@ QR_WELCOME_TRIGGER_LANGS: Dict[str, str] = {
     "hey raahat": "en-IN",
     "start raahat": "en-IN",
     "namaste raahat": "en-IN",
+    "namaste raahat तुम मेरी कैसे मदद कर सकते हो": "hi-IN",
     "namaskar raahat": "en-IN",
     "नमस्ते राहत": "hi-IN",
     "नमस्कार राहत": "mr-IN",

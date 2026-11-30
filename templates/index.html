@@ -176,7 +176,7 @@
               class="inline-flex items-center justify-center gap-2 w-full bg-[#32A826] hover:bg-[#298d1f] text-white font-bold text-sm py-3 px-4 rounded-xl shadow-sm transition"
             >
               <span>Start WhatsApp Chat</span>
-              <span class="text-white/80 text-xs font-medium">(+{{ phone_digits }})</span>
+              <span class="text-white/80 text-xs font-medium">({{ phone_display or ('+' ~ phone_digits) }})</span>
             </a>
             <a
               href="/qr"

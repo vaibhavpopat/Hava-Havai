@@ -75,20 +75,18 @@ def _session_lang_or_default(sender: str, fallback: str = "en-IN") -> str:
 
 
 def _resolve_qr_context(*, allow_generate: bool = True) -> Dict[str, Any]:
-    """Resolves QR asset & wa.me link safely with ZERO Meta API calls when WA_ACCESS_TOKEN is unset."""
+    """Resolves QR asset & wa.me link safely with ZERO Meta API calls."""
     from scripts.generate_qr import (
+        DEFAULT_PRODUCTION_PHONE,
         DEFAULT_QR_PATH,
-        DEFAULT_SANDBOX_PHONE,
         build_whatsapp_qr_url,
+        format_display_phone,
         generate_raahat_qr,
         resolve_display_phone,
     )
 
     s = get_settings()
-    if s.wa_display_phone or (s.wa_access_token and s.wa_phone_number_id):
-        phone_digits = resolve_display_phone()
-    else:
-        phone_digits = DEFAULT_SANDBOX_PHONE
+    phone_digits = resolve_display_phone() if s.wa_display_phone else DEFAULT_PRODUCTION_PHONE
 
     if allow_generate and not DEFAULT_QR_PATH.exists():
         try:
@@ -102,36 +100,56 @@ def _resolve_qr_context(*, allow_generate: bool = True) -> Dict[str, Any]:
         "qr_available": qr_exists,
         "wa_url": build_whatsapp_qr_url(phone_digits),
         "phone_digits": phone_digits,
+        "phone_display": format_display_phone(phone_digits),
+    }
+
+
+def _build_dashboard_context(s: Any) -> Dict[str, Any]:
+    kb = get_kb_summary()
+    qr_ctx = _resolve_qr_context(allow_generate=True)
+    gemini_configured = bool(s.gemini_api_key)
+    sarvam_configured = bool(s.sarvam_api_key)
+    capabilities = {
+        "deterministic_kb_ready": True,
+        "sqlite_ok": store.health_check(),
+        "gemini_configured": gemini_configured,
+        "sarvam_configured": sarvam_configured,
+        "whatsapp_configured": bool(s.wa_access_token and s.wa_phone_number_id),
+        "voice_ai_ready": gemini_configured and sarvam_configured,
+    }
+    return {
+        "capabilities": capabilities,
+        "kb_summary": kb,
+        "qr_image_url": qr_ctx["qr_image_url"],
+        "wa_url": qr_ctx["wa_url"],
+        "phone_digits": qr_ctx["phone_digits"],
+        "phone_display": qr_ctx["phone_display"],
+        "railway_live_url": os.getenv("RAILWAY_LIVE_URL", "").strip() or s.public_base_url,
+        "key_missing_banner": WEB_STUDIO_KEY_MISSING_MSG,
     }
 
 
 @app.get("/", response_class=HTMLResponse)
 def view_home(request: Request) -> HTMLResponse:
-    """Serves Raahat's interactive branded web studio, zero-key offline auditor, KB explorer, and QR."""
+    """Serves live.html when both Gemini & Sarvam AI keys are configured (Railway),
+    and index.html (zero-key Offline Auditor & KB Explorer) when keys are unset (local Docker)."""
     s = get_settings()
-    kb = get_kb_summary()
-    qr_ctx = _resolve_qr_context(allow_generate=True)
-    capabilities = {
-        "deterministic_kb_ready": True,
-        "sqlite_ok": store.health_check(),
-        "gemini_configured": bool(s.gemini_api_key),
-        "sarvam_configured": bool(s.sarvam_api_key),
-        "whatsapp_configured": bool(s.wa_access_token and s.wa_phone_number_id),
-        "voice_ai_ready": bool(s.gemini_api_key and s.sarvam_api_key),
-    }
-    return templates.TemplateResponse(
-        request=request,
-        name="live.html",
-        context={
-            "capabilities": capabilities,
-            "kb_summary": kb,
-            "qr_image_url": qr_ctx["qr_image_url"],
-            "wa_url": qr_ctx["wa_url"],
-            "phone_digits": qr_ctx["phone_digits"],
-            "railway_live_url": os.getenv("RAILWAY_LIVE_URL", "").strip() or s.public_base_url,
-            "key_missing_banner": WEB_STUDIO_KEY_MISSING_MSG,
-        },
+    ctx = _build_dashboard_context(s)
+    caps = ctx["capabilities"]
+    template_name = (
+        "live.html"
+        if (caps["gemini_configured"] and caps["sarvam_configured"])
+        else "index.html"
     )
+    return templates.TemplateResponse(request=request, name=template_name, context=ctx)
+
+
+@app.get("/offline", response_class=HTMLResponse)
+def view_offline_auditor(request: Request) -> HTMLResponse:
+    """Always serves Raahat's zero-key Offline Auditor, KB Explorer, and WhatsApp QR (index.html)."""
+    s = get_settings()
+    ctx = _build_dashboard_context(s)
+    return templates.TemplateResponse(request=request, name="index.html", context=ctx)
 
 
 @app.get("/health")
@@ -196,6 +214,7 @@ def view_whatsapp_qr(request: Request) -> HTMLResponse:
             "qr_image_url": qr_ctx["qr_image_url"],
             "wa_url": qr_ctx["wa_url"],
             "phone_digits": qr_ctx["phone_digits"],
+            "phone_display": qr_ctx["phone_display"],
         },
     )
 
@@ -776,5 +795,6 @@ def view_live_portal(request: Request) -> HTMLResponse:
             "qr_image_url": qr_ctx["qr_image_url"],
             "wa_url": qr_ctx["wa_url"],
             "phone_digits": qr_ctx["phone_digits"],
+            "phone_display": qr_ctx["phone_display"],
         },
     )

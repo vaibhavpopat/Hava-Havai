@@ -192,11 +192,15 @@ async def test_3_welcome_triggers_request_welcome_and_start_buttons() -> None:
 
 def test_4_qr_generation_and_route() -> None:
     print("\n=== Test 4: Branded QR PNG Generation & GET /qr HTTP 200 ===")
+    from urllib.parse import quote
+    from scripts.generate_qr import DEFAULT_PREFILL_MESSAGE, DEFAULT_PRODUCTION_PHONE
+
     info = generate_raahat_qr()
     qr_file = STATIC_DIR / "raahat_qr.png"
+    expected_url = f"https://wa.me/{DEFAULT_PRODUCTION_PHONE}?text={quote(DEFAULT_PREFILL_MESSAGE, safe='')}"
     assert_true(qr_file.exists() and qr_file.stat().st_size > 5000, f"static/raahat_qr.png exists ({qr_file.stat().st_size} bytes)")
     assert_true(qr_file.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n", "static/raahat_qr.png has valid PNG magic header")
-    assert_true("?text=Hi%20Raahat" in info["wa_url"], f"QR encodes WhatsApp prefill link: {info['wa_url']}")
+    assert_true(info["wa_url"] == expected_url, f"QR encodes production WhatsApp prefill link: {info['wa_url']}")
 
     client = TestClient(app)
     resp = client.get("/qr")
@@ -204,6 +208,7 @@ def test_4_qr_generation_and_route() -> None:
     html = resp.text
     assert_true("raahat_full_logo_blue_green.jpg" in html and "raahat_qr.png" in html, "GET /qr displays Raahat logo & raahat_qr.png")
     assert_true("Scan to start chatting with Raahat on WhatsApp" in html, "GET /qr displays scan caption")
+    assert_true(expected_url in html, "GET /qr links to exact production wa.me URL")
 
     img_resp = client.get("/static/raahat_qr.png")
     assert_true(img_resp.status_code == 200 and img_resp.content[:8] == b"\x89PNG\r\n\x1a\n", "GET /static/raahat_qr.png serves valid PNG")

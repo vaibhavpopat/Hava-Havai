@@ -39,11 +39,21 @@ jobs:
         run: |
           set -euo pipefail
 
-          # 1. GET / contains "Raahat"
+          # 1. GET / serves zero-key Offline Auditor (index.html) when AI keys are unset
           curl -sf http://127.0.0.1:8000/ > /tmp/home.html
           grep -q "Raahat" /tmp/home.html
           grep -q "Deterministic KB: Ready" /tmp/home.html
-          echo "[PASS] GET / returned 200 OK with branded Raahat dashboard"
+          grep -q "https://wa.me/919730641996" /tmp/home.html
+          echo "[PASS] GET / returned 200 OK with zero-key Offline Auditor (index.html)"
+
+          # 1b. Explicit GET /offline and GET /live routes both return 200 OK cleanly
+          curl -sf http://127.0.0.1:8000/offline > /tmp/offline.html
+          grep -q "Deterministic KB: Ready" /tmp/offline.html
+          curl -sf http://127.0.0.1:8000/live > /tmp/live.html
+          grep -q "Raahat" /tmp/live.html
+          grep -q "raahat_qr.png" /tmp/live.html
+          grep -q 'href="/offline"' /tmp/live.html
+          echo "[PASS] GET /offline and GET /live both returned 200 OK"
 
           # 2. GET /health returns sqlite_ok: true and all keys unset
           python3 - <<'PY'
@@ -58,9 +68,10 @@ jobs:
           print("[PASS] GET /health verified:", h["kb_counts"], "oldest_verified_date=", h["oldest_verified_date"])
           PY
 
-          # 3. GET /qr returns HTTP 200
+          # 3. GET /qr returns HTTP 200 with production WhatsApp link
           curl -sf http://127.0.0.1:8000/qr > /tmp/qr.html
           grep -q "/static/raahat_qr.png" /tmp/qr.html
+          grep -q "https://wa.me/919730641996" /tmp/qr.html
           echo "[PASS] GET /qr returned 200 OK (zero Meta API calls)"
 
           # 4. GET /api/kb-summary returns HTTP 200 with all 6 KB files

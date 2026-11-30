@@ -109,10 +109,56 @@ def _run_inner_checks() -> None:
             "GET / contains ZERO occurrences of the word 'Studio'",
         )
         assert_true(
+            "https://wa.me/919730641996?text=" in home_html,
+            "GET / contains production WhatsApp wa.me/919730641996 link",
+        )
+        assert_true(
             "Verified Knowledge Base Explorer" not in home_html
             and "Eligible Schemes &amp; Who Qualifies" not in home_html,
             "GET / omits Panel 3 and Eligible Schemes section from UI",
         )
+
+        # 1b. Explicit GET /offline and GET /live routes + Option B auto-switch on GET /
+        r_offline = client.get("/offline")
+        assert_true(
+            r_offline.status_code == 200 and "Deterministic KB: Ready" in r_offline.text,
+            "GET /offline serves zero-key Offline Auditor (index.html)",
+        )
+        r_live = client.get("/live")
+        assert_true(
+            r_live.status_code == 200
+            and "Continue on WhatsApp" in r_live.text
+            and 'id="chatForm"' in r_live.text
+            and "raahat_qr.png" in r_live.text
+            and 'href="/offline"' in r_live.text
+            and "https://wa.me/919730641996?text=" in r_live.text,
+            "GET /live serves live.html with /offline link and production WhatsApp URL",
+        )
+
+        # Verify partial-key vs full-key Option B root auto-switch (exact same key check as /health)
+        os.environ["GEMINI_API_KEY"] = "dummy-gemini-key"
+        try:
+            r_partial = client.get("/")
+            assert_true(
+                r_partial.status_code == 200 and "Deterministic KB: Ready" in r_partial.text,
+                "GET / stays on index.html when only GEMINI_API_KEY is set (SARVAM_API_KEY unset)",
+            )
+            os.environ["SARVAM_API_KEY"] = "dummy-sarvam-key"
+            r_configured = client.get("/")
+            assert_true(
+                r_configured.status_code == 200
+                and 'id="chatForm"' in r_configured.text
+                and "Continue on WhatsApp" in r_configured.text,
+                "GET / auto-switches to live.html when both GEMINI_API_KEY and SARVAM_API_KEY are set",
+            )
+            r_off_with_keys = client.get("/offline")
+            assert_true(
+                r_off_with_keys.status_code == 200 and "Deterministic KB: Ready" in r_off_with_keys.text,
+                "GET /offline still serves index.html even when both AI keys are configured",
+            )
+        finally:
+            os.environ.pop("GEMINI_API_KEY", None)
+            os.environ.pop("SARVAM_API_KEY", None)
 
         # 2. Static assets
         r_logo = client.get("/static/raahat_full_logo_blue_green.jpg")
@@ -137,7 +183,12 @@ def _run_inner_checks() -> None:
 
         # 4. GET /qr (must NOT call Meta Graph API!)
         r_qr = client.get("/qr")
-        assert_true(r_qr.status_code == 200 and "/static/raahat_qr.png" in r_qr.text and "https://wa.me/" in r_qr.text, "GET /qr returned 200 OK with zero Meta API calls")
+        assert_true(
+            r_qr.status_code == 200
+            and "/static/raahat_qr.png" in r_qr.text
+            and "https://wa.me/919730641996?text=" in r_qr.text,
+            "GET /qr returned 200 OK with production WhatsApp URL and zero Meta API calls",
+        )
 
         # 5. GET /api/kb-summary
         r_kb = client.get("/api/kb-summary")

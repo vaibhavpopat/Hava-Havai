@@ -1,4 +1,4 @@
-# Raahat — Voice & Photo Healthcare Cost, Scheme & Medicine Navigator
+# Raahat — Voice & Photo Healthcare Cost, Scheme & Medicine Navigator.
 
 > **Live Hosted App (Railway):** `[PASTE_RAILWAY_LIVE_URL_HERE]`  
 > *(Full live Sarvam Indic Voice + Gemini Vision OCR + WhatsApp + Zero-Key Auditor running in production)*

@@ -121,7 +121,7 @@ def view_home(request: Request) -> HTMLResponse:
     }
     return templates.TemplateResponse(
         request=request,
-        name="index.html",
+        name="live.html",
         context={
             "capabilities": capabilities,
             "kb_summary": kb,

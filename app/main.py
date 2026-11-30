@@ -758,3 +758,23 @@ async def web_studio_turn(
             }
         )
 
+@app.get("/live", response_class=HTMLResponse)
+def view_live_portal(request: Request) -> HTMLResponse:
+    """Serves the live demo portal with a WhatsApp-style web chat and WhatsApp QR."""
+    s = get_settings()
+    qr_ctx = _resolve_qr_context(allow_generate=True)
+    capabilities = {
+        "gemini_configured": bool(s.gemini_api_key),
+        "sarvam_configured": bool(s.sarvam_api_key),
+        "voice_ai_ready": bool(s.gemini_api_key and s.sarvam_api_key),
+    }
+    return templates.TemplateResponse(
+        request=request,
+        name="live.html",
+        context={
+            "capabilities": capabilities,
+            "qr_image_url": qr_ctx["qr_image_url"],
+            "wa_url": qr_ctx["wa_url"],
+            "phone_digits": qr_ctx["phone_digits"],
+        },
+    )

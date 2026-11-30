@@ -16,11 +16,11 @@
     body { margin:0; background:var(--paper); color:var(--deep); font-family:'DM Sans',sans-serif; }
     button,input,select { font:inherit; }
     button { cursor:pointer; }
-    .topbar { height:76px; background:rgba(255,255,255,.94); border-bottom:1px solid var(--line); display:flex; align-items:center; position:sticky; top:0; z-index:5; backdrop-filter:blur(14px); }
+    .topbar { min-height:88px; background:rgba(255,255,255,.94); border-bottom:1px solid var(--line); display:flex; align-items:center; position:sticky; top:0; z-index:5; backdrop-filter:blur(14px); }
     .top-inner { width:min(1180px,calc(100% - 44px)); margin:auto; display:flex; align-items:center; justify-content:space-between; gap:20px; }
     .brand { display:flex; align-items:center; gap:17px; min-width:0; }
-    .brand img { width:139px; height:48px; object-fit:contain; }
-    .brand-copy { border-left:1px solid var(--line); padding-left:17px; color:#526b80; font-size:13px; }
+    .brand img { width:174px; height:58px; object-fit:contain; }
+    .brand-copy { max-width:300px; border-left:1px solid var(--line); padding-left:20px; color:#526b80; font-size:15px; line-height:1.4; }
     .top-right { display:flex; align-items:center; gap:14px; }
     .live-tag { display:flex; align-items:center; gap:8px; color:#3e7768; font-size:12px; font-weight:700; }
     .live-dot { width:8px; height:8px; border-radius:50%; background:#32A826; box-shadow:0 0 0 4px rgba(50,168,38,.11); }
@@ -95,7 +95,7 @@
     .key-notice { color:#84621a; background:#fff8de; border:1px solid #f2e2ac; border-radius:10px; padding:10px 12px; font-size:11px; line-height:1.55; margin-bottom:10px; }
     @media(max-width:900px) { .hero { grid-template-columns:1fr; gap:25px; max-width:820px; margin:auto; } main { padding-top:32px; } .hero-copy { max-width:700px; } .qr-section { max-width:820px; margin-left:auto; margin-right:auto; } }
     @media(max-width:600px) { .topbar { height:66px; }.top-inner,main { width:calc(100% - 28px); }.brand { gap:9px; }.brand img { width:103px; height:40px; }.brand-copy { display:none; }.top-right { gap:0; }.live-tag { display:none; }.wa-top { padding:10px 12px; font-size:11px; } main { padding-top:24px; }.eyebrow { font-size:9px; } h1 { font-size:39px; margin-top:15px; }.hero-copy { font-size:15px; }.chat-shell { border-radius:19px; }.chat-head { padding:13px; }.chat-content { padding:13px 11px 9px; }.messages { height:390px; }.message { max-width:94%; }.chat-tools { padding:9px 9px 11px; }.tool-row { gap:6px; }.tool-btn { width:34px; height:36px; flex-basis:34px; border-radius:10px; }.mic-btn { width:42px; height:44px; flex-basis:42px; border-radius:13px; }.composer { min-height:42px; padding:0 8px; }.composer input { font-size:11px; }.send-btn { width:36px; height:36px; flex-basis:36px; }.qr-section { grid-template-columns:1fr; gap:18px; padding:20px; margin-top:27px; }.qr-cta { justify-content:space-between; }.qr-img-link img { width:79px; height:79px; }.qr-links { flex:1; }.footer { flex-direction:column; align-items:flex-start; } }
-  </style>
+  @media(max-width:600px) { .topbar { height:auto; padding:10px 0; } .top-inner { flex-wrap:wrap; gap:8px; } .brand { width:100%; gap:10px; } .brand img { width:116px; height:42px; } .brand-copy { display:block; max-width:230px; padding-left:10px; font-size:12px; line-height:1.35; } .top-right { width:100%; justify-content:flex-end; gap:0; } } </style>
 </head>
 <body>
   <header class="topbar">
@@ -115,7 +115,7 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy-wrap">
         <div class="eyebrow"><span class="live-dot"></span> A healthcare cost guide for India</div>
-        <h1 id="hero-title">Care should feel less confusing.</h1>
+        <h1 id="hero-title">Care shouldn't cost a family its savings.</h1>
         <p class="hero-copy">Rahat helps families make sense of hospital costs, government health schemes, affordable medicines, and what to do next. Ask in your own words, by text, voice, or a photo.</p>
         <div class="language-row" aria-label="Supported languages">
           <span>हिन्दी</span><span class="lang-sep">·</span><span>मराठी</span><span class="lang-sep">·</span><span>ಕನ್ನಡ</span><span class="lang-sep">·</span><span>ગુજરાતી</span><span class="lang-sep">·</span><span>English</span>

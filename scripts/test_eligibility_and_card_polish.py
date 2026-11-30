@@ -121,7 +121,18 @@ def test_2_localized_card_mr_and_gu() -> None:
         assert_true(f'property="og:description" content="{ui_mr["og_description"]}"' in html_mr, "Marathi og:description localized")
         assert_true(ui_mr["schemes_title"] in html_mr and ui_mr["hospitals_title"] in html_mr, "Marathi section headings localized")
         assert_true(ui_mr["btn_share_family"] in html_mr and ui_mr["btn_print"] in html_mr, "Marathi Share & Print buttons localized")
-        assert_true(ui_mr["label_eligibility"] in html_mr and "Category A" in html_mr and "1.80 lakh" in html_mr, "Marathi Schemes block displays explicit eligibility criteria")
+
+        # Decluttered 3-field policy cards: Policy Name + Cover Amount + Required Docs, ZERO 'Who qualifies' clutter
+        assert_true(
+            ui_mr["label_eligibility"] not in html_mr and "Category A" not in html_mr,
+            "Marathi /card/{token} omits 'Who qualifies' / eligibility_summary clutter",
+        )
+        assert_true(
+            "Up to ₹5 Lakh" in html_mr
+            and ui_mr["label_cover_cap"] in html_mr
+            and ui_mr["label_whats_required"] in html_mr,
+            "Marathi scheme cards show Policy Name, Cover Amount & What's Required",
+        )
 
         # Verify localized wa.me Family Group share copy
         wa_match_mr = re.search(r'href="(https://wa\.me/\?text=[^"]+)"', html_mr)
@@ -129,10 +140,27 @@ def test_2_localized_card_mr_and_gu() -> None:
         wa_decoded_mr = unquote(wa_match_mr.group(1))
         assert_true("राहत डेस्क ॲक्शन शीट" in wa_decoded_mr and "तपासण्यायोग्य योजना" in wa_decoded_mr, "Marathi wa.me Family Group share text is localized")
 
-        # Verify collapsible <details> disclosures
-        assert_true('<details id="doctorQuestionsDetails"' in html_mr, "Doctor Questions tucked inside collapsible <details>")
-        assert_true('<details id="sourcesProvenanceDetails"' in html_mr, "Sources & Provenance tucked inside collapsible <details>")
-        assert_true('<details id="reportOutdatedDetails"' in html_mr, "Report Outdated Info tucked inside collapsible <details>")
+        # Verify ALL content sections are closed <details> accordions (ZERO open attributes in initial HTML)
+        details_tags_mr = re.findall(r"<details\b[^>]*>", html_mr)
+        assert_true(len(details_tags_mr) >= 6, f"Marathi card renders collapsible <details> accordion stack ({len(details_tags_mr)} sections)")
+        assert_true(
+            all(not re.search(r"\bopen\b", tag) for tag in details_tags_mr),
+            "ALL <details> sections on Marathi /card/{token} default to CLOSED (no open attribute)",
+        )
+        assert_true(
+            'id="toggleAllAccordionsBtn"' in html_mr and ui_mr["expand_all"] in html_mr,
+            "Localized Expand all / Collapse all toggle present",
+        )
+        for det_id in (
+            "schemesSection",
+            "documentsSection",
+            "hospitalsSection",
+            "refusalPlaybookDetails",
+            "doctorQuestionsDetails",
+            "sourcesProvenanceDetails",
+            "reportOutdatedDetails",
+        ):
+            assert_true(f'<details id="{det_id}"' in html_mr, f"Section '{det_id}' rendered as collapsible <details>")
 
         # 2B. Gujarati card (Ahmedabad BMT ₹18L, age 58)
         slots_gu = {"procedure": "Bone Marrow Transplant", "quote_inr": 1800000, "state": "Gujarat", "district": "Ahmedabad", "age": 58}
@@ -150,7 +178,17 @@ def test_2_localized_card_mr_and_gu() -> None:
         assert_true(f'property="og:title" content="{ui_gu["og_title"]}"' in html_gu, "Gujarati og:title localized")
         assert_true(f'property="og:description" content="{ui_gu["og_description"]}"' in html_gu, "Gujarati og:description localized")
         assert_true(ui_gu["schemes_title"] in html_gu and ui_gu["waterfall_eyebrow"] in html_gu, "Gujarati headings localized")
-        assert_true("4 lakh" in html_gu and "6 lakh" in html_gu, "Gujarati PMJAY-MA ₹4L/₹6L eligibility criteria shown")
+        assert_true(
+            ui_gu["label_eligibility"] not in html_gu
+            and "Up to ₹10 Lakh" in html_gu
+            and ui_gu["label_whats_required"] in html_gu,
+            "Gujarati PMJAY-MA card shows ₹10 Lakh cover + Required Docs without 'Who qualifies' clutter",
+        )
+        details_tags_gu = re.findall(r"<details\b[^>]*>", html_gu)
+        assert_true(
+            len(details_tags_gu) >= 8 and all(not re.search(r"\bopen\b", tag) for tag in details_tags_gu),
+            f"ALL {len(details_tags_gu)} <details> sections on Gujarati ₹18L card default to CLOSED",
+        )
         wa_match_gu = re.search(r'href="(https://wa\.me/\?text=[^"]+)"', html_gu)
         assert_true(wa_match_gu is not None and "રાહત ડેસ્ક ઍક્શન શીટ" in unquote(wa_match_gu.group(1)), "Gujarati wa.me Family Group share text is localized")
     finally:

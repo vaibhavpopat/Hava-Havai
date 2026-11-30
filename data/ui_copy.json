@@ -12,167 +12,392 @@
   "buttons": {
     "state": {
       "hi-IN": [
-        {"id": "slot:state:Maharashtra", "title": "महाराष्ट्र"},
-        {"id": "slot:state:Karnataka", "title": "कर्नाटक"},
-        {"id": "slot:state:Gujarat", "title": "गुजरात"}
+        {
+          "id": "slot:state:Maharashtra",
+          "title": "महाराष्ट्र"
+        },
+        {
+          "id": "slot:state:Karnataka",
+          "title": "कर्नाटक"
+        },
+        {
+          "id": "slot:state:Gujarat",
+          "title": "गुजरात"
+        }
       ],
       "mr-IN": [
-        {"id": "slot:state:Maharashtra", "title": "महाराष्ट्र"},
-        {"id": "slot:state:Karnataka", "title": "कर्नाटक"},
-        {"id": "slot:state:Gujarat", "title": "गुजरात"}
+        {
+          "id": "slot:state:Maharashtra",
+          "title": "महाराष्ट्र"
+        },
+        {
+          "id": "slot:state:Karnataka",
+          "title": "कर्नाटक"
+        },
+        {
+          "id": "slot:state:Gujarat",
+          "title": "गुजरात"
+        }
       ],
       "kn-IN": [
-        {"id": "slot:state:Karnataka", "title": "ಕರ್ನಾಟಕ"},
-        {"id": "slot:state:Maharashtra", "title": "ಮಹಾರಾಷ್ಟ್ರ"},
-        {"id": "slot:state:Gujarat", "title": "ಗುಜರಾತ್"}
+        {
+          "id": "slot:state:Karnataka",
+          "title": "ಕರ್ನಾಟಕ"
+        },
+        {
+          "id": "slot:state:Maharashtra",
+          "title": "ಮಹಾರಾಷ್ಟ್ರ"
+        },
+        {
+          "id": "slot:state:Gujarat",
+          "title": "ಗುಜರಾತ್"
+        }
       ],
       "gu-IN": [
-        {"id": "slot:state:Gujarat", "title": "ગુજરાત"},
-        {"id": "slot:state:Maharashtra", "title": "મહારાષ્ટ્ર"},
-        {"id": "slot:state:Karnataka", "title": "કર્ણાટક"}
+        {
+          "id": "slot:state:Gujarat",
+          "title": "ગુજરાત"
+        },
+        {
+          "id": "slot:state:Maharashtra",
+          "title": "મહારાષ્ટ્ર"
+        },
+        {
+          "id": "slot:state:Karnataka",
+          "title": "કર્ણાટક"
+        }
       ],
       "en-IN": [
-        {"id": "slot:state:Maharashtra", "title": "Maharashtra"},
-        {"id": "slot:state:Karnataka", "title": "Karnataka"},
-        {"id": "slot:state:Gujarat", "title": "Gujarat"}
+        {
+          "id": "slot:state:Maharashtra",
+          "title": "Maharashtra"
+        },
+        {
+          "id": "slot:state:Karnataka",
+          "title": "Karnataka"
+        },
+        {
+          "id": "slot:state:Gujarat",
+          "title": "Gujarat"
+        }
       ]
     },
     "age": {
       "hi-IN": [
-        {"id": "slot:age:under_60", "title": "60 वर्ष से कम"},
-        {"id": "slot:age:60_69", "title": "60–69 वर्ष"},
-        {"id": "slot:age:70+", "title": "70+ वर्ष"}
+        {
+          "id": "slot:age:under_60",
+          "title": "60 वर्ष से कम"
+        },
+        {
+          "id": "slot:age:60_69",
+          "title": "60–69 वर्ष"
+        },
+        {
+          "id": "slot:age:70+",
+          "title": "70+ वर्ष"
+        }
       ],
       "mr-IN": [
-        {"id": "slot:age:under_60", "title": "60 वर्षांखालील"},
-        {"id": "slot:age:60_69", "title": "60–69 वर्षे"},
-        {"id": "slot:age:70+", "title": "70+ वर्षे"}
+        {
+          "id": "slot:age:under_60",
+          "title": "60 वर्षांखालील"
+        },
+        {
+          "id": "slot:age:60_69",
+          "title": "60–69 वर्षे"
+        },
+        {
+          "id": "slot:age:70+",
+          "title": "70+ वर्षे"
+        }
       ],
       "kn-IN": [
-        {"id": "slot:age:under_60", "title": "60 ವರ್ಷದೊಳಗೆ"},
-        {"id": "slot:age:60_69", "title": "60–69 ವರ್ಷ"},
-        {"id": "slot:age:70+", "title": "70+ ವರ್ಷ"}
+        {
+          "id": "slot:age:under_60",
+          "title": "60 ವರ್ಷದೊಳಗೆ"
+        },
+        {
+          "id": "slot:age:60_69",
+          "title": "60–69 ವರ್ಷ"
+        },
+        {
+          "id": "slot:age:70+",
+          "title": "70+ ವರ್ಷ"
+        }
       ],
       "gu-IN": [
-        {"id": "slot:age:under_60", "title": "60 વર્ષથી ઓછી"},
-        {"id": "slot:age:60_69", "title": "60–69 વર્ષ"},
-        {"id": "slot:age:70+", "title": "70+ વર્ષ"}
+        {
+          "id": "slot:age:under_60",
+          "title": "60 વર્ષથી ઓછી"
+        },
+        {
+          "id": "slot:age:60_69",
+          "title": "60–69 વર્ષ"
+        },
+        {
+          "id": "slot:age:70+",
+          "title": "70+ વર્ષ"
+        }
       ],
       "en-IN": [
-        {"id": "slot:age:under_60", "title": "Under 60"},
-        {"id": "slot:age:60_69", "title": "60–69 yrs"},
-        {"id": "slot:age:70+", "title": "70+ yrs"}
+        {
+          "id": "slot:age:under_60",
+          "title": "Under 60"
+        },
+        {
+          "id": "slot:age:60_69",
+          "title": "60–69 yrs"
+        },
+        {
+          "id": "slot:age:70+",
+          "title": "70+ yrs"
+        }
       ]
     },
     "action_inpatient": {
       "hi-IN": {
         "prompt": "आगे क्या देखना चाहते हैं? नीचे चुनें:",
         "default_buttons": [
-          {"id": "action:hospitals", "title": "नज़दीकी अस्पताल"},
-          {"id": "action:doc_checklist", "title": "ज़रूरी दस्तावेज़"},
-          {"id": "action:refusal_playbook", "title": "अस्पताल मना करे?"}
+          {
+            "id": "action:hospitals",
+            "title": "नज़दीकी अस्पताल"
+          },
+          {
+            "id": "action:doc_checklist",
+            "title": "ज़रूरी दस्तावेज़"
+          },
+          {
+            "id": "action:refusal_playbook",
+            "title": "अस्पताल मना करे?"
+          }
         ],
-        "extra_doctor_button": {"id": "action:doctor_questions", "title": "डॉक्टर से प्रश्न"}
+        "extra_doctor_button": {
+          "id": "action:doctor_questions",
+          "title": "डॉक्टर से प्रश्न"
+        }
       },
       "mr-IN": {
         "prompt": "पुढे काय पाहायचे आहे? खाली निवडा:",
         "default_buttons": [
-          {"id": "action:hospitals", "title": "जवळची रुग्णालये"},
-          {"id": "action:doc_checklist", "title": "आवश्यक कागदपत्रे"},
-          {"id": "action:refusal_playbook", "title": "रुग्णालय नकार?"}
+          {
+            "id": "action:hospitals",
+            "title": "जवळची रुग्णालये"
+          },
+          {
+            "id": "action:doc_checklist",
+            "title": "आवश्यक कागदपत्रे"
+          },
+          {
+            "id": "action:refusal_playbook",
+            "title": "रुग्णालय नकार?"
+          }
         ],
-        "extra_doctor_button": {"id": "action:doctor_questions", "title": "डॉक्टरांना प्रश्न"}
+        "extra_doctor_button": {
+          "id": "action:doctor_questions",
+          "title": "डॉक्टरांना प्रश्न"
+        }
       },
       "kn-IN": {
         "prompt": "ಮುಂದೆ ಏನು ನೋಡಲು ಬಯಸುತ್ತೀರಿ?",
         "default_buttons": [
-          {"id": "action:hospitals", "title": "ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆ"},
-          {"id": "action:doc_checklist", "title": "ಬೇಕಾದ ದಾಖಲೆಗಳು"},
-          {"id": "action:refusal_playbook", "title": "ಆಸ್ಪತ್ರೆ ನಿರಾಕರಣೆ?"}
+          {
+            "id": "action:hospitals",
+            "title": "ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆ"
+          },
+          {
+            "id": "action:doc_checklist",
+            "title": "ಬೇಕಾದ ದಾಖಲೆಗಳು"
+          },
+          {
+            "id": "action:refusal_playbook",
+            "title": "ಆಸ್ಪತ್ರೆ ನಿರಾಕರಣೆ?"
+          }
         ],
-        "extra_doctor_button": {"id": "action:doctor_questions", "title": "ಡಾಕ್ಟರ್ ಪ್ರಶ್ನೆ"}
+        "extra_doctor_button": {
+          "id": "action:doctor_questions",
+          "title": "ಡಾಕ್ಟರ್ ಪ್ರಶ್ನೆ"
+        }
       },
       "gu-IN": {
         "prompt": "આગળ શું જાણવું છે? નીચે પસંદ કરો:",
         "default_buttons": [
-          {"id": "action:hospitals", "title": "નજીકની હોસ્પિટલ"},
-          {"id": "action:doc_checklist", "title": "જરૂરી કાગળો"},
-          {"id": "action:refusal_playbook", "title": "હોસ્પિટલ ના પાડે?"}
+          {
+            "id": "action:hospitals",
+            "title": "નજીકની હોસ્પિટલ"
+          },
+          {
+            "id": "action:doc_checklist",
+            "title": "જરૂરી કાગળો"
+          },
+          {
+            "id": "action:refusal_playbook",
+            "title": "હોસ્પિટલ ના પાડે?"
+          }
         ],
-        "extra_doctor_button": {"id": "action:doctor_questions", "title": "ડૉક્ટરને પ્રશ્નો"}
+        "extra_doctor_button": {
+          "id": "action:doctor_questions",
+          "title": "ડૉક્ટરને પ્રશ્નો"
+        }
       },
       "en-IN": {
         "prompt": "What would you like to check next?",
         "default_buttons": [
-          {"id": "action:hospitals", "title": "Nearby Hospitals"},
-          {"id": "action:doc_checklist", "title": "Docs Needed"},
-          {"id": "action:refusal_playbook", "title": "Hospital Refused?"}
+          {
+            "id": "action:hospitals",
+            "title": "Nearby Hospitals"
+          },
+          {
+            "id": "action:doc_checklist",
+            "title": "Docs Needed"
+          },
+          {
+            "id": "action:refusal_playbook",
+            "title": "Hospital Refused?"
+          }
         ],
-        "extra_doctor_button": {"id": "action:doctor_questions", "title": "Doctor Questions"}
+        "extra_doctor_button": {
+          "id": "action:doctor_questions",
+          "title": "Doctor Questions"
+        }
       }
     },
     "action_opd": {
       "hi-IN": {
         "prompt": "दवा बचत के लिए आगे चुनें:",
         "buttons": [
-          {"id": "action:doctor_questions", "title": "डॉक्टर से प्रश्न"},
-          {"id": "action:jan_aushadhi_finder", "title": "दवा केंद्र खोजें"}
+          {
+            "id": "action:doctor_questions",
+            "title": "डॉक्टर से प्रश्न"
+          },
+          {
+            "id": "action:jan_aushadhi_finder",
+            "title": "दवा केंद्र खोजें"
+          }
         ]
       },
       "mr-IN": {
         "prompt": "औषध बचतीसाठी पुढे निवडा:",
         "buttons": [
-          {"id": "action:doctor_questions", "title": "डॉक्टरांना प्रश्न"},
-          {"id": "action:jan_aushadhi_finder", "title": "औषध केंद्र शोधा"}
+          {
+            "id": "action:doctor_questions",
+            "title": "डॉक्टरांना प्रश्न"
+          },
+          {
+            "id": "action:jan_aushadhi_finder",
+            "title": "औषध केंद्र शोधा"
+          }
         ]
       },
       "kn-IN": {
         "prompt": "ಔಷಧಿ ಉಳಿತಾಯಕ್ಕೆ ಮುಂದೆ ಆಯ್ಕೆಮಾಡಿ:",
         "buttons": [
-          {"id": "action:doctor_questions", "title": "ಡಾಕ್ಟರ್ ಪ್ರಶ್ನೆ"},
-          {"id": "action:jan_aushadhi_finder", "title": "ಔಷಧಿ ಅಂಗಡಿ"}
+          {
+            "id": "action:doctor_questions",
+            "title": "ಡಾಕ್ಟರ್ ಪ್ರಶ್ನೆ"
+          },
+          {
+            "id": "action:jan_aushadhi_finder",
+            "title": "ಔಷಧಿ ಅಂಗಡಿ"
+          }
         ]
       },
       "gu-IN": {
         "prompt": "દવાની બચત માટે આગળ પસંદ કરો:",
         "buttons": [
-          {"id": "action:doctor_questions", "title": "ડૉક્ટરને પ્રશ્નો"},
-          {"id": "action:jan_aushadhi_finder", "title": "દવા કેન્દ્ર શોધો"}
+          {
+            "id": "action:doctor_questions",
+            "title": "ડૉક્ટરને પ્રશ્નો"
+          },
+          {
+            "id": "action:jan_aushadhi_finder",
+            "title": "દવા કેન્દ્ર શોધો"
+          }
         ]
       },
       "en-IN": {
         "prompt": "Helpful next steps for your medicines:",
         "buttons": [
-          {"id": "action:doctor_questions", "title": "Doctor Questions"},
-          {"id": "action:jan_aushadhi_finder", "title": "Find Store"}
+          {
+            "id": "action:doctor_questions",
+            "title": "Doctor Questions"
+          },
+          {
+            "id": "action:jan_aushadhi_finder",
+            "title": "Find Store"
+          }
         ]
       }
     },
     "welcome": {
       "en-IN": [
-        {"id": "start:bill_audit", "title": "Check Hospital Bill"},
-        {"id": "start:medicines", "title": "Cheaper Medicines"},
-        {"id": "start:schemes", "title": "Free Govt Schemes"}
+        {
+          "id": "start:bill_audit",
+          "title": "Check Hospital Bill"
+        },
+        {
+          "id": "start:medicines",
+          "title": "Cheaper Medicines"
+        },
+        {
+          "id": "start:schemes",
+          "title": "Free Govt Schemes"
+        }
       ],
       "hi-IN": [
-        {"id": "start:bill_audit", "title": "बिल की जाँच करें"},
-        {"id": "start:medicines", "title": "सस्ती दवाइयाँ"},
-        {"id": "start:schemes", "title": "मुफ्त सरकारी योजना"}
+        {
+          "id": "start:bill_audit",
+          "title": "बिल की जाँच करें"
+        },
+        {
+          "id": "start:medicines",
+          "title": "सस्ती दवाइयाँ"
+        },
+        {
+          "id": "start:schemes",
+          "title": "मुफ्त सरकारी योजना"
+        }
       ],
       "mr-IN": [
-        {"id": "start:bill_audit", "title": "बिलाची तपासणी"},
-        {"id": "start:medicines", "title": "स्वस्त औषधे"},
-        {"id": "start:schemes", "title": "मोफत सरकारी योजना"}
+        {
+          "id": "start:bill_audit",
+          "title": "बिलाची तपासणी"
+        },
+        {
+          "id": "start:medicines",
+          "title": "स्वस्त औषधे"
+        },
+        {
+          "id": "start:schemes",
+          "title": "मोफत सरकारी योजना"
+        }
       ],
       "kn-IN": [
-        {"id": "start:bill_audit", "title": "ಬಿಲ್ ಪರಿಶೀಲಿಸಿ"},
-        {"id": "start:medicines", "title": "ಅಗ್ಗದ ಔಷಧಿಗಳು"},
-        {"id": "start:schemes", "title": "ಉಚಿತ ಸರ್ಕಾರಿ ಯೋಜನೆ"}
+        {
+          "id": "start:bill_audit",
+          "title": "ಬಿಲ್ ಪರಿಶೀಲಿಸಿ"
+        },
+        {
+          "id": "start:medicines",
+          "title": "ಅಗ್ಗದ ಔಷಧಿಗಳು"
+        },
+        {
+          "id": "start:schemes",
+          "title": "ಉಚಿತ ಸರ್ಕಾರಿ ಯೋಜನೆ"
+        }
       ],
       "gu-IN": [
-        {"id": "start:bill_audit", "title": "હોસ્પિટલ બિલ તપાસો"},
-        {"id": "start:medicines", "title": "સસ્તી દવાઓ"},
-        {"id": "start:schemes", "title": "મફત સરકારી યોજના"}
+        {
+          "id": "start:bill_audit",
+          "title": "હોસ્પિટલ બિલ તપાસો"
+        },
+        {
+          "id": "start:medicines",
+          "title": "સસ્તી દવાઓ"
+        },
+        {
+          "id": "start:schemes",
+          "title": "મફત સરકારી યોજના"
+        }
       ]
     }
   },
@@ -453,7 +678,21 @@
         "schemes": "Schemes to Check: {schemes}",
         "opd_savings": "OPD Generic Savings: Jan Aushadhi / AMRIT Pharmacy",
         "full_card": "Full Card & Maps: {url}"
-      }
+      },
+      "expand_all": "Expand all",
+      "collapse_all": "Collapse all",
+      "label_cover_cap": "Cover / Cap",
+      "label_whats_required": "What's Required:",
+      "docs_carry_title": "Documents to Carry",
+      "docs_privacy_note": "Show originals/photocopies at the Ayushman Mitra desk — never share Aadhaar numbers in chat.",
+      "refusal_title": "If Hospital Refuses Cashless",
+      "refusal_say_label": "What to say at desk:",
+      "unit_schemes": "schemes",
+      "unit_docs": "docs",
+      "unit_hospitals": "hospitals",
+      "unit_medicines": "medicines",
+      "unit_questions": "questions",
+      "unit_channels": "options"
     },
     "hi-IN": {
       "html_lang": "hi",
@@ -543,7 +782,21 @@
         "schemes": "जाँचने योग्य योजनाएँ: {schemes}",
         "opd_savings": "OPD दवा बचत: Jan Aushadhi / AMRIT Pharmacy",
         "full_card": "पूरा कार्ड और मैप: {url}"
-      }
+      },
+      "expand_all": "सभी खोलें",
+      "collapse_all": "सभी बंद करें",
+      "label_cover_cap": "कवर सीमा",
+      "label_whats_required": "क्या ज़रूरी है:",
+      "docs_carry_title": "साथ ले जाने वाले दस्तावेज़",
+      "docs_privacy_note": "आयुष्मान मित्र डेस्क पर मूल/फ़ोटोकॉपी दिखाएँ — चैट में आधार नंबर कभी न भेजें।",
+      "refusal_title": "अगर अस्पताल कैशलेस से मना करे",
+      "refusal_say_label": "डेस्क पर क्या कहें:",
+      "unit_schemes": "योजनाएँ",
+      "unit_docs": "दस्तावेज़",
+      "unit_hospitals": "अस्पताल",
+      "unit_medicines": "दवाइयाँ",
+      "unit_questions": "प्रश्न",
+      "unit_channels": "विकल्प"
     },
     "mr-IN": {
       "html_lang": "mr",
@@ -633,7 +886,21 @@
         "schemes": "तपासण्यायोग्य योजना: {schemes}",
         "opd_savings": "OPD औषध बचत: Jan Aushadhi / AMRIT Pharmacy",
         "full_card": "संपूर्ण कार्ड व मॅप: {url}"
-      }
+      },
+      "expand_all": "सर्व उघडा",
+      "collapse_all": "सर्व बंद करा",
+      "label_cover_cap": "संरक्षण मर्यादा",
+      "label_whats_required": "काय आवश्यक आहे:",
+      "docs_carry_title": "सोबत नेण्याची कागदपत्रे",
+      "docs_privacy_note": "आयुष्मान मित्र डेस्कवर मूळ/झेरॉक्स दाखवा — चॅटमध्ये आधार क्रमांक कधीही पाठवू नका.",
+      "refusal_title": "रुग्णालयाने कॅशलेस नाकारल्यास",
+      "refusal_say_label": "डेस्कवर काय म्हणावे:",
+      "unit_schemes": "योजना",
+      "unit_docs": "कागदपत्रे",
+      "unit_hospitals": "रुग्णालये",
+      "unit_medicines": "औषधे",
+      "unit_questions": "प्रश्न",
+      "unit_channels": "पर्याय"
     },
     "kn-IN": {
       "html_lang": "kn",
@@ -723,7 +990,21 @@
         "schemes": "ಪರಿಶೀಲಿಸಬೇಕಾದ ಯೋಜನೆಗಳು: {schemes}",
         "opd_savings": "OPD ಔಷಧಿ ಉಳಿತಾಯ: Jan Aushadhi / AMRIT Pharmacy",
         "full_card": "ಪೂರ್ಣ ಕಾರ್ಡ್ ಮತ್ತು ಮ್ಯಾಪ್: {url}"
-      }
+      },
+      "expand_all": "ಎಲ್ಲಾ ತೆರೆಯಿರಿ",
+      "collapse_all": "ಎಲ್ಲಾ ಮುಚ್ಚಿ",
+      "label_cover_cap": "ಕವರ್ ಮಿತಿ",
+      "label_whats_required": "ಏನು ಬೇಕು:",
+      "docs_carry_title": "ಕೊಂಡೊಯ್ಯಬೇಕಾದ ದಾಖಲೆಗಳು",
+      "docs_privacy_note": "ಆಯುಷ್ಮಾನ್ ಮಿತ್ರ ಡೆಸ್ಕ್‌ನಲ್ಲಿ ಮೂಲ/ನಕಲು ತೋರಿಸಿ — ಚಾಟ್‌ನಲ್ಲಿ ಆಧಾರ್ ಸಂಖ್ಯೆ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ.",
+      "refusal_title": "ಆಸ್ಪತ್ರೆ ಕ್ಯಾಶ್‌ಲೆಸ್ ನಿರಾಕರಿಸಿದರೆ",
+      "refusal_say_label": "ಡೆಸ್ಕ್‌ನಲ್ಲಿ ಏನು ಹೇಳಬೇಕು:",
+      "unit_schemes": "ಯೋಜನೆಗಳು",
+      "unit_docs": "ದಾಖಲೆಗಳು",
+      "unit_hospitals": "ಆಸ್ಪತ್ರೆಗಳು",
+      "unit_medicines": "ಔಷಧಿಗಳು",
+      "unit_questions": "ಪ್ರಶ್ನೆಗಳು",
+      "unit_channels": "ಆಯ್ಕೆಗಳು"
     },
     "gu-IN": {
       "html_lang": "gu",
@@ -813,7 +1094,21 @@
         "schemes": "તપાસવા યોગ્ય યોજનાઓ: {schemes}",
         "opd_savings": "OPD દવા બચત: Jan Aushadhi / AMRIT Pharmacy",
         "full_card": "સંપૂર્ણ કાર્ડ અને મેપ: {url}"
-      }
+      },
+      "expand_all": "બધું ખોલો",
+      "collapse_all": "બધું બંધ કરો",
+      "label_cover_cap": "કવર મર્યાદા",
+      "label_whats_required": "શું જરૂરી છે:",
+      "docs_carry_title": "સાથે લઈ જવાના દસ્તાવેજો",
+      "docs_privacy_note": "આયુષ્માન મિત્ર ડેસ્ક પર મૂળ/ઝેરોક્ષ બતાવો — ચૅટમાં આધાર નંબર ક્યારેય ન મોકલો.",
+      "refusal_title": "જો હોસ્પિટલ કૅશલેસ ના પાડે તો",
+      "refusal_say_label": "ડેસ્ક પર શું કહેવું:",
+      "unit_schemes": "યોજનાઓ",
+      "unit_docs": "દસ્તાવેજો",
+      "unit_hospitals": "હોસ્પિટલો",
+      "unit_medicines": "દવાઓ",
+      "unit_questions": "પ્રશ્નો",
+      "unit_channels": "વિકલ્પો"
     }
   }
 }

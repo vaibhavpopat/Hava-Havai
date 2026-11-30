@@ -29,7 +29,7 @@ from app.engine.eligibility import (
     get_handoff_links,
 )
 from app.engine.freshness import OFFICIAL_GOV_TRUST_LEVELS, SOURCES_DB, check_freshness
-from app.engine.playbooks import PLAYBOOKS_DB
+from app.engine.playbooks import PLAYBOOKS_DB, render_playbook
 from app.engine.ui_copy import get_card_ui
 
 TOKEN_PREFIX = "v1."
@@ -301,27 +301,61 @@ def _infer_state(card: Dict[str, Any]) -> Optional[str]:
     return None
 
 
+def _format_scheme_cover_display(scheme: Dict[str, Any]) -> str:
+    """Formats a crisp, single-line cover / cap label for a scheme item on /card/{token}."""
+    sid = str(scheme.get("id") or "").strip().lower()
+    status = str(scheme.get("status") or "").strip().upper()
+    cap = scheme.get("annual_cap_inr")
+
+    if sid == "ab_ark_karnataka" and status == "CO_PAY_ELIGIBLE":
+        return "30% Co-pay · Up to ₹1.5 Lakh"
+    if sid == "ayushman_vay_vandana":
+        return "Separate ₹5 Lakh (70+)"
+    if sid == "mh_section_41aa":
+        return "10% Free / 10% Concessional Beds"
+    if sid == "esic_health":
+        return "100% Cashless (No Cap)"
+    if sid == "crowdfunding_guidance":
+        return "0% Platform Fee Crowdfunding"
+
+    if isinstance(cap, (int, float)) and cap > 0:
+        if cap >= 100000:
+            lakhs = cap / 100000.0
+            lakh_str = f"{lakhs:.1f}".rstrip("0").rstrip(".")
+            return f"Up to ₹{lakh_str} Lakh"
+        return f"Up to ₹{int(cap):,}"
+
+    return "Cashless / Relief Support"
+
+
 def enrich_card_for_display(card: Dict[str, Any]) -> Dict[str, Any]:
     """Ensures any card (stateless token or legacy DB payload) has all desk-ready companion fields
-    and clean conditional visibility flags for a decluttered mobile experience."""
+    and clean conditional visibility flags for a 1-screen collapsible mobile experience."""
     out = dict(card)
     audit = dict(out.get("audit") or {})
     elig = dict(out.get("eligibility") or {})
     doc = dict(out.get("document") or {})
+    slots = dict(out.get("slots") or {})
+    profile = dict(elig.get("resolved_profile") or {})
 
     lang_code = out.get("lang_code") or "en-IN"
     is_opd_only = bool(elig.get("is_opd_only") or audit.get("is_opd_only"))
     state = _infer_state(out)
+    district = profile.get("district") or slots.get("district") or doc.get("district")
+    age = profile.get("age") or slots.get("age")
     quoted_inr = audit.get("quoted_amount_inr")
     wants_cf = bool(out.get("wants_crowdfunding"))
     allow_high_cost = bool((quoted_inr is not None and quoted_inr > 500000) or wants_cf)
 
-    # Hydrate full scheme eligibility criteria (including legacy cards)
+    # Hydrate scheme metadata, crisp cover_display, and deduplicated documents_to_carry
     hydrated_schemes: List[Dict[str, Any]] = []
+    documents_to_carry: List[str] = []
+    seen_docs: set[str] = set()
     for raw_s in elig.get("eligible_schemes") or []:
         s_copy = dict(raw_s)
         cat = _SCHEMES_BY_ID.get(s_copy.get("id") or "")
         if cat:
+            s_copy.setdefault("annual_cap_inr", cat.get("annual_cap_inr"))
             s_copy.setdefault("eligibility_summary", cat.get("eligibility_summary"))
             s_copy.setdefault(
                 "exclusions_or_conditions",
@@ -329,6 +363,16 @@ def enrich_card_for_display(card: Dict[str, Any]) -> Dict[str, Any]:
             )
             s_copy.setdefault("hospital_restriction", cat.get("hospital_restriction"))
             s_copy.setdefault("required_docs", list(cat.get("required_docs") or []))
+            s_copy.setdefault("official_url", cat.get("official_url"))
+        s_copy["cover_display"] = _format_scheme_cover_display(s_copy)
+        req_docs = list(s_copy.get("required_docs") or s_copy.get("required_documents") or [])
+        s_copy["required_docs"] = req_docs
+        for d in req_docs:
+            d_clean = str(d or "").strip()
+            d_key = d_clean.lower()
+            if d_clean and d_key not in seen_docs:
+                seen_docs.add(d_key)
+                documents_to_carry.append(d_clean)
         hydrated_schemes.append(s_copy)
     elig["eligible_schemes"] = hydrated_schemes
 
@@ -372,11 +416,54 @@ def enrich_card_for_display(card: Dict[str, Any]) -> Dict[str, Any]:
         out["crowdfunding_kit"] = None
         cf = None
 
+    # Hydrate concise hospital-refusal desk playbook(s) for inpatient cards
+    refusal_playbooks: List[Dict[str, Any]] = []
+    if not is_opd_only and (hydrated_schemes or audit.get("matched_procedure") or quoted_inr is not None):
+        proc_name = (
+            (audit.get("matched_procedure") or {}).get("name")
+            or doc.get("diagnosis_or_procedure")
+        )
+        top_scheme_name = hydrated_schemes[0]["name"] if hydrated_schemes else None
+        pb_ids = ["cashless_refusal"]
+        if (state or "").strip().lower() == "maharashtra":
+            pb_ids.append("charity_bed_refusal")
+        for pid in pb_ids:
+            pb = render_playbook(
+                pid,
+                hospital_name=None,
+                hospital_verified=False,
+                city_or_district=district or state,
+                state_name=state,
+                procedure_name=proc_name,
+                scheme_name=top_scheme_name,
+            )
+            if pb:
+                refusal_playbooks.append(pb)
+
+    # Compact patient context pills for the 1-screen top summary header
+    context_pills: List[str] = []
+    loc_label = ", ".join(p for p in [district, state] if p)
+    if loc_label:
+        context_pills.append(loc_label)
+    if age not in (None, ""):
+        context_pills.append(f"Age {age}")
+    if is_opd_only:
+        context_pills.append("OPD")
+    elif (audit.get("matched_procedure") or {}).get("name"):
+        proc_short = str(audit["matched_procedure"]["name"]).split("(")[0].strip()
+        context_pills.append(proc_short)
+
+    matched_meds = audit.get("matched_medicines") or []
+    max_med_savings_pct = max(
+        (int(m.get("estimated_savings_pct") or 0) for m in matched_meds),
+        default=0,
+    )
+
     # Collect provenance records for Freshness Stamp & official .gov.in source links
     prov_records: List[Dict[str, Any]] = []
     if audit.get("matched_procedure"):
         prov_records.append(audit["matched_procedure"])
-    prov_records.extend(audit.get("matched_medicines") or [])
+    prov_records.extend(matched_meds)
     prov_records.extend(hydrated_schemes)
     prov_records.extend(hydrated_hospitals)
 
@@ -396,10 +483,14 @@ def enrich_card_for_display(card: Dict[str, Any]) -> Dict[str, Any]:
     out["wants_crowdfunding"] = wants_cf
     out["audit"] = audit
     out["eligibility"] = elig
+    out["context_pills"] = context_pills
+    out["documents_to_carry"] = documents_to_carry
+    out["refusal_playbooks"] = refusal_playbooks
+    out["max_med_savings_pct"] = max_med_savings_pct
     out["helplines"] = _build_helplines(
         state,
         is_opd_only=is_opd_only,
-        has_medicines=bool(audit.get("matched_medicines")),
+        has_medicines=bool(matched_meds),
     )
     out["freshness"] = {
         "oldest_verified_date": oldest_verified_date,
@@ -407,11 +498,13 @@ def enrich_card_for_display(card: Dict[str, Any]) -> Dict[str, Any]:
     }
     out["sections"] = {
         "show_cost_audit": bool(quoted_inr is not None or audit.get("matched_procedure")),
-        "show_medicines": bool(audit.get("matched_medicines")),
+        "show_medicines": bool(matched_meds),
         "show_waterfall": bool(allow_high_cost and wf is not None),
         "show_crowdfunding": bool(allow_high_cost and cf is not None),
         "show_hospitals": bool((not is_opd_only) and hydrated_hospitals),
         "show_schemes": bool((not is_opd_only) and hydrated_schemes),
+        "show_documents": bool((not is_opd_only) and documents_to_carry),
+        "show_refusal_playbook": bool((not is_opd_only) and refusal_playbooks),
         "show_opd_channels": bool(is_opd_only and (elig.get("opd_savings_channels") or [])),
         "show_doctor_questions": bool(audit.get("doctor_questions")),
     }

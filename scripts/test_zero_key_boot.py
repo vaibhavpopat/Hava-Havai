@@ -89,17 +89,30 @@ def _run_inner_checks() -> None:
         home_html = r_home.text
         for needle in (
             "raahat_full_logo_blue_green.jpg",
+            "Care shouldn't cost a family its savings.",
+            "Discover government health schemes, affordable medicines, hospital support, and financial assistance — just by speaking.",
+            "हिन्दी",
+            "Raahat lives on WhatsApp",
+            "Try on WhatsApp",
+            "Talk to Raahat",
+            "Instant Cost &amp; Hospital Check",
+            "Sources &amp; Data Verification",
+            "Offline Demo Mode — API keys not set",
             "Deterministic KB: Ready",
-            "Gemini AI: Key Not Set",
-            "Sarvam Voice: Key Not Set",
-            "WhatsApp: Key Not Set",
-            "Offline Cost, Scheme &amp; Medicine Auditor",
-            "Verified Knowledge Base Explorer",
             "raahat_qr.png",
             "GEMINI_API_KEY",
             "SARVAM_API_KEY",
         ):
             assert_true(needle in home_html, f"GET / contains '{needle}'")
+        assert_true(
+            "studio" not in home_html.lower(),
+            "GET / contains ZERO occurrences of the word 'Studio'",
+        )
+        assert_true(
+            "Verified Knowledge Base Explorer" not in home_html
+            and "Eligible Schemes &amp; Who Qualifies" not in home_html,
+            "GET / omits Panel 3 and Eligible Schemes section from UI",
+        )
 
         # 2. Static assets
         r_logo = client.get("/static/raahat_full_logo_blue_green.jpg")

@@ -129,6 +129,7 @@ def _build_session_memory(
     covered_topics: List[str],
     audit_delivered: bool,
     pending_action: Optional[str],
+    case_notes: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     compact_slots = {
         k: v
@@ -139,6 +140,7 @@ def _build_session_memory(
         "known_slots": compact_slots,
         "completed_actions": list(completed_actions),
         "covered_topics": list(covered_topics),
+        "case_notes": list(case_notes or []),
         "audit_delivered": bool(audit_delivered),
         "pending_action": pending_action,
     }
@@ -432,6 +434,7 @@ def run_turn(
     pending_action: Optional[str] = session.get("pending_action")
     completed_actions: List[str] = list(session.get("completed_actions") or [])
     covered_topics: List[str] = list(session.get("covered_topics") or [])
+    case_notes: List[str] = list(session.get("case_notes") or [])
     disclaimer_already_shown = bool(session.get("disclaimer_shown", False))
     has_existing_audit = bool(session.get("audit_result") and session.get("eligibility_result"))
     prior_slots = session.get("slots") or {}
@@ -634,6 +637,7 @@ def run_turn(
             slots=prior_slots,
             completed_actions=completed_actions,
             covered_topics=covered_topics,
+            case_notes=case_notes,
             audit_delivered=has_existing_audit,
             pending_action=pending_action,
         )
@@ -644,6 +648,7 @@ def run_turn(
             "asked_slots": asked_slots,
             "completed_actions": completed_actions,
             "covered_topics": covered_topics,
+            "case_notes": case_notes,
             "has_doc": bool(doc_data),
             "has_existing_audit": has_existing_audit,
             "hospital_verified": bool(prior_slots.get("hospital_verified")),
@@ -670,6 +675,41 @@ def run_turn(
             if image_bytes
             else ""
         )
+
+        # Cleanly reset prior case state when the user explicitly switches to a new patient/case mid-chat
+        has_prior_case_facts = bool(
+            has_existing_audit
+            or doc_data
+            or prior_slots.get("procedure_id")
+            or prior_slots.get("procedure")
+            or prior_slots.get("quote_inr") is not None
+            or prior_slots.get("age") is not None
+            or prior_slots.get("hospital_name")
+        )
+        if parsed.is_new_case and has_prior_case_facts and response_mode not in NON_NAV_MODES:
+            logger.info("Detected mid-chat new case switch for %s; resetting prior case slots cleanly.", phone)
+            session = store.reset_case_state(
+                phone,
+                keep_lang=True,
+                keep_disclaimer=True,
+                keep_history=True,
+            )
+            current_stage = "INTAKE"
+            doc_data = None
+            asked_slots = []
+            pending_slot = None
+            pending_action = None
+            completed_actions = []
+            covered_topics = []
+            case_notes = []
+            has_existing_audit = False
+            prior_slots = session["slots"]
+
+        if parsed.case_note_fact and str(parsed.case_note_fact).strip():
+            clean_note = str(parsed.case_note_fact).strip()[:160]
+            if clean_note.lower() not in {n.lower() for n in case_notes}:
+                case_notes.append(clean_note)
+                case_notes = case_notes[-8:]
 
         # Extract structured non-null slots strictly from Gemini's ParsedRequest
         if parsed.procedure_id:
@@ -874,9 +914,11 @@ def run_turn(
         asked_slots=asked_slots,
         pending_slot=pending_slot,
         update_pending_slot=True,
+        case_notes=case_notes,
     )
     slots = session["slots"]
     asked_slots = list(session["asked_slots"])
+    case_notes = list(session.get("case_notes") or [])
 
     for core_slot in CORE_INTAKE_SLOTS:
         if slots.get(core_slot) is not None and core_slot not in asked_slots:
@@ -892,6 +934,7 @@ def run_turn(
         slots=slots,
         completed_actions=completed_actions,
         covered_topics=covered_topics,
+        case_notes=case_notes,
         audit_delivered=has_existing_audit,
         pending_action=pending_action,
     )
@@ -902,7 +945,7 @@ def run_turn(
         if action_type == "hospitals" and not _has_specific_location(slots, doc_data):
             loc_copy = get_location_request_copy(active_lang)
             updated_history = list(session["history"])
-            updated_history.append({"role": "user", "text": effective_query[:300]})
+            updated_history.append({"role": "user", "text": effective_query[:500]})
             updated_history.append({"role": "assistant", "text": loc_copy["whatsapp_text"][:400]})
             saved = store.save_session(
                 phone,
@@ -1001,8 +1044,8 @@ def run_turn(
 
         wa_text = reply_pair["whatsapp_text"]
         updated_history = list(session["history"])
-        updated_history.append({"role": "user", "text": effective_query[:300]})
-        updated_history.append({"role": "assistant", "text": wa_text[:450]})
+        updated_history.append({"role": "user", "text": effective_query[:500]})
+        updated_history.append({"role": "assistant", "text": wa_text[:700]})
         saved = store.save_session(
             phone,
             stage="FOLLOW_UP",
@@ -1173,8 +1216,8 @@ def run_turn(
         )
 
         updated_history = list(session["history"])
-        updated_history.append({"role": "user", "text": effective_query[:300]})
-        updated_history.append({"role": "assistant", "text": wa_text[:450]})
+        updated_history.append({"role": "user", "text": effective_query[:500]})
+        updated_history.append({"role": "assistant", "text": wa_text[:700]})
         next_stage = "FOLLOW_UP" if has_existing_audit else current_stage
         saved = store.save_session(
             phone,
@@ -1236,7 +1279,7 @@ def run_turn(
         )
 
         updated_history = list(session["history"])
-        updated_history.append({"role": "user", "text": effective_query[:300]})
+        updated_history.append({"role": "user", "text": effective_query[:500]})
         updated_history.append({"role": "assistant", "text": reply_pair["whatsapp_text"][:400]})
         saved = store.save_session(
             phone,
@@ -1381,8 +1424,8 @@ def run_turn(
         whatsapp_text += f"\n\n{card_header}\n{card_url}"
 
     updated_history = list(session["history"])
-    updated_history.append({"role": "user", "text": effective_query[:300]})
-    updated_history.append({"role": "assistant", "text": reply_pair["whatsapp_text"][:450]})
+    updated_history.append({"role": "user", "text": effective_query[:500]})
+    updated_history.append({"role": "assistant", "text": reply_pair["whatsapp_text"][:700]})
     saved = store.save_session(
         phone,
         stage="AUDIT",

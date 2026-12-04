@@ -94,11 +94,38 @@ def merge_slots_non_destructive(
     return merged
 
 
-class SessionStore:
-    """SQLite-backed persistent state machine store with non-destructive slot merging."""
+DEFAULT_SESSION_TTL_SECONDS = 6 * 3600  # 6 hours of inactivity resets stale case state (preserves language)
+MAX_CASE_NOTES = 8
 
-    def __init__(self, db_path: str) -> None:
+
+def _clean_case_notes(notes: Optional[List[str]]) -> List[str]:
+    if not notes:
+        return []
+    cleaned: List[str] = []
+    seen: set[str] = set()
+    for raw in notes:
+        txt = str(raw or "").strip()[:160]
+        if not txt:
+            continue
+        key = txt.lower()
+        if key not in seen:
+            seen.add(key)
+            cleaned.append(txt)
+    return cleaned[-MAX_CASE_NOTES:]
+
+
+class SessionStore:
+    """SQLite-backed persistent state machine store with non-destructive slot merging,
+    rolling case notes, mid-chat topic-switch resets, and stale-session TTL hygiene."""
+
+    def __init__(
+        self,
+        db_path: str,
+        *,
+        session_ttl_seconds: int = DEFAULT_SESSION_TTL_SECONDS,
+    ) -> None:
         self.db_path = db_path
+        self.session_ttl_seconds = max(0, int(session_ttl_seconds))
         if db_path and db_path != ":memory:":
             from pathlib import Path
 
@@ -140,6 +167,7 @@ class SessionStore:
                     pending_action TEXT,
                     completed_actions_json TEXT NOT NULL DEFAULT '[]',
                     covered_topics_json TEXT NOT NULL DEFAULT '[]',
+                    case_notes_json TEXT NOT NULL DEFAULT '[]',
                     audit_result_json TEXT,
                     eligibility_result_json TEXT,
                     history_json TEXT NOT NULL DEFAULT '[]',
@@ -161,6 +189,7 @@ class SessionStore:
                 ("pending_action", "TEXT"),
                 ("completed_actions_json", "TEXT NOT NULL DEFAULT '[]'"),
                 ("covered_topics_json", "TEXT NOT NULL DEFAULT '[]'"),
+                ("case_notes_json", "TEXT NOT NULL DEFAULT '[]'"),
                 ("audit_result_json", "TEXT"),
                 ("eligibility_result_json", "TEXT"),
             ]
@@ -227,23 +256,23 @@ class SessionStore:
             return cur.rowcount == 1
 
     def get_session(self, phone: str) -> Dict[str, Any]:
+        now = time.time()
         with self._connect() as conn:
             row = conn.execute(
                 "SELECT * FROM sessions WHERE phone = ?", (phone,)
             ).fetchone()
             if not row:
-                now = time.time()
                 default_slots = merge_slots_non_destructive(None, None)
                 conn.execute(
                     """
                     INSERT INTO sessions (
                         phone, stage, lang_code, doc_json, slots_json,
                         asked_slots_json, pending_slot, pending_action,
-                        completed_actions_json, covered_topics_json,
+                        completed_actions_json, covered_topics_json, case_notes_json,
                         audit_result_json, eligibility_result_json,
                         history_json, disclaimer_shown, updated_at
                     )
-                    VALUES (?, 'INTAKE', 'hi-IN', NULL, ?, '[]', NULL, NULL, '[]', '[]', NULL, NULL, '[]', 0, ?)
+                    VALUES (?, 'INTAKE', 'hi-IN', NULL, ?, '[]', NULL, NULL, '[]', '[]', '[]', NULL, NULL, '[]', 0, ?)
                     """,
                     (phone, json.dumps(default_slots, ensure_ascii=False), now),
                 )
@@ -259,13 +288,60 @@ class SessionStore:
                     "pending_action": None,
                     "completed_actions": [],
                     "covered_topics": [],
+                    "case_notes": [],
                     "audit_result": None,
                     "eligibility_result": None,
                     "history": [],
                     "last_card_token": None,
                     "disclaimer_shown": False,
                     "updated_at": now,
+                    "session_expired": False,
                 }
+
+            # Auto-expire stale sessions after inactivity so old cases don't bleed into fresh chats
+            updated_at = float(row["updated_at"] or 0.0)
+            if (
+                self.session_ttl_seconds > 0
+                and updated_at > 0
+                and (now - updated_at) > self.session_ttl_seconds
+            ):
+                preserved_lang = row["lang_code"] or "hi-IN"
+                default_slots = merge_slots_non_destructive(None, None)
+                conn.execute(
+                    """
+                    UPDATE sessions
+                    SET stage = 'INTAKE', doc_json = NULL, slots_json = ?,
+                        asked_slots_json = '[]', pending_slot = NULL, pending_action = NULL,
+                        completed_actions_json = '[]', covered_topics_json = '[]',
+                        case_notes_json = '[]', audit_result_json = NULL,
+                        eligibility_result_json = NULL, history_json = '[]',
+                        last_card_token = NULL, disclaimer_shown = 0, updated_at = ?
+                    WHERE phone = ?
+                    """,
+                    (json.dumps(default_slots, ensure_ascii=False), now, phone),
+                )
+                return {
+                    "phone": row["phone"],
+                    "stage": "INTAKE",
+                    "lang": preserved_lang,
+                    "lang_code": preserved_lang,
+                    "doc": None,
+                    "slots": default_slots,
+                    "asked_slots": [],
+                    "pending_slot": None,
+                    "pending_action": None,
+                    "completed_actions": [],
+                    "covered_topics": [],
+                    "case_notes": [],
+                    "audit_result": None,
+                    "eligibility_result": None,
+                    "history": [],
+                    "last_card_token": None,
+                    "disclaimer_shown": False,
+                    "updated_at": now,
+                    "session_expired": True,
+                }
+
             raw_slots = json.loads(row["slots_json"]) if row["slots_json"] else {}
             merged_slots = merge_slots_non_destructive(raw_slots, None)
             pending_action = row["pending_action"]
@@ -280,6 +356,11 @@ class SessionStore:
                 if row["covered_topics_json"]
                 else []
             )
+            case_notes = _clean_case_notes(
+                json.loads(row["case_notes_json"])
+                if "case_notes_json" in row.keys() and row["case_notes_json"]
+                else []
+            )
             return {
                 "phone": row["phone"],
                 "stage": row["stage"] or "INTAKE",
@@ -292,6 +373,7 @@ class SessionStore:
                 "pending_action": pending_action,
                 "completed_actions": list(dict.fromkeys(completed_actions)),
                 "covered_topics": list(dict.fromkeys(covered_topics)),
+                "case_notes": case_notes,
                 "audit_result": json.loads(row["audit_result_json"]) if row["audit_result_json"] else None,
                 "eligibility_result": (
                     json.loads(row["eligibility_result_json"])
@@ -301,8 +383,69 @@ class SessionStore:
                 "history": json.loads(row["history_json"]) if row["history_json"] else [],
                 "last_card_token": row["last_card_token"],
                 "disclaimer_shown": bool(row["disclaimer_shown"]),
-                "updated_at": row["updated_at"],
+                "updated_at": updated_at,
+                "session_expired": False,
             }
+
+    def reset_case_state(
+        self,
+        phone: str,
+        *,
+        keep_lang: bool = True,
+        keep_disclaimer: bool = True,
+        keep_history: bool = True,
+    ) -> Dict[str, Any]:
+        """Resets case-specific slots, document, audit, and action state when the user switches
+        to a brand-new patient or unrelated medical case mid-conversation."""
+        current = self.get_session(phone)
+        lang_out = current["lang_code"] if keep_lang else "hi-IN"
+        disclaimer_out = bool(current["disclaimer_shown"]) if keep_disclaimer else False
+        history_out = list(current["history"])[-20:] if keep_history else []
+        fresh_slots = merge_slots_non_destructive(None, None)
+        now = time.time()
+
+        with self._connect() as conn:
+            conn.execute(
+                """
+                UPDATE sessions
+                SET stage = 'INTAKE', lang_code = ?, doc_json = NULL, slots_json = ?,
+                    asked_slots_json = '[]', pending_slot = NULL, pending_action = NULL,
+                    completed_actions_json = '[]', covered_topics_json = '[]',
+                    case_notes_json = '[]', audit_result_json = NULL,
+                    eligibility_result_json = NULL, history_json = ?,
+                    last_card_token = NULL, disclaimer_shown = ?, updated_at = ?
+                WHERE phone = ?
+                """,
+                (
+                    lang_out,
+                    json.dumps(fresh_slots, ensure_ascii=False),
+                    json.dumps(history_out, ensure_ascii=False),
+                    1 if disclaimer_out else 0,
+                    now,
+                    phone,
+                ),
+            )
+        return {
+            "phone": phone,
+            "stage": "INTAKE",
+            "lang": lang_out,
+            "lang_code": lang_out,
+            "doc": None,
+            "slots": fresh_slots,
+            "asked_slots": [],
+            "pending_slot": None,
+            "pending_action": None,
+            "completed_actions": [],
+            "covered_topics": [],
+            "case_notes": [],
+            "audit_result": None,
+            "eligibility_result": None,
+            "history": history_out,
+            "last_card_token": None,
+            "disclaimer_shown": disclaimer_out,
+            "updated_at": now,
+            "session_expired": False,
+        }
 
     def save_session(
         self,
@@ -313,6 +456,7 @@ class SessionStore:
         doc: Optional[Dict[str, Any]] = None,
         update_doc: bool = False,
         slots: Optional[Dict[str, Any]] = None,
+        replace_slots: bool = False,
         asked_slots: Optional[List[str]] = None,
         pending_slot: Optional[str] = None,
         update_pending_slot: bool = False,
@@ -320,6 +464,7 @@ class SessionStore:
         update_pending_action: bool = False,
         completed_actions: Optional[List[str]] = None,
         covered_topics: Optional[List[str]] = None,
+        case_notes: Optional[List[str]] = None,
         audit_result: Optional[Dict[str, Any]] = None,
         update_audit_result: bool = False,
         eligibility_result: Optional[Dict[str, Any]] = None,
@@ -332,7 +477,11 @@ class SessionStore:
         new_stage = stage or current["stage"]
         new_lang = lang_code or current["lang_code"]
         new_doc = doc if update_doc else current["doc"]
-        new_slots = merge_slots_non_destructive(current["slots"], slots)
+        new_slots = (
+            merge_slots_non_destructive(None, slots)
+            if replace_slots
+            else merge_slots_non_destructive(current["slots"], slots)
+        )
         if asked_slots is not None:
             new_asked = list(dict.fromkeys(asked_slots))
         else:
@@ -353,6 +502,11 @@ class SessionStore:
         else:
             new_topics = list(current["covered_topics"])
 
+        if case_notes is not None:
+            new_notes = _clean_case_notes(case_notes)
+        else:
+            new_notes = list(current.get("case_notes") or [])
+
         new_audit = audit_result if update_audit_result else current["audit_result"]
         new_elig = eligibility_result if update_eligibility_result else current["eligibility_result"]
         new_history = history[-20:] if history is not None else current["history"]
@@ -371,9 +525,9 @@ class SessionStore:
                 SET stage = ?, lang_code = ?, doc_json = ?, slots_json = ?,
                     asked_slots_json = ?, pending_slot = ?, pending_action = ?,
                     completed_actions_json = ?, covered_topics_json = ?,
-                    audit_result_json = ?, eligibility_result_json = ?,
-                    history_json = ?, last_card_token = ?,
-                    disclaimer_shown = ?, updated_at = ?
+                    case_notes_json = ?, audit_result_json = ?,
+                    eligibility_result_json = ?, history_json = ?,
+                    last_card_token = ?, disclaimer_shown = ?, updated_at = ?
                 WHERE phone = ?
                 """,
                 (
@@ -386,6 +540,7 @@ class SessionStore:
                     new_pending_action,
                     json.dumps(new_completed, ensure_ascii=False),
                     json.dumps(new_topics, ensure_ascii=False),
+                    json.dumps(new_notes, ensure_ascii=False),
                     json.dumps(new_audit, ensure_ascii=False) if new_audit else None,
                     json.dumps(new_elig, ensure_ascii=False) if new_elig else None,
                     json.dumps(new_history, ensure_ascii=False),
@@ -407,12 +562,14 @@ class SessionStore:
             "pending_action": new_pending_action,
             "completed_actions": new_completed,
             "covered_topics": new_topics,
+            "case_notes": new_notes,
             "audit_result": new_audit,
             "eligibility_result": new_elig,
             "history": new_history,
             "last_card_token": new_token,
             "disclaimer_shown": new_disclaimer,
             "updated_at": now,
+            "session_expired": False,
         }
 
     def reset_session(self, phone: str) -> None:

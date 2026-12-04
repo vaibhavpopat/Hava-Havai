@@ -89,6 +89,8 @@ class ParsedRequest(BaseModel):
     has_ayushman_card: Optional[bool] = None
     wants_crowdfunding: bool = False
     wants_card_link: bool = False
+    is_new_case: bool = False
+    case_note_fact: Optional[str] = None
     medicines: List[ParsedMedicine] = Field(default_factory=list)
 
 
@@ -203,6 +205,16 @@ def _get_client(settings: Settings) -> genai.Client:
     )
 
 
+_MODEL_COOLDOWN_UNTIL: Dict[str, float] = {}
+_COOLDOWN_429_SECONDS = 300.0   # 5 minutes for quota-exhausted models
+_COOLDOWN_404_SECONDS = 1800.0  # 30 minutes for unavailable/not-found models
+
+
+def reset_model_cooldowns() -> None:
+    """Clears in-process Gemini model cooldowns (useful for tests)."""
+    _MODEL_COOLDOWN_UNTIL.clear()
+
+
 def _is_transient_gemini_error(exc: Exception) -> bool:
     msg = f"{type(exc).__name__} {exc}".upper()
     return any(
@@ -220,12 +232,18 @@ def _generate_with_model_fallback(
 ) -> Any:
     import time
 
-    last_exc: Optional[Exception] = None
-    seen: List[str] = []
+    now = time.monotonic()
+    unique_models: List[str] = []
     for model_name in models:
-        if not model_name or model_name in seen:
-            continue
-        seen.append(model_name)
+        if model_name and model_name not in unique_models:
+            unique_models.append(model_name)
+
+    # Prefer models not currently on 429/404 cooldown; if all are cooled down, still try them in order
+    ready_models = [m for m in unique_models if _MODEL_COOLDOWN_UNTIL.get(m, 0.0) <= now]
+    ordered_models = ready_models if ready_models else unique_models
+
+    last_exc: Optional[Exception] = None
+    for model_name in ordered_models:
         for attempt in range(2):
             try:
                 return client.models.generate_content(
@@ -240,7 +258,23 @@ def _generate_with_model_fallback(
                     logger.warning("Gemini model '%s' returned 503; retrying once in 1.5s...", model_name)
                     time.sleep(1.5)
                     continue
-                if _is_transient_gemini_error(exc) or "404" in msg_upper or "NOT_FOUND" in msg_upper:
+                if "429" in msg_upper or "RESOURCE_EXHAUSTED" in msg_upper:
+                    _MODEL_COOLDOWN_UNTIL[model_name] = time.monotonic() + _COOLDOWN_429_SECONDS
+                    logger.warning(
+                        "Gemini model '%s' hit 429 quota (cooling down %ds); trying next fallback model...",
+                        model_name,
+                        int(_COOLDOWN_429_SECONDS),
+                    )
+                    break
+                if "404" in msg_upper or "NOT_FOUND" in msg_upper:
+                    _MODEL_COOLDOWN_UNTIL[model_name] = time.monotonic() + _COOLDOWN_404_SECONDS
+                    logger.warning(
+                        "Gemini model '%s' not found (cooling down %ds); trying next fallback model...",
+                        model_name,
+                        int(_COOLDOWN_404_SECONDS),
+                    )
+                    break
+                if _is_transient_gemini_error(exc):
                     logger.warning("Gemini model '%s' failed (%s); trying next fallback model...", model_name, str(exc)[:140])
                     break
                 raise
@@ -351,11 +385,13 @@ SLOT EXTRACTION RULES (EXTRACT ONLY FROM CURRENT MESSAGE):
 - has_ayushman_card: true/false if explicitly confirmed/denied; otherwise null.
 - wants_crowdfunding: true ONLY if user explicitly asks for crowdfunding/donations/fundraising/NGO help or expresses inability to afford treatment; otherwise false.
 - wants_card_link: true ONLY if user explicitly asks for the audit card link/summary sheet again; otherwise false.
+- is_new_case: true ONLY when `known_slots` already describes an earlier patient/procedure AND the user explicitly switches to a DIFFERENT patient or a completely UNRELATED medical case (e.g., "Now check for my 35yo sister's C-section in Bengaluru", "Actually forget that, my mother needs cataract surgery"). Set false for follow-ups, location updates, card/insurance details, or additional medicines for the same patient!
+- case_note_fact: Optional single short English fact (<=140 chars) capturing important non-slot details the user just mentioned so they are remembered across turns (e.g., "Has ₹5L employer corporate insurance with 20% co-pay", "Billing desk asked for ₹50,000 advance cash", "Family wants a general ward"); null if none.
 - medicines: List of structured objects {{"brand": str|null, "generic_salt": str|null, "dose": str|null}} for medicines/implants mentioned in CURRENT message, normalizing Indian brands to canonical generic salt and exact unit dose (`mg`, `mcg`, `IU`, `ml`).
 - If pending_slot == "age" and user writes "72" or "75 saal", extract patient_age = 72/75 and set intent="doc_followup".
 - If pending_slot == "state" and user writes "Maharashtra" or "Pune", extract state="Maharashtra" (and district="Pune") and set intent="doc_followup".
 - If pending_action == "hospitals" and user replies with a 6-digit PIN code (e.g., "580021") or city/town/taluka name, extract pincode, canonical district, and state, set intent="doc_followup", and response_mode="direct_conversation".
-- NEVER re-request a slot already present in session_memory.known_slots.
+- NEVER re-request a slot already present in session_memory.known_slots (unless is_new_case == true).
 - For out_of_scope, greeting, or unclear_or_gibberish, keep all clinical/financial slots null/empty and booleans false."""
 
 
@@ -387,6 +423,7 @@ def parse_request(
         "known_slots": known_slots,
         "completed_actions": session_summary.get("completed_actions") or [],
         "covered_topics": session_summary.get("covered_topics") or [],
+        "case_notes": session_summary.get("case_notes") or [],
         "audit_delivered": bool(session_summary.get("has_existing_audit")),
         "pending_action": session_summary.get("pending_action"),
     }
@@ -408,6 +445,7 @@ def parse_request(
             "known_slots": known_slots,
             "completed_actions": session_memory.get("completed_actions") or [],
             "covered_topics": session_memory.get("covered_topics") or [],
+            "case_notes": session_memory.get("case_notes") or [],
             "recent_history_last_20_messages": (session_summary.get("history") or [])[-20:],
         },
     }

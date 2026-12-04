@@ -106,6 +106,7 @@ class SessionStore:
             if str(parent) and str(parent) != ".":
                 parent.mkdir(parents=True, exist_ok=True)
         self._init_db()
+        self._init_kb_review_table()
 
     def health_check(self) -> bool:
         try:
@@ -207,6 +208,48 @@ class SessionStore:
                 )
                 """
             )
+
+    def _init_kb_review_table(self) -> None:
+        with self._connect() as conn:
+            conn.execute("""CREATE TABLE IF NOT EXISTS kb_review_candidates (
+                id TEXT PRIMARY KEY, payload_json TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending', reviewer_note TEXT,
+                created_at REAL NOT NULL, reviewed_at REAL
+            )""")
+
+    def save_kb_review_candidate(self, payload: Dict[str, Any]) -> str:
+        import hashlib
+        normalized = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+        candidate_id = hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:20]
+        with self._connect() as conn:
+            conn.execute("""INSERT OR IGNORE INTO kb_review_candidates
+                (id, payload_json, status, created_at) VALUES (?, ?, 'pending', ?)""",
+                (candidate_id, normalized, time.time()))
+        return candidate_id
+
+    def list_kb_review_candidates(self, status: str = "pending") -> List[Dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT * FROM kb_review_candidates WHERE status = ? ORDER BY created_at DESC", (status,)).fetchall()
+        return [self._kb_candidate_from_row(row) for row in rows]
+
+    def get_kb_review_candidate(self, candidate_id: str) -> Optional[Dict[str, Any]]:
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM kb_review_candidates WHERE id = ?", (candidate_id,)).fetchone()
+        return self._kb_candidate_from_row(row) if row else None
+
+    @staticmethod
+    def _kb_candidate_from_row(row: sqlite3.Row) -> Dict[str, Any]:
+        return {"id": row["id"], **json.loads(row["payload_json"]), "status": row["status"],
+                "reviewer_note": row["reviewer_note"], "created_at": row["created_at"],
+                "reviewed_at": row["reviewed_at"]}
+
+    def review_kb_candidate(self, candidate_id: str, *, status: str, reviewer_note: str = "") -> Optional[Dict[str, Any]]:
+        if status not in {"approved", "rejected"}:
+            raise ValueError("status must be approved or rejected")
+        with self._connect() as conn:
+            conn.execute("""UPDATE kb_review_candidates SET status = ?, reviewer_note = ?, reviewed_at = ?
+                WHERE id = ? AND status = 'pending'""", (status, reviewer_note[:1000], time.time(), candidate_id))
+        return self.get_kb_review_candidate(candidate_id)
 
     def mark_message_processed(self, message_id: str, received_at: Optional[int] = None) -> bool:
         """Atomically INSERT OR IGNORE a WhatsApp wamid into SQLite.

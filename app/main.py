@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import asyncio
-import base64
+import base64; import hmac
+
 import logging
 import os
 import time
 from typing import Any, Dict, List, Optional
 
-from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import BackgroundTasks, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -184,6 +185,53 @@ def health() -> Dict[str, Any]:
 def api_kb_summary() -> JSONResponse:
     """Zero-key Knowledge Base explorer endpoint across all 6 data/*.json files."""
     return JSONResponse(get_kb_summary())
+
+
+def _require_kb_review_token(token: Optional[str]) -> None:
+    configured = get_settings().kb_review_token
+    if not configured:
+        raise HTTPException(status_code=404, detail="KB review is not enabled")
+    if not token or not hmac.compare_digest(token, configured):
+        raise HTTPException(status_code=401, detail="Invalid review token")
+
+
+@app.get("/review", response_class=HTMLResponse)
+def kb_review_page(request: Request) -> HTMLResponse:
+    if not get_settings().kb_review_token:
+        raise HTTPException(status_code=404, detail="KB review is not enabled")
+    return templates.TemplateResponse(request=request, name="kb_review.html", context={})
+
+
+@app.get("/api/kb-review/candidates")
+def kb_review_candidates(
+    status: str = Query("pending", pattern="^(pending|approved|rejected)$"),
+    review_token: Optional[str] = Header(None, alias="X-KB-Review-Token"),
+) -> JSONResponse:
+    _require_kb_review_token(review_token)
+    return JSONResponse({"candidates": store.list_kb_review_candidates(status)})
+
+
+@app.patch("/api/kb-review/candidates/{candidate_id}")
+async def review_kb_candidate(
+    candidate_id: str,
+    request: Request,
+    review_token: Optional[str] = Header(None, alias="X-KB-Review-Token"),
+) -> JSONResponse:
+    _require_kb_review_token(review_token)
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+    if not isinstance(body, dict) or body.get("status") not in {"approved", "rejected"}:
+        raise HTTPException(status_code=400, detail="status must be approved or rejected")
+    candidate = store.review_kb_candidate(
+        candidate_id,
+        status=body["status"],
+        reviewer_note=str(body.get("reviewer_note") or ""),
+    )
+    if not candidate:
+        raise HTTPException(status_code=404, detail="Candidate not found")
+    return JSONResponse(candidate)
 
 
 @app.post("/api/offline-audit")

@@ -37,6 +37,7 @@ from app.engine.guardrails import (
     SYSTEM_GUARDRAIL,
     get_language_glossary,
 )
+from app.engine.verifier import sanitize_residual_artifacts, verify_reply_claims
 from app.services.sarvam import (
     LANGUAGE_DISPLAY_NAMES,
     SUPPORTED_LANGS,
@@ -872,19 +873,68 @@ VERIFIED_FACTS (GROUND TRUTH — NEVER INVENT NUMBERS OR SCHEMES):
 
 {_language_override_block(lang_code, previous_lang)}"""
 
-    resp = _generate_with_model_fallback(
-        client=client,
-        models=[settings.gemini_model, settings.gemini_fallback_model],
-        contents=user_prompt,
-        config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_GUARDRAIL,
-            response_mime_type="application/json",
-            response_schema=DualReply,
-            temperature=0.25,
-            thinking_config=_low_thinking_config(256),
-        ),
+    def _call_audit(prompt_text: str, temp: float = 0.25) -> Dict[str, Any]:
+        resp = _generate_with_model_fallback(
+            client=client,
+            models=[settings.gemini_model, settings.gemini_fallback_model],
+            contents=prompt_text,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_GUARDRAIL,
+                response_mime_type="application/json",
+                response_schema=DualReply,
+                temperature=temp,
+                thinking_config=_low_thinking_config(256),
+            ),
+        )
+        return _finalize_dual_reply(resp)
+
+    out = _call_audit(user_prompt, temp=0.25)
+    vcheck = verify_reply_claims(
+        voice_script=out["voice_script"],
+        whatsapp_text=out["whatsapp_text"],
+        verified_context=verified_facts,
+        user_query=user_query,
+        history=history,
+        hospital_verification=hospital_verification,
+        live_gov_notes=live_gov_notes,
     )
-    return _finalize_dual_reply(resp)
+    retried = False
+    residual_violations = list(vcheck["violations"])
+    if not vcheck["ok"]:
+        retried = True
+        logger.warning(
+            "Audit reply failed Claim Verifier (%s); running 1 targeted repair retry...",
+            [v["type"] for v in vcheck["violations"]],
+        )
+        repair_prompt = (
+            f"{vcheck['correction_instruction']}\n\n"
+            f"ORIGINAL DRAFT JSON:\n{json.dumps({'voice_script': out['voice_script'], 'whatsapp_text': out['whatsapp_text']}, ensure_ascii=False)}\n\n"
+            f"ORIGINAL PROMPT & VERIFIED_FACTS:\n{user_prompt}"
+        )
+        out = _call_audit(repair_prompt, temp=0.0)
+        recheck = verify_reply_claims(
+            voice_script=out["voice_script"],
+            whatsapp_text=out["whatsapp_text"],
+            verified_context=verified_facts,
+            user_query=user_query,
+            history=history,
+            hospital_verification=hospital_verification,
+            live_gov_notes=live_gov_notes,
+        )
+        residual_violations = list(recheck["violations"])
+        if not recheck["ok"]:
+            out["voice_script"] = clean_spoken_for_tts(
+                sanitize_residual_artifacts(out["voice_script"]), max_chars=345
+            )
+            out["whatsapp_text"] = sanitize_residual_artifacts(out["whatsapp_text"])
+
+    out["verification"] = {
+        "ok": len(residual_violations) == 0,
+        "retried": retried,
+        "initial_violations": vcheck["violations"],
+        "residual_violations": residual_violations,
+    }
+    return out
 
 
 # ---------- 3C. DIRECT CONVERSATION REPLY (Honest, flexible Q&A — ZERO canned audit re-dumps) ----------
@@ -1052,6 +1102,44 @@ GROUNDED CONTEXT & KB FACTS:
         )
         parsed = _call(fix_prompt, temp=0.0)
 
+    hv_ctx = (kb_facts or {}).get("hospital_verification")
+    vcheck = verify_reply_claims(
+        voice_script=parsed.voice_script,
+        whatsapp_text=parsed.whatsapp_text,
+        verified_context=context_payload,
+        user_query=user_query,
+        history=history,
+        hospital_verification=hv_ctx,
+        live_gov_notes=live_gov_notes,
+    )
+    retried = False
+    residual_violations = list(vcheck["violations"])
+    if not vcheck["ok"]:
+        retried = True
+        logger.warning(
+            "Conversational reply failed Claim Verifier (%s); running 1 targeted repair retry...",
+            [v["type"] for v in vcheck["violations"]],
+        )
+        repair_prompt = (
+            f"{vcheck['correction_instruction']}\n\n"
+            f"ORIGINAL DRAFT JSON:\n{json.dumps(parsed.model_dump(), ensure_ascii=False)}\n\n"
+            f"ORIGINAL PROMPT & GROUNDED CONTEXT:\n{user_prompt}"
+        )
+        parsed = _call(repair_prompt, temp=0.0)
+        recheck = verify_reply_claims(
+            voice_script=parsed.voice_script,
+            whatsapp_text=parsed.whatsapp_text,
+            verified_context=context_payload,
+            user_query=user_query,
+            history=history,
+            hospital_verification=hv_ctx,
+            live_gov_notes=live_gov_notes,
+        )
+        residual_violations = list(recheck["violations"])
+        if not recheck["ok"]:
+            parsed.voice_script = sanitize_residual_artifacts(parsed.voice_script)
+            parsed.whatsapp_text = sanitize_residual_artifacts(parsed.whatsapp_text)
+
     voice_script = clean_spoken_for_tts(parsed.voice_script, max_chars=345)
     wa_text = (parsed.whatsapp_text or voice_script).strip()
     if not voice_script:
@@ -1066,6 +1154,12 @@ GROUNDED CONTEXT & KB FACTS:
             "exact_question_focus": (parsed.exact_question_focus or "").strip()[:140],
             "missing_or_unverified": [str(x).strip()[:120] for x in (parsed.missing_or_unverified or []) if str(x).strip()][:5],
             "abstained_or_clarifying": abstained_or_clarifying,
+        },
+        "verification": {
+            "ok": len(residual_violations) == 0,
+            "retried": retried,
+            "initial_violations": vcheck["violations"],
+            "residual_violations": residual_violations,
         },
     }
 

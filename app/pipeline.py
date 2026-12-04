@@ -1314,6 +1314,8 @@ def run_turn(
             "live_gov_notes": live_gov_notes_conv,
             "needs_clarification": needs_clarification,
             "kb_facts": kb_facts,
+            "self_check": conv_reply.get("self_check"),
+            "verification": conv_reply.get("verification"),
         }
 
     # 7. BRANCH B — COLLECT MISSING CONTEXT (1 question/turn, zero scheme dump)
@@ -1537,6 +1539,8 @@ def run_turn(
         "crowdfunding_kit": crowdfunding_kit,
         "live_gov_notes": live_gov_notes,
         "freshness_summary": freshness_summary,
+        "self_check": reply_pair.get("self_check"),
+        "verification": reply_pair.get("verification"),
     }
 
 

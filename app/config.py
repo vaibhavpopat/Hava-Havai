@@ -71,6 +71,8 @@ class Settings:
     enable_action_card: bool = True
     public_base_url: str = ""
     sqlite_db_path: str = str(BASE_DIR / "havai_state.db")
+    
+    kb_review_token: str = ""
 
     @property
     def wa_graph_base(self) -> str:
@@ -104,4 +106,5 @@ def get_settings() -> Settings:
         enable_action_card=_env_bool("ENABLE_ACTION_CARD", True),
         public_base_url=_resolve_public_base_url(),
         sqlite_db_path=os.getenv("SQLITE_DB_PATH") or str(BASE_DIR / "havai_state.db"),
+        kb_review_token=os.getenv("KB_REVIEW_TOKEN", "").strip(),
     )

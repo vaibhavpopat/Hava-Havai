@@ -30,6 +30,7 @@ from app.engine.eligibility import (
 )
 from app.engine.freshness import check_freshness
 from app.engine.playbooks import PLAYBOOKS_DB, render_playbook
+from app.engine.retriever import retrieve_conversational_kb_context
 from app.engine.ui_copy import (
     get_action_buttons,
     get_location_request_copy,
@@ -542,6 +543,13 @@ def run_turn(
     parsed_dict: Optional[Dict[str, Any]] = None
     wants_crowdfunding = False
     wants_card_link = False
+    has_clinical_question = False
+    needs_clarification = False
+    clarifying_question_topic: Optional[str] = None
+    parser_needs_live_search = False
+    parsed_procedure_id_now: Optional[str] = None
+    parsed_procedure_now: Optional[str] = None
+    parsed_medicines_now: List[Dict[str, Any]] = []
     response_mode = "run_or_update_audit"
     pure_pin_match = (
         _PURE_PINCODE_RE.match(raw_query)
@@ -670,6 +678,13 @@ def run_turn(
         active_lang = parsed.language_code
         wants_crowdfunding = bool(parsed.wants_crowdfunding)
         wants_card_link = bool(parsed.wants_card_link)
+        has_clinical_question = bool(getattr(parsed, "has_clinical_question", False))
+        needs_clarification = bool(getattr(parsed, "needs_clarification", False))
+        clarifying_question_topic = getattr(parsed, "clarifying_question_topic", None)
+        parser_needs_live_search = bool(getattr(parsed, "needs_live_gov_search", False))
+        parsed_procedure_id_now = parsed.procedure_id
+        parsed_procedure_now = parsed.normalized_procedure
+        parsed_medicines_now = [m.model_dump() for m in (parsed.medicines or [])]
         effective_query = raw_query or (
             "I uploaded this medical document. Please check the cost and relevant schemes."
             if image_bytes
@@ -802,9 +817,14 @@ def run_turn(
     # Immediately persist updated active language BEFORE generating any reply
     session = store.save_session(phone, lang_code=active_lang)
 
-    # 2. HARD GATE — Non-navigation modes NEVER touch audit.py, eligibility.py, schemes.json, or session["doc"]
+    # 2. HARD GATE — Pure non-navigation modes NEVER touch audit.py, eligibility.py, schemes.json, or session["doc"]
+    nav_modes = {"direct_conversation", "collect_missing_context", "run_or_update_audit", "action_followup", "slot_tap"}
+    is_pure_non_nav = (
+        response_mode in NON_NAV_MODES
+        or (resolved_intent in NON_NAV_MODES and response_mode not in nav_modes)
+    )
     if (
-        (response_mode in NON_NAV_MODES or resolved_intent in NON_NAV_MODES)
+        is_pure_non_nav
         and not btn_kind
         and not image_bytes
         and not fulfill_action_now
@@ -1164,7 +1184,33 @@ def run_turn(
                 update_eligibility_result=True,
             )
 
-        kb_facts = _build_kb_facts(slots, eligibility_result, hospital_verification)
+        kb_facts, crag_search_reason, unverified_kb_gaps = retrieve_conversational_kb_context(
+            user_query=effective_query,
+            slots=slots,
+            existing_audit=audit_result,
+            existing_eligibility=eligibility_result,
+            hospital_verification=hospital_verification,
+            parsed_procedure_id=parsed_procedure_id_now,
+            parsed_procedure=parsed_procedure_now,
+            parsed_medicines=parsed_medicines_now,
+            parser_needs_live_search=parser_needs_live_search,
+        )
+
+        # CRAG Layer: when local KB doesn't cover the asked state/scheme/procedure/medicine
+        # and we are NOT simply asking a clarifying question, run scoped .gov.in live search
+        live_gov_notes_conv: Optional[Dict[str, Any]] = None
+        if crag_search_reason and not needs_clarification:
+            conv_state = (
+                (eligibility_result or {}).get("resolved_profile", {}).get("state")
+                or slots.get("state")
+            )
+            live_gov_notes_conv = search_live_gov_policy_gemini(
+                effective_query,
+                conv_state,
+                settings,
+                reason=crag_search_reason,
+            )
+
         conv_reply = generate_conversational_reply(
             user_query=effective_query,
             history=session["history"],
@@ -1177,6 +1223,11 @@ def run_turn(
             disclaimer_shown=disclaimer_already_shown,
             session_memory=session_memory,
             settings=settings,
+            has_clinical_question=has_clinical_question,
+            needs_clarification=needs_clarification,
+            clarifying_question_topic=clarifying_question_topic,
+            live_gov_notes=live_gov_notes_conv,
+            unverified_kb_gaps=unverified_kb_gaps,
         )
 
         wa_text = conv_reply["whatsapp_text"]
@@ -1211,7 +1262,7 @@ def run_turn(
                 is_opd_only=is_opd_conv,
                 completed_actions=completed_actions,
             )
-            if (conv_reply.get("attach_action_buttons") and has_existing_audit)
+            if (not needs_clarification and conv_reply.get("attach_action_buttons") and has_existing_audit)
             else None
         )
 
@@ -1260,7 +1311,9 @@ def run_turn(
             "audit": audit_result,
             "eligibility": eligibility_result,
             "crowdfunding_kit": crowdfunding_kit,
-            "live_gov_notes": None,
+            "live_gov_notes": live_gov_notes_conv,
+            "needs_clarification": needs_clarification,
+            "kb_facts": kb_facts,
         }
 
     # 7. BRANCH B — COLLECT MISSING CONTEXT (1 question/turn, zero scheme dump)
@@ -1276,6 +1329,7 @@ def run_turn(
             next_slot_to_ask=next_slot,  # type: ignore[arg-type]
             disclaimer_shown=disclaimer_already_shown,
             settings=settings,
+            has_clinical_question=has_clinical_question,
         )
 
         updated_history = list(session["history"])
@@ -1342,6 +1396,8 @@ def run_turn(
         live_reason = "non_focus_state"
     elif proc_kb_miss or scheme_kb_miss:
         live_reason = "kb_miss"
+    elif parser_needs_live_search:
+        live_reason = "parser_requested_live_gov"
 
     if live_reason:
         live_gov_notes = search_live_gov_policy_gemini(
@@ -1380,6 +1436,7 @@ def run_turn(
         settings=settings,
         hospital_verification=hospital_verification,
         session_memory=session_memory,
+        has_clinical_question=has_clinical_question,
     )
 
     is_opd_audit = bool(eligibility_result.get("is_opd_only") or is_opd_only)

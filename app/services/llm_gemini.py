@@ -280,19 +280,22 @@ def _generate_with_model_fallback(
         if model_name and model_name not in unique_models:
             unique_models.append(model_name)
 
-    # Prefer models not currently on 429/404 cooldown; if all are cooled down, still try them in order
+    # Prefer models not currently on 429/404 cooldown; keep cooled-down models as last-resort tail
     ready_models = [m for m in unique_models if _MODEL_COOLDOWN_UNTIL.get(m, 0.0) <= now]
-    ordered_models = ready_models if ready_models else unique_models
+    cooled_models = [m for m in unique_models if m not in ready_models]
+    ordered_models = ready_models + cooled_models
 
     last_exc: Optional[Exception] = None
     for model_name in ordered_models:
         for attempt in range(2):
             try:
-                return client.models.generate_content(
+                result = client.models.generate_content(
                     model=model_name,
                     contents=contents,
                     config=config,
                 )
+                _MODEL_COOLDOWN_UNTIL.pop(model_name, None)
+                return result
             except Exception as exc:
                 last_exc = exc
                 msg_upper = str(exc).upper()
@@ -832,17 +835,25 @@ def generate_audit_reply(
     }
     elig_label = eligibility_label_by_lang.get(lang_code, "*Eligibility:*")
 
+    mixed_clinical_bullet_rule = (
+        "\n   - MANDATORY OPENING BULLET (*Doctor Decision:* / localized): Because the user also asked a clinical/surgery/dosage question, "
+        "Bullet 1 MUST calmly state that only a qualified doctor can advise on treatment/surgery/medicine changes and give 1 practical question "
+        "to ask their doctor — THEN present the concise cost/scheme bullets below (keep total <= 5–6 short bullets)."
+        if has_clinical_question
+        else ""
+    )
+
     if is_opd_only:
-        formatting_rules = """FORMATTING RULES (OPD PRESCRIPTION ONLY — ZERO INPATIENT HOSPITAL SCHEMES):
+        formatting_rules = f"""FORMATTING RULES (OPD PRESCRIPTION ONLY — ZERO INPATIENT HOSPITAL SCHEMES):
 1. "voice_script": MAX 310 CHARACTERS plain speech in native script (ZERO markdown/bullets/emojis/URLs). Share exact Jan Aushadhi / AMRIT / NPPA savings for the matched medicines and advise confirming exact salt & strength with the doctor/pharmacist.
-2. "whatsapp_text": AT MOST 5 SHORT BULLETS (*Bold Labels:*).
+2. "whatsapp_text": AT MOST 5 SHORT BULLETS (*Bold Labels:*).{mixed_clinical_bullet_rule}
    - STRICT PROHIBITION: Do NOT pitch inpatient PM-JAY, MJPJAY, AB-ArK, or hospital admission schemes for OPD pills!
    - List each matched medicine's exact salt & strength with Jan Aushadhi MRP vs branded MRP (and AMRIT Pharmacy / NPPA cap when applicable).
    - Include Jan Aushadhi Sugam app / toll-free `1800-180-8080` and 1 short line advising to confirm exact salt & strength with a licensed pharmacist or doctor before switching brands."""
     else:
         formatting_rules = f"""FORMATTING RULES (STRICT — MAX 5 SHORT BULLETS, NO WALLS OF TEXT):
 1. "voice_script": MAX 310 CHARACTERS (plain natural speech in native script, ZERO markdown, ZERO bullets, ZERO emojis, ZERO URLs). Summarize the cost verdict + top 1-2 eligible schemes (or hospital verification status if a hospital was just named, or funding waterfall if >₹5L) from VERIFIED_FACTS warmly.
-2. "whatsapp_text": Clean WhatsApp format using STRICTLY AT MOST 5 SHORT BULLET POINTS (each bullet 1-2 short lines max, starting with a *Bold Label:*). Write the sentences in `{lang_code}` (never full English sentences for hi-IN/mr-IN/kn-IN/gu-IN), while keeping official scheme/regulator acronyms (`PM-JAY`, `MJPJAY`, `AB-ArK`, `PMJAY-MA`, `NPPA`, `AMRIT`) verbatim in English — NEVER invent or guess different scheme names!{hospital_honesty_rule}
+2. "whatsapp_text": Clean WhatsApp format using STRICTLY AT MOST 5 SHORT BULLET POINTS (or 6 if MIXED-INTENT opening bullet is included; each bullet 1-2 short lines max, starting with a *Bold Label:*). Write the sentences in `{lang_code}` (never full English sentences for hi-IN/mr-IN/kn-IN/gu-IN), while keeping official scheme/regulator acronyms (`PM-JAY`, `MJPJAY`, `AB-ArK`, `PMJAY-MA`, `NPPA`, `AMRIT`) verbatim in English — NEVER invent or guess different scheme names!{hospital_honesty_rule}{mixed_clinical_bullet_rule}
    - Bullet 1 (*Rate Check:* / localized): Quoted cost vs indicative government package range from VERIFIED_FACTS (mention NPPA implant caps or govt-reserved/double-billing protection if present in VERIFIED_FACTS; fold hospital verification honesty here if a hospital was named so total stays <=5 bullets).
    - Bullet 2 (*Best Free Cover:* / localized): Name top matched schemes from VERIFIED_FACTS.matched_scheme_criteria — explicitly naming BOTH the universal 70+ scheme (if matched) AND the exact matched state scheme code (`MJPJAY` / `AB-ArK` / `PMJAY-MA`, APL co-pay/referral rules if APL, Section 41AA charity beds if Maharashtra). If `funding_waterfall` is present, show the 3-step waterfall (Primary Cover -> RAN/CMRF at Govt/RCC -> Remaining Gap). If `conditional_tier_c_check` is present, include that single brief check.
      CRITICAL STACKING ACCURACY: Follow `stackable_with` and `exclusions_or_conditions` strictly — NEVER claim or imply that `PM-JAY` stacks on top of converged state schemes (`MJPJAY`, `AB-ArK`, `PMJAY-MA`) to make ₹10L or ₹15L! (`PM-JAY` + `MJPJAY` or `AB-ArK` is ONE integrated ₹5L/family/year cap; `PMJAY-MA` is already ONE combined ₹10L cap; only `Ayushman Vay Vandana` 70+ is a separate ₹5L senior top-up, and `RAN`/`CMRF` are gap relief).

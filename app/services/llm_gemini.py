@@ -115,6 +115,21 @@ class ExtractedMedicalDoc(BaseModel):
 
 
 class DualReply(BaseModel):
+    exact_question_focus: str = Field(
+        default="",
+        description=(
+            "Internal 1-line check (<=100 chars, English): the EXACT question/request the user asked "
+            "right now — answer ONLY this and omit irrelevant extras."
+        ),
+    )
+    missing_or_unverified: List[str] = Field(
+        default_factory=list,
+        description=(
+            "Internal self-check list (0-3 short English items): any asked price, hospital empanelment, "
+            "scheme rule, or personal detail NOT verified in the provided JSON context. "
+            "NEVER guess or invent anything listed here."
+        ),
+    )
     voice_script: str = Field(
         description=(
             "Max 320 characters plain spoken text in the target language's native script. "
@@ -130,6 +145,28 @@ class DualReply(BaseModel):
 
 
 class ConversationalDualReply(BaseModel):
+    exact_question_focus: str = Field(
+        default="",
+        description=(
+            "Internal 1-line check (<=100 chars, English): the EXACT question/request the user asked "
+            "right now — answer ONLY this and omit irrelevant extras."
+        ),
+    )
+    missing_or_unverified: List[str] = Field(
+        default_factory=list,
+        description=(
+            "Internal self-check list (0-3 short English items): any asked price, hospital empanelment, "
+            "scheme rule, or detail NOT verified in the provided JSON context. "
+            "NEVER guess or invent anything listed here."
+        ),
+    )
+    abstained_or_clarifying: bool = Field(
+        default=False,
+        description=(
+            "Internal self-check: true if you are asking a clarifying question first OR honestly "
+            "stating a requested fact is unverified locally instead of guessing."
+        ),
+    )
     voice_script: str = Field(
         description=(
             "Max 310 characters natural conversational spoken text in the target language's native script. "
@@ -302,7 +339,7 @@ def _safe_json_loads(raw_text: str) -> Dict[str, Any]:
     return json.loads(text)
 
 
-def _finalize_dual_reply(resp: Any) -> Dict[str, str]:
+def _finalize_dual_reply(resp: Any) -> Dict[str, Any]:
     if getattr(resp, "parsed", None) is not None and isinstance(resp.parsed, DualReply):
         parsed = resp.parsed
     else:
@@ -312,7 +349,14 @@ def _finalize_dual_reply(resp: Any) -> Dict[str, str]:
     wa_text = (parsed.whatsapp_text or voice_script).strip()
     if not voice_script:
         voice_script = clean_spoken_for_tts(wa_text, max_chars=345)
-    return {"voice_script": voice_script, "whatsapp_text": wa_text}
+    return {
+        "voice_script": voice_script,
+        "whatsapp_text": wa_text,
+        "self_check": {
+            "exact_question_focus": (parsed.exact_question_focus or "").strip()[:140],
+            "missing_or_unverified": [str(x).strip()[:120] for x in (parsed.missing_or_unverified or []) if str(x).strip()][:5],
+        },
+    }
 
 
 def _language_override_block(lang_code: str, previous_lang: Optional[str]) -> str:
@@ -1013,10 +1057,16 @@ GROUNDED CONTEXT & KB FACTS:
     if not voice_script:
         voice_script = clean_spoken_for_tts(wa_text, max_chars=345)
 
+    abstained_or_clarifying = bool(parsed.abstained_or_clarifying or needs_clarification)
     return {
         "voice_script": voice_script,
         "whatsapp_text": wa_text,
-        "attach_action_buttons": bool(parsed.attach_action_buttons),
+        "attach_action_buttons": bool(parsed.attach_action_buttons) and not abstained_or_clarifying,
+        "self_check": {
+            "exact_question_focus": (parsed.exact_question_focus or "").strip()[:140],
+            "missing_or_unverified": [str(x).strip()[:120] for x in (parsed.missing_or_unverified or []) if str(x).strip()][:5],
+            "abstained_or_clarifying": abstained_or_clarifying,
+        },
     }
 
 

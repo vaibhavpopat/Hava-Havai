@@ -1,7 +1,7 @@
 {
   "metadata": {
     "description": "Trusted official government, statutory regulator, and institutional allowlist for Raahat healthcare knowledge base.",
-    "last_verified_date": "2026-11-29",
+    "last_verified_date": "2026-12-05",
     "focus_geographies": [
       "National",
       "All 28 States",
@@ -264,6 +264,21 @@
       "trust_level": "official_central_gov",
       "access_method": "Official registry portal and documented APIs; bulk API access requires confirmation of current onboarding and terms.",
       "data_scope": "Registered health facilities across public and private systems; registration is not evidence of PM-JAY empanelment."
+    },
+    {
+      "source_id": "data_gov_nhp_hospitals",
+      "name": "Open Government Data Platform India — National Hospital Directory",
+      "base_domain": "data.gov.in",
+      "url": "https://www.data.gov.in/catalog/hospital-directory-national-health-portal",
+      "geography": "National",
+      "categories": [
+        "hospitals",
+        "facility_directory",
+        "geocodes"
+      ],
+      "trust_level": "official_central_gov",
+      "access_method": "Open Government Data catalog; resource-level CSV/export availability should be checked before scheduled ingestion.",
+      "data_scope": "National Health Portal hospital directory with location, category, system of medicine, contact and specialty fields. It is a general facility directory and does not establish current PM-JAY empanelment."
     }
   ]
 }

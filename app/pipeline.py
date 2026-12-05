@@ -1301,11 +1301,13 @@ def run_turn(
         live_reason = "kb_miss"
 
     if live_reason:
+        approved_evidence = store.list_published_kb_evidence(state=resolved_state, limit=5)
         live_gov_notes = search_live_gov_policy_gemini(
             effective_query,
             resolved_state,
             settings,
             reason=live_reason,
+            approved_evidence=approved_evidence,
         )
 
     if live_gov_notes:

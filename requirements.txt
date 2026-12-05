@@ -9,3 +9,6 @@ google-genai>=1.0.0
 qrcode[pil]>=7.4.2
 # FastAPI 0.165.x still calls the OTel logs API with positional arguments.
 opentelemetry-api>=1.45.0,<1.46.0
+
+# Single PostgreSQL database for sessions, review queue, and knowledge catalog
+psycopg[binary]>=3.2,<4

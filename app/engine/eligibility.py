@@ -6,11 +6,11 @@ import math
 import re
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from app.config import DATA_DIR
 from app.engine.freshness import check_freshness, get_allowed_gov_source_domains
+from app.storage.knowledge_catalog import load_catalog
 
-SCHEMES_DB: Dict[str, Any] = json.loads((DATA_DIR / "schemes.json").read_text(encoding="utf-8"))
-HOSPITALS_DB: Dict[str, Any] = json.loads((DATA_DIR / "hospitals.json").read_text(encoding="utf-8"))
+SCHEMES_DB: Dict[str, Any] = load_catalog("scheme")
+HOSPITALS_DB: Dict[str, Any] = load_catalog("hospital")
 
 # True deterministic statutory / financial eligibility thresholds (KEEP_IN_CONFIG)
 SENIOR_UNIVERSAL_AGE_MIN = 70

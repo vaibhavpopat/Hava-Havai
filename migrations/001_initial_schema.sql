@@ -85,6 +85,27 @@ CREATE TABLE IF NOT EXISTS kb_evidence (
 CREATE INDEX IF NOT EXISTS kb_evidence_status_expiry_idx ON kb_evidence (verification_status, expires_at);
 CREATE INDEX IF NOT EXISTS kb_evidence_source_idx ON kb_evidence (source_id, fetched_at DESC);
 
+CREATE TABLE IF NOT EXISTS kb_catalog_records (
+    record_id TEXT PRIMARY KEY,
+    category TEXT NOT NULL,
+    name TEXT NOT NULL,
+    jurisdiction_code TEXT REFERENCES kb_jurisdictions(code),
+    state TEXT,
+    district TEXT,
+    source_id TEXT,
+    verified_at TIMESTAMPTZ,
+    expires_at TIMESTAMPTZ,
+    verification_status TEXT NOT NULL DEFAULT 'pending' CHECK (verification_status IN ('pending', 'verified', 'rejected', 'needs_human_review', 'expired')),
+    search_text TEXT NOT NULL DEFAULT '',
+    payload JSONB NOT NULL,
+    origin TEXT NOT NULL DEFAULT 'imported',
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS kb_catalog_filter_idx ON kb_catalog_records (category, lower(state), lower(district), verification_status, is_active);
+CREATE INDEX IF NOT EXISTS kb_catalog_search_idx ON kb_catalog_records USING GIN (to_tsvector('simple', search_text));
+CREATE INDEX IF NOT EXISTS kb_catalog_payload_idx ON kb_catalog_records USING GIN (payload jsonb_path_ops);
+
 CREATE TABLE IF NOT EXISTS health_schemes (
     scheme_id TEXT PRIMARY KEY,
     name TEXT NOT NULL,

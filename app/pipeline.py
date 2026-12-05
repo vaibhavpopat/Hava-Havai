@@ -1308,6 +1308,22 @@ def run_turn(
             reason=live_reason,
         )
 
+    if live_gov_notes:
+        summary = str(live_gov_notes.get("summary") or "")
+        source_urls = list(dict.fromkeys(
+            url.rstrip(".,;:)]}")
+            for url in re.findall(r"https://[^\s<>()]+", summary)
+        ))
+        from app.services.kb_reviewer import schedule_candidate_review
+        candidate_id = store.save_kb_review_candidate({
+            "kind": "live_official_evidence",
+            "state": resolved_state,
+            "reason": live_reason,
+            "summary": summary[:4000],
+            "sources": [{"url": url} for url in source_urls[:8]],
+        })
+        schedule_candidate_review(candidate_id, store, settings)
+
     crowdfunding_kit = None
     if not is_opd_only and should_generate_crowdfunding_kit(
         wants_crowdfunding=wants_crowdfunding,

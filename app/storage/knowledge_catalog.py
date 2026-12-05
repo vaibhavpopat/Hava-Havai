@@ -50,7 +50,7 @@ class KnowledgeCatalog:
             if not line.lstrip().startswith("--")
         )
         with self.connect() as conn:
-            for statement in schema_sql.split(";"):
+            for statement in [schema_sql]:
                 if statement.strip():
                     conn.execute(statement)
         return self._seed_legacy_catalogs(data_dir)

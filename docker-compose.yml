@@ -1,10 +1,29 @@
 services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: raahat
+      POSTGRES_USER: raahat
+      POSTGRES_PASSWORD: raahat
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U raahat -d raahat"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
   raahat:
     build: .
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "8000:8000"
     environment:
       - PORT=8000
+      - DATABASE_URL=${DATABASE_URL:-postgresql://raahat:raahat@db:5432/raahat}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - GEMINI_PARSER_MODEL=${GEMINI_PARSER_MODEL:-gemini-3.5-flash-lite}
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-4-hydrogen}
@@ -22,5 +41,7 @@ services:
       - ENABLE_ACTION_CARD=${ENABLE_ACTION_CARD:-true}
       - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-}
       - RAILWAY_LIVE_URL=${RAILWAY_LIVE_URL:-}
-      - SQLITE_DB_PATH=${SQLITE_DB_PATH:-/app/havai_state.db}
     restart: unless-stopped
+
+volumes:
+  postgres_data:

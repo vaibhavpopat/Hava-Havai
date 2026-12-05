@@ -13,7 +13,7 @@ from app.engine.eligibility import (
     get_standard_cap_inr,
 )
 from app.engine.freshness import check_freshness
-from app.storage.knowledge_catalog import load_catalog
+from app.storage.knowledge_catalog import get_catalog, load_catalog
 
 # Deterministic financial ratio thresholds (KEEP_IN_CONFIG)
 WITHIN_BENCHMARK_MULTIPLIER = 1.25
@@ -268,7 +268,12 @@ def match_medicines(
         best_med: Optional[Dict[str, Any]] = None
         best_priority = 0
 
-        for med in MEDICINES_DB["medicines"]:
+        search_term = parsed["generic_salt"] or parsed["brand"]
+        catalog_candidates = get_catalog().search("medicine", query=search_term, limit=2000) if search_term else []
+        if not catalog_candidates:
+            catalog_candidates = MEDICINES_DB["medicines"]
+
+        for med in catalog_candidates:
             salt_norm = _normalize(med["generic_salt"])
             strength_norm = _normalize(med.get("strength", ""))
             salt_full_norm = f"{salt_norm} {strength_norm}".strip()

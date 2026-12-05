@@ -345,14 +345,56 @@ def _run_audit_and_eligibility(
     return audit_doc, audit_result, eligibility_result
 
 
+def _trim_on_sentence_boundary(text: str, max_chars: int = 580) -> str:
+    clean = (text or "").strip()
+    if len(clean) <= max_chars:
+        return clean
+    window = clean[:max_chars]
+    # Prefer cutting cleanly at the last sentence ending (. ! ? ।)
+    for sep in (". ", "! ", "? ", "। ", "\n"):
+        pos = window.rfind(sep)
+        if pos >= int(max_chars * 0.45):
+            return window[: pos + 1].strip()
+    # Fallback: last word boundary + ellipsis (never mid-word)
+    space_pos = window.rfind(" ")
+    if space_pos >= int(max_chars * 0.5):
+        return window[:space_pos].rstrip(" ,;:-") + "…"
+    return window.rstrip(" ,;:-") + "…"
+
+
 def _format_crowdfunding_footer(crowdfunding_kit: Dict[str, Any], lang_code: str) -> str:
     platforms = " / ".join(get_crowdfunding_platform_names(limit=2))
     header = get_section_header("fundraiser_draft", lang_code, platforms=platforms)
+    story = _trim_on_sentence_boundary(crowdfunding_kit.get("english_story") or "", max_chars=580)
     return (
         f"\n\n{header}\n"
         f"*{crowdfunding_kit['campaign_title']}*\n"
-        f"{crowdfunding_kit['english_story'][:550]}"
+        f"{story}"
     )
+
+
+_UNREADABLE_PHOTO_COPY: Dict[str, Dict[str, str]] = {
+    "en-IN": {
+        "voice_script": "I couldn't clearly read this photo. Please send a sharper photo of the hospital bill or prescription, or just type or speak the procedure name and quoted amount.",
+        "whatsapp_text": "*Photo Unclear / Unreadable*\n• I couldn't clearly read any hospital bill, medicine, or procedure details from this image.\n• Please send a clearer, well-lit photo — or simply type/speak the treatment name, medicine, or quoted amount here.",
+    },
+    "hi-IN": {
+        "voice_script": "यह फोटो स्पष्ट रूप से पढ़ी नहीं जा सकी। कृपया अस्पताल के बिल या पर्चे की साफ फोटो भेजें, या इलाज का नाम और खर्च बोलकर या लिखकर बताएं।",
+        "whatsapp_text": "*फोटो स्पष्ट नहीं है*\n• इस फोटो से अस्पताल का बिल, दवाई या इलाज की जानकारी स्पष्ट रूप से पढ़ी नहीं जा सकी।\n• कृपया साफ रोशनी में नई फोटो भेजें — या इलाज, दवाई या खर्च सीधे लिखकर/बोलकर बताएं।",
+    },
+    "mr-IN": {
+        "voice_script": "हा फोटो स्पष्ट वाचता आला नाही. कृपया रुग्णालयाच्या बिलाचा किंवा प्रिस्क्रिप्शनचा स्पष्ट फोटो पाठवा, किंवा उपचाराचे नाव आणि खर्च लिहून किंवा बोलून सांगा.",
+        "whatsapp_text": "*फोटो स्पष्ट नाही*\n• या फोटोमधून बिल, औषध किंवा उपचाराची माहिती स्पष्ट वाचता आली नाही.\n• कृपया स्पष्ट फोटो पुन्हा पाठवा — किंवा उपचाराचे नाव, औषध किंवा खर्च थेट लिहून/बोलून सांगा.",
+    },
+    "kn-IN": {
+        "voice_script": "ಈ ಫೋಟೋ ಸ್ಪಷ್ಟವಾಗಿ ಓದಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಆಸ್ಪತ್ರೆಯ ಬಿಲ್ ಅಥವಾ ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್‌ನ ಸ್ಪಷ್ಟ ಫೋಟೋ ಕಳುಹಿಸಿ, ಅಥವಾ ಚಿಕಿತ್ಸೆಯ ಹೆಸರು ಮತ್ತು ವೆಚ್ಚವನ್ನು ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಮಾತನಾಡಿ.",
+        "whatsapp_text": "*ಫೋಟೋ ಸ್ಪಷ್ಟವಾಗಿಲ್ಲ*\n• ಈ ಚಿತ್ರದಿಂದ ಆಸ್ಪತ್ರೆಯ ಬಿಲ್, ಔಷಧಿ ಅಥವಾ ಚಿಕಿತ್ಸೆಯ ವಿವರಗಳನ್ನು ಓದಲಾಗಲಿಲ್ಲ.\n• ದಯವಿಟ್ಟು ಸ್ಪಷ್ಟವಾದ ಫೋಟೋ ಕಳುಹಿಸಿ — ಅಥವಾ ಚಿಕಿತ್ಸೆ, ಔಷಧಿ ಅಥವಾ ವೆಚ್ಚವನ್ನು ಇಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ/ಮಾತನಾಡಿ.",
+    },
+    "gu-IN": {
+        "voice_script": "આ ફોટો સ્પષ્ટ રીતે વાંચી શકાયો નથી. કૃપા કરીને હોસ્પિટલના બિલ અથવા પ્રિસ્ક્રિપ્શનનો સ્પષ્ટ ફોટો મોકલો, અથવા સારવારનું નામ અને ખર્ચ લખીને કે બોલીને જણાવો.",
+        "whatsapp_text": "*ફોટો સ્પષ્ટ નથી*\n• આ ફોટામાંથી હોસ્પિટલનું બિલ, દવા કે સારવારની વિગતો સ્પષ્ટ રીતે વાંચી શકાઈ નથી.\n• કૃપા કરીને સ્પષ્ટ ફોટો મોકલો — અથવા સારવાર, દવા કે ખર્ચ સીધો લખીને/બોલીને જણાવો.",
+    },
+}
 
 
 def run_turn(
@@ -887,6 +929,65 @@ def run_turn(
     update_doc = False
     if image_bytes:
         doc_data = extract_medical_document_gemini(image_bytes, image_mime, settings)
+        doc_has_signal = bool(
+            doc_data.get("procedure_id")
+            or doc_data.get("diagnosis_or_procedure")
+            or doc_data.get("quoted_amount_inr") is not None
+            or doc_data.get("medicines")
+            or doc_data.get("hospital_or_city")
+        )
+        user_text_has_signal = bool(
+            direct_slot_updates.get("procedure_id")
+            or direct_slot_updates.get("procedure")
+            or direct_slot_updates.get("quote_inr") is not None
+            or direct_slot_updates.get("medicines")
+        )
+        if not doc_has_signal and not user_text_has_signal:
+            copy = _UNREADABLE_PHOTO_COPY.get(active_lang, _UNREADABLE_PHOTO_COPY["en-IN"])
+            updated_history = list(session["history"])
+            updated_history.append({"role": "user", "text": (raw_query or "[uploaded unclear photo]")[:500]})
+            updated_history.append({"role": "assistant", "text": copy["whatsapp_text"][:700]})
+            saved = store.save_session(
+                phone,
+                stage=current_stage,
+                lang_code=active_lang,
+                asked_slots=asked_slots,
+                pending_slot=None,
+                update_pending_slot=True,
+                pending_action="clarification",
+                update_pending_action=True,
+                history=updated_history,
+            )
+            return {
+                "stage": current_stage,
+                "response_mode": "direct_conversation",
+                "intent": resolved_intent,
+                "parsed": parsed_dict,
+                "lang_code": active_lang,
+                "previous_lang": previous_lang,
+                "tts_speaker": get_speaker_for_lang(active_lang, settings),
+                "slots": saved["slots"],
+                "asked_slots": asked_slots,
+                "pending_slot": None,
+                "pending_action": "clarification",
+                "completed_actions": completed_actions,
+                "covered_topics": covered_topics,
+                "disclaimer_shown_before_turn": disclaimer_already_shown,
+                "disclaimer_shown": disclaimer_already_shown,
+                "voice_script": copy["voice_script"],
+                "spoken_reply": copy["voice_script"],
+                "whatsapp_text": copy["whatsapp_text"],
+                "location_request": None,
+                "interactive_mcq": None,
+                "card_token": None,
+                "card_url": None,
+                "document": doc_data,
+                "audit": None,
+                "eligibility": None,
+                "crowdfunding_kit": None,
+                "live_gov_notes": None,
+                "needs_clarification": True,
+            }
         update_doc = True
         if doc_data.get("is_opd_only") and not doc_data.get("procedure_id") and doc_data.get("quoted_amount_inr") is None:
             direct_slot_updates["is_opd_only"] = True
@@ -924,18 +1025,57 @@ def run_turn(
                     existing_m.append(m)
             direct_slot_updates["medicines"] = existing_m
 
-    # Non-destructive merge into persistent session
-    session = store.save_session(
-        phone,
-        lang_code=active_lang,
-        doc=doc_data,
-        update_doc=update_doc,
-        slots=direct_slot_updates,
-        asked_slots=asked_slots,
-        pending_slot=pending_slot,
-        update_pending_slot=True,
-        case_notes=case_notes,
+    # If user explicitly switched to a different state without naming a new district,
+    # clear stale district/pincode/GPS from the previous state (e.g. Karnataka/Hubli -> Maharashtra)
+    new_state_val = direct_slot_updates.get("state")
+    old_state_val = prior_slots.get("state")
+    state_changed = bool(
+        new_state_val
+        and old_state_val
+        and str(new_state_val).strip().lower() != str(old_state_val).strip().lower()
     )
+    if state_changed:
+        from app.storage.sessions import merge_slots_non_destructive
+
+        merged_for_state_change = merge_slots_non_destructive(prior_slots, direct_slot_updates)
+        if not direct_slot_updates.get("district"):
+            merged_for_state_change["district"] = None
+        if not direct_slot_updates.get("pincode"):
+            merged_for_state_change["pincode"] = None
+        if direct_slot_updates.get("lat") is None:
+            merged_for_state_change["lat"] = None
+            merged_for_state_change["lng"] = None
+        if isinstance(doc_data, dict):
+            doc_data = dict(doc_data)
+            doc_data["state"] = new_state_val
+            if not direct_slot_updates.get("district"):
+                doc_data["district"] = None
+            update_doc = True
+        session = store.save_session(
+            phone,
+            lang_code=active_lang,
+            doc=doc_data,
+            update_doc=update_doc,
+            slots=merged_for_state_change,
+            replace_slots=True,
+            asked_slots=asked_slots,
+            pending_slot=pending_slot,
+            update_pending_slot=True,
+            case_notes=case_notes,
+        )
+    else:
+        # Non-destructive merge into persistent session
+        session = store.save_session(
+            phone,
+            lang_code=active_lang,
+            doc=doc_data,
+            update_doc=update_doc,
+            slots=direct_slot_updates,
+            asked_slots=asked_slots,
+            pending_slot=pending_slot,
+            update_pending_slot=True,
+            case_notes=case_notes,
+        )
     slots = session["slots"]
     asked_slots = list(session["asked_slots"])
     case_notes = list(session.get("case_notes") or [])
@@ -1129,6 +1269,27 @@ def run_turn(
         s for s in CORE_INTAKE_SLOTS
         if slots.get(s) is None and s not in asked_slots
     ]
+    answering_clarification = bool(
+        pending_action == "clarification"
+        and not image_bytes
+        and btn_kind != "slot"
+        and direct_slot_updates.get("quote_inr") is None
+    )
+    has_audit_subject = bool(
+        slots.get("procedure_id")
+        or slots.get("procedure")
+        or slots.get("quote_inr") is not None
+        or slots.get("medicines")
+        or doc_data
+    )
+    profile_only_without_topic = bool(
+        not image_bytes
+        and not has_existing_audit
+        and not has_audit_subject
+        and btn_kind != "slot"
+        and not slots.get("hospital_name")
+        and response_mode in {"run_or_update_audit", "collect_missing_context"}
+    )
 
     if image_bytes:
         effective_mode = (
@@ -1142,7 +1303,15 @@ def run_turn(
             if (not is_opd_only and missing_core and len(asked_slots) < 2)
             else "run_or_update_audit"
         )
-    elif response_mode == "direct_conversation":
+    elif profile_only_without_topic:
+        effective_mode = "direct_conversation"
+        if parsed_dict is not None:
+            parsed_dict["needs_clarification"] = True
+            if not parsed_dict.get("clarifying_question_topic"):
+                parsed_dict["clarifying_question_topic"] = (
+                    "what help they need (hospital estimate audit, medicine prices, or scheme check)"
+                )
+    elif answering_clarification or response_mode == "direct_conversation":
         effective_mode = "direct_conversation"
     elif response_mode == "collect_missing_context":
         effective_mode = (
@@ -1270,6 +1439,7 @@ def run_turn(
         updated_history.append({"role": "user", "text": effective_query[:500]})
         updated_history.append({"role": "assistant", "text": wa_text[:700]})
         next_stage = "FOLLOW_UP" if has_existing_audit else current_stage
+        next_pending_action = "clarification" if needs_clarification else None
         saved = store.save_session(
             phone,
             stage=next_stage,
@@ -1277,7 +1447,7 @@ def run_turn(
             asked_slots=asked_slots,
             pending_slot=None,
             update_pending_slot=True,
-            pending_action=None,
+            pending_action=next_pending_action,
             update_pending_action=True,
             history=updated_history,
             disclaimer_shown=True,
@@ -1294,7 +1464,7 @@ def run_turn(
             "slots": saved["slots"],
             "asked_slots": asked_slots,
             "pending_slot": None,
-            "pending_action": None,
+            "pending_action": next_pending_action,
             "completed_actions": completed_actions,
             "covered_topics": covered_topics,
             "hospital_verification": hospital_verification,

@@ -66,14 +66,55 @@ _PHONE_RE = re.compile(r"(?<!\d)(?:1800[-\s]?\d{3}[-\s]?\d{3,4}|\+?91[-\s]?[6-9]
 # Negation / caveat window before an empanelment assertion
 _EMPANEL_CAVEAT_RE = re.compile(
     r"\b(not|cannot|can't|couldn't|unable|unverified|confirm|check|verify|whether|if|"
-    r"ask|unclear|don't know|do not know|not listed|not in|नहीं|पुष्टि|जाँच|तपासा|ಪರಿಶೀಲಿಸಿ|ચકાસો)\b",
+    r"ask|unclear|don't know|do not know|not listed|not in|visit an?|at any|at an?|"
+    r"नहीं|पुष्टि|जाँच|तपासा|ಪರಿಶೀಲಿಸಿ|ચકાસો)\b",
     re.IGNORECASE,
 )
 
-# Positive empanelment claim phrasing (when hospital_verified is False)
-_POSITIVE_EMPANEL_RE = re.compile(
-    r"\b(is|are)\s+(?:an?\s+)?(?:officially\s+|already\s+|confirmed\s+)?(?:empanelled|empaneled|covered|eligible)\s+"
-    r"(?:under|for|with)\s+(?:pm-?jay|ayushman|mjpjay|ab-?ark|pmjay-?ma|cashless)",
+# Generic sentence splitter across English & Indic scripts
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?।])\s+|\n+")
+
+# Strong hospital-empanelment assertion (always refers to a hospital)
+_STRONG_EMPANEL_CLAIM_RE = re.compile(
+    r"\b(?:is|are)\s+(?:an?\s+)?(?:officially\s+|already\s+|confirmed\s+)?"
+    r"(?:empanelled|empaneled|network\s+hospital)\b|"
+    r"\baccepts?\s+(?:pm-?jay|ayushman|mjpjay|ab-?ark|pmjay-?ma|cashless)\b|"
+    r"(?:पैनलबद्ध|एम्पैनल्ड)\s+है",
+    re.IGNORECASE,
+)
+
+# Broader covered/eligible phrasing — only treated as a hospital empanelment claim
+# when the SAME sentence actually refers to a hospital (never procedures like "dialysis is covered")
+_COVERED_ELIGIBLE_CLAIM_RE = re.compile(
+    r"\b(?:is|are)\s+(?:officially\s+|already\s+|confirmed\s+)?(?:covered|eligible)\s+"
+    r"(?:under|for|with)\s+(?:pm-?jay|ayushman|mjpjay|ab-?ark|pmjay-?ma|cashless)\b",
+    re.IGNORECASE,
+)
+
+_HOSPITAL_SUBJECT_RE = re.compile(
+    r"\b(?:hospital|clinic|nursing\s+home|medical\s+centre|medical\s+center|healthcare\s+center|"
+    r"your\s+hospital|this\s+hospital|the\s+hospital)\b|"
+    r"(?:अस्पताल|हॉस्पिटल|आस्पत्रे|હોસ્પિટલ)",
+    re.IGNORECASE,
+)
+
+_GENERIC_EMPANELLED_HOSPITALS_RE = re.compile(
+    r"\b(?:at|an?|any|nearby|verified|govt|government)\s+(?:pm-?jay\s+|ayushman\s+)?empanelled\s+hospitals?\b|"
+    r"\bempanelled\s+hospitals\b",
+    re.IGNORECASE,
+)
+
+# Unqualified personal eligibility assertion when ration/Ayushman card isn't verified
+_UNQUALIFIED_PERSONAL_ELIG_RE = re.compile(
+    r"(?:\b(?:you|patient|he|she|they|family)\s+(?:are|is)\s+(?:already\s+)?eligible\s+(?:under|for)\b|"
+    r"(?:^|[:\-–•*]\s*)eligible\s+(?:under|for)\s+(?:maharashtra\s+|karnataka\s+|gujarat\s+)?(?:mjpjay|pm-?jay|ab-?ark|pmjay-?ma))",
+    re.IGNORECASE,
+)
+
+_ELIG_QUALIFIER_RE = re.compile(
+    r"\b(?:may|might|could|potentially|potential|if|subject\s+to|confirm|verify|check|"
+    r"who\s+qualifies|ration\s+card|yellow|orange|white|bpl|apl|income|70\+|70\s+years|senior|"
+    r"vay\s+vandana|ayushman\s+mitra)\b",
     re.IGNORECASE,
 )
 
@@ -336,31 +377,77 @@ def verify_reply_claims(
             )
             break
 
-    # 6. False hospital empanelment assertion when hospital_verified is False
+    # 6. Sentence-level subject-aware hospital empanelment guard (when hospital_verified is False)
     hv = hospital_verification or {}
+    sentences = [s.strip() for s in _SENTENCE_SPLIT_RE.split(combined) if s.strip()]
     if not hv.get("hospital_verified"):
-        for m in _POSITIVE_EMPANEL_RE.finditer(combined):
-            window_start = max(0, m.start() - 60)
-            preceding = combined[window_start : m.start()]
-            # Allow statements clearly referring to verified nearby hospitals from KB
-            nearby_names = [
-                str(h.get("name") or "").lower()
-                for h in (
-                    (verified_context.get("eligibility_result") or {}).get("nearby_hospitals")
-                    or (verified_context.get("kb_facts") or {}).get("nearby_hospitals")
-                    or []
-                )
-                if h.get("name")
-            ]
-            mentions_verified_nearby = any(
-                nm[:10] in preceding.lower() for nm in nearby_names if len(nm) >= 6
+        nearby_names = [
+            str(h.get("name") or "").lower()
+            for h in (
+                (verified_context.get("eligibility_result") or {}).get("nearby_hospitals")
+                or (verified_context.get("kb_facts") or {}).get("nearby_hospitals")
+                or []
             )
-            if not _EMPANEL_CAVEAT_RE.search(preceding) and not mentions_verified_nearby:
+            if h.get("name")
+        ]
+        queried_hosp = str(hv.get("hospital_name") or "").strip().lower()
+        for sent in sentences:
+            sent_lower = sent.lower()
+            if _EMPANEL_CAVEAT_RE.search(sent):
+                continue
+            if _GENERIC_EMPANELLED_HOSPITALS_RE.search(sent) and (not queried_hosp or queried_hosp not in sent_lower):
+                continue
+            mentions_verified_nearby = any(
+                nm[:10] in sent_lower for nm in nearby_names if len(nm) >= 6
+            )
+            if mentions_verified_nearby:
+                continue
+
+            strong_match = _STRONG_EMPANEL_CLAIM_RE.search(sent)
+            covered_match = _COVERED_ELIGIBLE_CLAIM_RE.search(sent)
+            refers_to_hospital = bool(
+                _HOSPITAL_SUBJECT_RE.search(sent)
+                or (queried_hosp and len(queried_hosp) >= 4 and queried_hosp in sent_lower)
+            )
+            matched_phrase = (
+                strong_match.group(0)
+                if strong_match
+                else (covered_match.group(0) if (covered_match and refers_to_hospital) else None)
+            )
+            if matched_phrase:
                 violations.append(
                     {
                         "type": "unverified_hospital_empanelment",
                         "detail": (
-                            f"Asserted empanelment ('{m.group(0)}') while hospital_verified is False."
+                            f"Asserted hospital empanelment ('{matched_phrase}') while hospital_verified is False."
+                        ),
+                    }
+                )
+                break
+
+    # 7. Unqualified personal eligibility over-claim guard (unless 70+ universal or card confirmed)
+    patient_slots = (
+        verified_context.get("patient_slots")
+        or (verified_context.get("session_memory") or {}).get("known_slots")
+        or {}
+    )
+    age_val = patient_slots.get("age")
+    is_universal_senior = isinstance(age_val, (int, float)) and age_val >= 70
+    card_confirmed = bool(
+        patient_slots.get("has_ayushman_card") is True
+        or patient_slots.get("ration_card") is True
+        or patient_slots.get("ration_card_type")
+    )
+    if not is_universal_senior and not card_confirmed:
+        for sent in sentences:
+            m_elig = _UNQUALIFIED_PERSONAL_ELIG_RE.search(sent)
+            if m_elig and not _ELIG_QUALIFIER_RE.search(sent):
+                violations.append(
+                    {
+                        "type": "overconfident_eligibility_claim",
+                        "detail": (
+                            f"Asserted confirmed eligibility ('{m_elig.group(0).strip()}') without "
+                            "stating the required ration card / income verification condition."
                         ),
                     }
                 )

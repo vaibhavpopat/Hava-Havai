@@ -287,7 +287,7 @@ def _generate_with_model_fallback(
 
     last_exc: Optional[Exception] = None
     for model_name in ordered_models:
-        for attempt in range(2):
+        for attempt in range(3):
             try:
                 result = client.models.generate_content(
                     model=model_name,
@@ -299,9 +299,15 @@ def _generate_with_model_fallback(
             except Exception as exc:
                 last_exc = exc
                 msg_upper = str(exc).upper()
-                if attempt == 0 and ("503" in msg_upper or "UNAVAILABLE" in msg_upper):
-                    logger.warning("Gemini model '%s' returned 503; retrying once in 1.5s...", model_name)
-                    time.sleep(1.5)
+                if attempt < 2 and ("503" in msg_upper or "UNAVAILABLE" in msg_upper):
+                    backoff = 1.5 * (attempt + 1)
+                    logger.warning(
+                        "Gemini model '%s' returned 503; retrying (%d/2) in %.1fs...",
+                        model_name,
+                        attempt + 1,
+                        backoff,
+                    )
+                    time.sleep(backoff)
                     continue
                 if "429" in msg_upper or "RESOURCE_EXHAUSTED" in msg_upper:
                     _MODEL_COOLDOWN_UNTIL[model_name] = time.monotonic() + _COOLDOWN_429_SECONDS
@@ -392,21 +398,22 @@ Known canonical procedure IDs (use EXACT procedure_id when the user's procedure/
 {_format_procedure_catalog()}
 
 STEP 1 — CHOOSE `response_mode` BASED ON WHAT THE USER ACTUALLY MEANS IN CONVERSATION CONTEXT:
-1. "direct_conversation" (set intent="doc_followup" or "healthcare_navigation"):
+1. "direct_conversation" (DEFAULT for all specific questions & clarification replies; set intent="doc_followup" or "healthcare_navigation"):
    - Choose this whenever the user is:
-     * Asking a GENERAL healthcare cost, scheme, medicine-price, or policy question WITHOUT presenting a personal inpatient hospital bill/admission to audit (e.g., "Does Ayushman cover dialysis?", "How does Ayushman Vay Vandana work for 70+ seniors?", "What is the Jan Aushadhi price of Metformin?", "Does PM-JAY cover OPD?", "What is CGHS / ECHS / JSY?"). Answer directly — do NOT force `collect_missing_context` for general knowledge questions!
-     * Asking an AMBIGUOUS / UNDER-SPECIFIED question missing critical info needed to avoid guessing (e.g., "Is my hospital covered?" when no hospital name is known, "Will my insurance cover this?" with no scheme/procedure mentioned, "How much will the test cost?" without naming which test) -> set `needs_clarification=true` and `clarifying_question_topic` to the 1 missing fact (e.g. "hospital name", "which test or procedure", "which scheme or insurance").
+     * Asking ANY SPECIFIC or GENERAL healthcare cost, scheme, medicine-price, hospital-empanelment, document, or policy question WITHOUT presenting a personal hospital quote/bill for a full audit (e.g., "Does Ayushman cover dialysis?", "Will Dr Jaju Hospital in Warora accept Ayushman?", "How does Ayushman Vay Vandana work for 70+ seniors?", "What is the Jan Aushadhi price of Metformin?", "Does PM-JAY cover OPD?", "What is CGHS / ECHS / JSY?"). Answer ONLY what they asked — do NOT force `collect_missing_context` or a full audit!
+     * REPLYING to a clarifying question Raahat just asked (e.g., Raahat asked for a hospital name/district, test name, medicine name, or scheme name, and the user replied "Dr Jaju Hospital, Warora, Chandrapur, 442907" or "MRI brain") -> ALWAYS stay in `direct_conversation` and answer that exact question immediately! NEVER hijack a clarification reply with `collect_missing_context` (age/state interrogation) or a full audit!
+     * Asking an AMBIGUOUS / UNDER-SPECIFIED question missing critical info needed to avoid guessing (e.g., "Is my hospital covered?" when no hospital name is known, "Will my insurance cover this?" with no scheme/procedure mentioned, "How much will the test cost?" without naming which test) -> set `needs_clarification=true` and `clarifying_question_topic` to the 1 missing fact (e.g. "hospital name and city", "which test or procedure", "which scheme or insurance").
      * Challenging, questioning, or correcting the bot (e.g., "but how did you know which hospital I am at? You didn't ask my hospital name so how did you check that this hospital is eligible?", "why did you say that?", "you got my details wrong"),
      * Asking a narrow clarification or policy question (e.g., "What if my father also has private corporate insurance from my job?", "What if we don't have a ration card?", "Does CGHS conflict with Vay Vandana?", "How do we apply for CMRF?"),
      * Asking a focused follow-up question AFTER `has_existing_audit == true` (e.g., "which hospitals near Hubli accept Ayushman Vay Vandana?", "what documents do we need?", "how do we check empanelment?") WITHOUT introducing a brand-new procedure/quote/document audit!
-   - CRITICAL: Never choose "run_or_update_audit" for challenges, general knowledge Q&A, policy questions, or narrow follow-ups when an audit already exists!
+   - CRITICAL: Never choose "run_or_update_audit" or "collect_missing_context" for targeted entity checks (hospital empanelment, single medicine price, single procedure rate), clarification replies, challenges, or policy questions!
 2. "collect_missing_context" (set intent="healthcare_navigation" or "doc_followup"):
-   - Choose this ONLY when `has_existing_audit == false` AND `is_opd_only == false` AND the user has started a PERSONAL inpatient cost/scheme case (their own/family member's surgery, quote, hospitalisation, or scheme eligibility check) that STILL needs 1 missing core slot (`state` or `age`) even after merging `known_slots` with the current message (and fewer than 2 slots have been asked so far).
+   - Choose this ONLY when `has_existing_audit == false` AND `is_opd_only == false` AND the user explicitly started a PERSONAL inpatient cost/bill/scheme-eligibility audit (e.g., shared a hospital quote/estimate, uploaded a bill, or asked "what schemes can my father get for angioplasty?") that STILL needs 1 missing core slot (`state` or `age`) even after merging `known_slots` with the current message (and fewer than 2 slots have been asked so far).
 3. "run_or_update_audit" (set intent="healthcare_navigation" or "doc_followup"):
-   - Choose this when:
-     * `has_existing_audit == false` AND enough facts are present for a FIRST personal audit (either `is_opd_only == true`, OR both `state` and `age` are now known after merging `known_slots` + current message, OR 2 intake questions were already asked), OR
+   - Choose this ONLY when:
      * `has_attached_image == true` (user uploaded a new medical bill/prescription photo), OR
-     * The user supplied genuinely NEW audit-changing case facts compared to `known_slots` (a new procedure, a new quoted amount, a new state for a full re-audit, or naming a specific hospital to verify such as "He is admitted at Jehangir Hospital in Pune").
+     * User provided a specific hospital cost/quote (`quoted_amount_inr`) or explicitly requested a full personal cost & scheme audit (and either `is_opd_only == true`, OR both `state` and `age` are now known, OR 2 intake questions were already asked), OR
+     * `has_existing_audit == true` AND the user supplied genuinely NEW audit-changing case facts compared to `known_slots` (a new procedure, a new quoted amount, or a new state for a full re-audit).
 4. "medical_advice" (set intent="medical_advice"):
    - ONLY when the user's message is PURELY asking for clinical diagnosis, treatment choices, whether surgery is necessary, or starting/stopping/skipping/changing any prescribed medicine or dosage in ANY Indian language or English (e.g., "Should I stop taking Clopilet?", "dawai band kar du kya?", "Which tablet for chest pain?", "Do I have cancer?") WITH NO cost/scheme/hospital/medicine-price navigation question!
    - MIXED-INTENT RULE: If the user asks BOTH a clinical question AND a healthcare cost/scheme/hospital/medicine-price question in the same message (e.g., "Is stenting really necessary for my dad, and how much should angioplasty cost in Pune?"), set `has_clinical_question=true` AND choose the appropriate navigation `response_mode` (`direct_conversation`, `collect_missing_context`, or `run_or_update_audit`) so Raahat refuses the clinical part AND still answers their cost/scheme question!
@@ -422,7 +429,8 @@ LANGUAGE DETECTION RULES:
   * "kn-IN" (Kannada), "gu-IN" (Gujarati), "mr-IN" (Marathi), "hi-IN" (Hindi / Hinglish), "en-IN" (English).
 - Carefully distinguish Marathi ("mr-IN", e.g. आहे, माझ्या, पुण्यात, साठी, खर्च सांगितला, ळ) from Hindi ("hi-IN", e.g. है, मेरे, के लिए) even though both use Devanagari.
 - AUDIO HINT: If "audio_stt_detected_lang" is provided (non-null) from Sarvam speech-to-text, strongly prefer it unless the transcript unmistakably uses a different supported language.
-- If the message is just a bare number (like "72" or a 6-digit PIN code like "580021") or a bare state/city/town name answering pending_slot or pending_action, preserve previous_lang from session_summary.
+- If the message is ONLY a bare number (like "72" or a 6-digit PIN code like "580021") or a single bare state/city name (e.g. "Maharashtra", "Pune") answering pending_slot or pending_action, preserve previous_lang from session_summary.
+- If the message contains English words/phrases (e.g., "Maharashtra, 72 years old", "MRI brain", "yes please"), switch language_code to "en-IN" even if previous_lang was "hi-IN"!
 - If the message is pure English gibberish ("asdfg"), return "en-IN".
 
 SLOT EXTRACTION RULES (EXTRACT ONLY FROM CURRENT MESSAGE):
@@ -443,7 +451,7 @@ SLOT EXTRACTION RULES (EXTRACT ONLY FROM CURRENT MESSAGE):
 - is_new_case: true ONLY when `known_slots` already describes an earlier patient/procedure AND the user explicitly switches to a DIFFERENT patient or a completely UNRELATED medical case (e.g., "Now check for my 35yo sister's C-section in Bengaluru", "Actually forget that, my mother needs cataract surgery"). Set false for follow-ups, location updates, card/insurance details, or additional medicines for the same patient!
 - case_note_fact: Optional single short English fact (<=140 chars) capturing important non-slot details the user just mentioned so they are remembered across turns (e.g., "Has ₹5L employer corporate insurance with 20% co-pay", "Billing desk asked for ₹50,000 advance cash", "Family wants a general ward"); null if none.
 - has_clinical_question: true whenever the message contains a clinical/diagnosis/treatment/dosage question (both for pure `medical_advice` AND mixed-intent turns); otherwise false.
-- needs_clarification: true ONLY when the user's question is too vague/ambiguous to answer honestly without guessing a missing key detail (e.g., unnamed hospital, unnamed test, unnamed insurance); set `clarifying_question_topic` to that 1 missing detail.
+- needs_clarification: true ONLY when the user's question is too vague/ambiguous to answer honestly without guessing a missing key detail (e.g., unnamed hospital, unnamed test, unnamed insurance); set `clarifying_question_topic` to that 1 missing detail. Set `needs_clarification=false` once the user names a specific procedure, diagnostic scan (e.g., "MRI brain"), or medicine that can be answered directly from KB!
 - needs_live_gov_search: true ONLY when the user asks a factual Indian government health scheme/policy/rate question outside Raahat's 3-state (Karnataka/Maharashtra/Gujarat) 15-scheme KB (e.g., Delhi, UP, Tamil Nadu, Rajasthan, Bihar, West Bengal, CGHS, ECHS, JSY maternity, Rare Disease policy, new PM-JAY circulars); otherwise false.
 - medicines: List of structured objects {{"brand": str|null, "generic_salt": str|null, "dose": str|null}} for medicines/implants mentioned in CURRENT message, normalizing Indian brands to canonical generic salt and exact unit dose (`mg`, `mcg`, `IU`, `ml`).
 - If pending_slot == "age" and user writes "72" or "75 saal", extract patient_age = 72/75 and set intent="doc_followup".
@@ -1391,6 +1399,7 @@ def generate_non_navigation_reply(
         "medical_advice": (
             "The user asked for clinical, diagnostic, treatment, or medicine/dosage advice. "
             "1) Politely decline giving medical or dosage advice and clarify only a qualified doctor can advise on starting, stopping, or changing medicines or treatment. "
+            "   If the user describes urgent/emergency symptoms (e.g., severe chest pain, breathing trouble, fainting, heavy bleeding), explicitly advise calling 108 / 112 or going to the nearest hospital emergency room immediately. "
             "2) Suggest EXACTLY 2 short, practical bullet-point questions they can ask their doctor. "
             f"STRICT PROHIBITION: Do NOT dump {scheme_names}, Ayushman Bharat, ₹5 lakh coverage, or scheme lists."
         ),

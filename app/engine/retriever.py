@@ -22,6 +22,7 @@ from app.engine.eligibility import (
     get_compact_policy_facts,
     get_focus_states,
     get_handoff_links,
+    resolve_indian_pincode,
 )
 from app.engine.playbooks import PLAYBOOKS_DB
 
@@ -230,16 +231,20 @@ def retrieve_conversational_kb_context(
     matched_hospitals: List[Dict[str, Any]] = []
     if existing_eligibility and existing_eligibility.get("nearby_hospitals"):
         matched_hospitals = list(existing_eligibility["nearby_hospitals"])[:4]
-    elif _HOSPITAL_QUERY_RE.search(user_query or "") and (
+    elif (_HOSPITAL_QUERY_RE.search(user_query or "") or hospital_verification.get("hospital_name")) and (
         resolved_state or resolved_district or slots.get("pincode") or (slots.get("lat") is not None)
     ):
+        pin_state, pin_dist = resolved_state, resolved_district
+        if slots.get("pincode") and (not pin_state or not pin_dist):
+            p_st, p_dt = resolve_indian_pincode(slots.get("pincode"))
+            pin_state = pin_state or p_st
+            pin_dist = pin_dist or p_dt
         matched_hospitals = find_empanelled_hospitals(
-            state=resolved_state,
-            district=resolved_district,
-            procedure_category=(matched_proc or {}).get("category"),
+            state=pin_state,
+            district=pin_dist,
+            specialty=(matched_proc or {}).get("specialty") or (matched_proc or {}).get("category"),
             lat=slots.get("lat"),
             lng=slots.get("lng"),
-            pincode=slots.get("pincode"),
             limit=4,
         )
 

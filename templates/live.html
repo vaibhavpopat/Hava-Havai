@@ -207,7 +207,12 @@
       let toastTimer;
 
       const esc = (value) => String(value || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-      const formatWa = (value) => esc(value).replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>').replace(/_([^_\n]+)_/g, '<em>$1</em>').replace(/\n/g, '<br>');
+      const formatWa = (value) => esc(value)
+        .replace(/^[ \t]*[\*\-][ \t]+/gm, '• ')
+        .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>')
+        .replace(/(^|[\s(])_([^_\n]+)_(?=[\s.,!?;:)]|$)/g, '$1<em>$2</em>')
+        .replace(/\n/g, '<br>');
       const nowLabel = () => new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
       function addBubble(text, who='bot', opts={}) {
         const bubble = document.createElement('div');

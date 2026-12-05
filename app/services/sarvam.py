@@ -245,6 +245,8 @@ def sarvam_stt_sync(
     if not audio_bytes:
         return "", "hi-IN"
 
+    clean_mime = (mime_type or "audio/ogg").split(";", 1)[0].strip().lower() or "audio/ogg"
+
     def _fallback_to_gemini(reason: str) -> Tuple[str, str]:
         logger.warning(
             "Sarvam STT unavailable (%s); falling back to Gemini audio transcription (%s).",
@@ -256,7 +258,7 @@ def sarvam_stt_sync(
             return "", "hi-IN"
         from app.services.llm_gemini import transcribe_audio_gemini
 
-        return transcribe_audio_gemini(audio_bytes, settings, mime_type=mime_type)
+        return transcribe_audio_gemini(audio_bytes, settings, mime_type=clean_mime)
 
     if not settings.sarvam_api_key:
         return _fallback_to_gemini("SARVAM_API_KEY not configured")
@@ -264,7 +266,7 @@ def sarvam_stt_sync(
     client = _get_client(settings)
     try:
         resp = client.speech_to_text.transcribe(
-            file=(filename, audio_bytes, mime_type),
+            file=(filename, audio_bytes, clean_mime),
             model=settings.sarvam_stt_model,
             mode="codemix",
             language_code="unknown",

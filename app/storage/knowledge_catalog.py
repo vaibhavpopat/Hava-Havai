@@ -63,11 +63,14 @@ class KnowledgeCatalog:
         )
         items: List[tuple[Any, ...]] = []
         source_items: List[tuple[Any, ...]] = []
+        metadata_items: List[tuple[Any, ...]] = []
         for filename, collection, category in specs:
             file_path = data_dir / filename
             if not file_path.exists():
                 continue
             document = json.loads(file_path.read_text(encoding="utf-8"))
+            if isinstance(document.get("metadata"), dict):
+                metadata_items.append((category, Jsonb(document["metadata"])))
             for item in document.get(collection, []):
                 if not isinstance(item, dict):
                     continue
@@ -88,6 +91,8 @@ class KnowledgeCatalog:
                     item.get("district"), item.get("source_id"), verified_at, expires_at,
                     status, self._search_text(item), Jsonb(item), "legacy_json"))
         with self.connect() as conn:
+            if metadata_items:
+                conn.executemany("INSERT INTO kb_catalog_metadata (category,payload) VALUES (%s,%s) ON CONFLICT(category) DO NOTHING", metadata_items)
             if source_items:
                 conn.executemany("""INSERT INTO kb_sources
                     (source_id,name,publisher,base_domain,source_url,jurisdiction_code,jurisdiction_scope,source_type,categories,trust_level)
@@ -111,10 +116,12 @@ class KnowledgeCatalog:
             str(item.get("publisher") or ""), str(item.get("base_domain") or ""), str(item.get("url") or ""),
             code, scope, source_type, list(item.get("categories") or []), trust)
 
-    def load(self, category: str) -> List[Dict[str, Any]]:
+    def load(self, category: str) -> Dict[str, Any]:
         with self.connect() as conn:
+            meta = conn.execute("SELECT payload FROM kb_catalog_metadata WHERE category=%s", (category,)).fetchone()
             rows = conn.execute("SELECT payload FROM kb_catalog_records WHERE category=%s AND is_active=TRUE ORDER BY name", (category,)).fetchall()
-        return [dict(row["payload"]) for row in rows]
+        collection = {"scheme":"schemes", "hospital":"hospitals", "medicine":"medicines", "procedure":"procedures", "playbook":"playbooks", "source":"sources"}.get(category, category + "s")
+        return {"metadata": dict(meta["payload"]) if meta else {}, collection: [dict(row["payload"]) for row in rows]}
 
     def search(self, category: str, *, state: Optional[str] = None, district: Optional[str] = None,
         query: Optional[str] = None, limit: int = 100) -> List[Dict[str, Any]]:
@@ -181,4 +188,4 @@ def get_catalog() -> KnowledgeCatalog:
 
 
 def load_catalog(category: str) -> Dict[str, Any]:
-    return {"metadata": {"source": "postgresql"}, category + "s": get_catalog().load(category)}
+    return get_catalog().load(category)

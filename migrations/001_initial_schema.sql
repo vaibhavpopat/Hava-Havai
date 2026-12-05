@@ -85,6 +85,12 @@ CREATE TABLE IF NOT EXISTS kb_evidence (
 CREATE INDEX IF NOT EXISTS kb_evidence_status_expiry_idx ON kb_evidence (verification_status, expires_at);
 CREATE INDEX IF NOT EXISTS kb_evidence_source_idx ON kb_evidence (source_id, fetched_at DESC);
 
+CREATE TABLE IF NOT EXISTS kb_catalog_metadata (
+    category TEXT PRIMARY KEY,
+    payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS kb_catalog_records (
     record_id TEXT PRIMARY KEY,
     category TEXT NOT NULL,

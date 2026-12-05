@@ -52,6 +52,37 @@ FROM kb_jurisdictions ON CONFLICT (category,jurisdiction_code) DO NOTHING;
 INSERT INTO kb_coverage_matrix (category,jurisdiction_code,coverage_status,notes)
 SELECT 'crowdfunding', code, 'source_discovery', 'Commercial platforms require first-party terms, fees, eligibility, and policy verification.'
 FROM kb_jurisdictions ON CONFLICT (category,jurisdiction_code) DO NOTHING;
+-- Link each jurisdiction's coverage row to the official national source registries.
+-- Statuses remain partial/source_discovery until jurisdictional records are actually ingested and checked.
+UPDATE kb_coverage_matrix
+SET source_ids = ARRAY(SELECT DISTINCT ref FROM unnest(source_ids || ARRAY['nha_pmjay','myscheme_gov']::text[]) AS refs(ref)),
+    notes = CASE WHEN COALESCE(notes, '') LIKE '%national sources linked%' THEN notes
+                 ELSE concat_ws(' ', notes, 'Official national sources linked; state and UT scheme records still need jurisdiction-level verification.') END,
+    updated_at = now()
+WHERE category = 'schemes'
+  AND (NOT source_ids @> ARRAY['nha_pmjay','myscheme_gov']::text[] OR COALESCE(notes, '') NOT LIKE '%national sources linked%');
+
+UPDATE kb_coverage_matrix
+SET source_ids = ARRAY(SELECT DISTINCT ref FROM unnest(source_ids || ARRAY['nha_hospitals','abdm_hfr']::text[]) AS refs(ref)),
+    notes = CASE WHEN COALESCE(notes, '') LIKE '%national directories linked%' THEN notes
+                 ELSE concat_ws(' ', notes, 'NHA HEM 2.0 and ABDM HFR national directories linked; hospital records still need authorized intake and current empanelment verification.') END,
+    updated_at = now()
+WHERE category = 'hospitals'
+  AND (NOT source_ids @> ARRAY['nha_hospitals','abdm_hfr']::text[] OR COALESCE(notes, '') NOT LIKE '%national directories linked%');
+
+UPDATE kb_coverage_matrix
+SET source_ids = ARRAY(SELECT DISTINCT ref FROM unnest(source_ids || ARRAY['pmbi_janaushadhi','nppa_india','hll_amrit']::text[]) AS refs(ref)),
+    updated_at = now()
+WHERE category = 'medicine_access'
+  AND NOT source_ids @> ARRAY['pmbi_janaushadhi','nppa_india','hll_amrit']::text[];
+
+UPDATE kb_coverage_matrix
+SET source_ids = ARRAY(SELECT DISTINCT ref FROM unnest(source_ids || ARRAY['milaap_crowdfund']::text[]) AS refs(ref)),
+    notes = CASE WHEN COALESCE(notes, '') LIKE '%platform source linked%' THEN notes
+                 ELSE concat_ws(' ', notes, 'National platform source linked; each platform fee, eligibility, and terms still need first-party verification.') END,
+    updated_at = now()
+WHERE category = 'crowdfunding'
+  AND (NOT source_ids @> ARRAY['milaap_crowdfund']::text[] OR COALESCE(notes, '') NOT LIKE '%platform source linked%');
 CREATE INDEX IF NOT EXISTS kb_coverage_status_idx ON kb_coverage_matrix (category,coverage_status,jurisdiction_code);
 
 CREATE TABLE IF NOT EXISTS kb_sources (

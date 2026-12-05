@@ -94,7 +94,7 @@ class SessionStore:
         schema_path = Path(__file__).resolve().parents[2] / "migrations" / "001_initial_schema.sql"
         schema_sql = schema_path.read_text(encoding="utf-8")
         with self._connect() as conn:
-            for statement in schema_sql.split(";"):
+            for statement in [schema_sql]:
                 if statement.strip():
                     conn.execute(statement)
 

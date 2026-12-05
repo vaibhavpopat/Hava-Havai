@@ -80,7 +80,6 @@ class KnowledgeCatalog:
                     continue
                 if category == "source":
                     source_items.append(self._source_values(item))
-                    continue
                 record_id = self._record_id(category, item)
                 name = str(item.get("name") or item.get("canonical_name") or item.get("generic_salt") or item.get("id") or record_id)
                 state = item.get("state")

@@ -55,7 +55,7 @@ logging.basicConfig(
 logger = logging.getLogger("havai")
 
 settings = get_settings()
-store = SessionStore(settings.sqlite_db_path)
+store = SessionStore(settings.database_url)
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 app = FastAPI(title="Raahat — Hybrid Sarvam Voice + Gemini Healthcare Navigator")

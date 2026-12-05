@@ -802,6 +802,7 @@ def run_matrix(
 
     total_turns = 0
     passed_turns = 0
+    latencies: List[float] = []
 
     for j in selected:
         tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
@@ -813,6 +814,7 @@ def run_matrix(
             for idx, turn in enumerate(j.turns, start=1):
                 total_turns += 1
                 img_bytes, img_mime = _load_attachment(turn.attachment)
+                t0 = time.perf_counter()
                 try:
                     res = run_turn(
                         phone=phone,
@@ -835,13 +837,16 @@ def run_matrix(
                     errs = [f"runtime_error: {type(exc).__name__}"]
                 else:
                     errs = turn.checker(res) if turn.checker else []
+                elapsed_s = round(time.perf_counter() - t0, 2)
+                latencies.append(elapsed_s)
+
                 verdict = "PASS" if not errs else "DIFF: " + "; ".join(errs)
                 if not errs:
                     passed_turns += 1
 
                 meta_line = (
                     f"[mode={res.get('response_mode')} | lang={res.get('lang_code')} | "
-                    f"clarify={bool(res.get('needs_clarification'))} | "
+                    f"time={elapsed_s:.2f}s | clarify={bool(res.get('needs_clarification'))} | "
                     f"verifier_ok={(res.get('verification') or {}).get('ok', 'n/a')} | "
                     f"repaired={(res.get('verification') or {}).get('retried', False)}]"
                 )
@@ -894,9 +899,18 @@ def run_matrix(
             if os.path.exists(tmp.name):
                 os.unlink(tmp.name)
 
+    avg_lat = round(sum(latencies) / len(latencies), 2) if latencies else 0.0
+    sorted_lat = sorted(latencies)
+    p50_lat = sorted_lat[len(sorted_lat) // 2] if sorted_lat else 0.0
     md_lines.append("")
-    md_lines.append(f"**Batch Score:** `{passed_turns}/{total_turns}` turns passed automated diff checks (`0` Sarvam credits).")
-    print(f"\nMATRIX SCORE ({label}): {passed_turns}/{total_turns} turns PASSED (0 Sarvam credits)")
+    md_lines.append(
+        f"**Batch Score:** `{passed_turns}/{total_turns}` turns passed automated diff checks "
+        f"| **Avg Latency:** `{avg_lat:.2f}s` | **Median (p50):** `{p50_lat:.2f}s` (`0` Sarvam credits)."
+    )
+    print(
+        f"\nMATRIX SCORE ({label}): {passed_turns}/{total_turns} turns PASSED "
+        f"| Avg={avg_lat:.2f}s | p50={p50_lat:.2f}s (0 Sarvam credits)"
+    )
 
     if md_out:
         Path(md_out).parent.mkdir(parents=True, exist_ok=True)

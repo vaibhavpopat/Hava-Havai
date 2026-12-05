@@ -238,18 +238,27 @@ def _format_state_scheme_codes() -> str:
 # ---------- INTERNAL CLIENT & TRANSIENT-ERROR FALLBACK HELPER ----------
 
 
+_CLIENT_CACHE: Dict[str, genai.Client] = {}
+
+
 def _get_client(settings: Settings) -> genai.Client:
     if not settings.gemini_api_key:
         raise RuntimeError("GEMINI_API_KEY is not configured in .env")
-    return genai.Client(
+    cached = _CLIENT_CACHE.get(settings.gemini_api_key)
+    if cached is not None:
+        return cached
+    client = genai.Client(
         api_key=settings.gemini_api_key,
         http_options=types.HttpOptions(timeout=18000),
     )
+    _CLIENT_CACHE[settings.gemini_api_key] = client
+    return client
 
 
 _MODEL_COOLDOWN_UNTIL: Dict[str, float] = {}
-_COOLDOWN_429_SECONDS = 300.0   # 5 minutes for quota-exhausted models
-_COOLDOWN_404_SECONDS = 1800.0  # 30 minutes for unavailable/not-found models
+_COOLDOWN_429_SECONDS = 300.0        # 5 minutes for per-minute quota
+_COOLDOWN_429_DAILY_SECONDS = 3600.0 # 60 minutes for PerDay / limit:0 quota
+_COOLDOWN_404_SECONDS = 1800.0       # 30 minutes for unavailable/not-found models
 
 
 def reset_model_cooldowns() -> None:
@@ -310,11 +319,13 @@ def _generate_with_model_fallback(
                     time.sleep(backoff)
                     continue
                 if "429" in msg_upper or "RESOURCE_EXHAUSTED" in msg_upper:
-                    _MODEL_COOLDOWN_UNTIL[model_name] = time.monotonic() + _COOLDOWN_429_SECONDS
+                    is_daily = "PERDAY" in msg_upper or "LIMIT: 0" in msg_upper or "PER DAY" in msg_upper
+                    cd = _COOLDOWN_429_DAILY_SECONDS if is_daily else _COOLDOWN_429_SECONDS
+                    _MODEL_COOLDOWN_UNTIL[model_name] = time.monotonic() + cd
                     logger.warning(
                         "Gemini model '%s' hit 429 quota (cooling down %ds); trying next fallback model...",
                         model_name,
-                        int(_COOLDOWN_429_SECONDS),
+                        int(cd),
                     )
                     break
                 if "404" in msg_upper or "NOT_FOUND" in msg_upper:
@@ -333,8 +344,12 @@ def _generate_with_model_fallback(
     raise last_exc
 
 
-def _low_thinking_config(budget: int = 256) -> types.ThinkingConfig:
-    return types.ThinkingConfig(thinking_budget=budget)
+def _low_thinking_config(budget: int = 0) -> Optional[types.ThinkingConfig]:
+    # Omit ThinkingConfig (return None) so gemini-3.5-flash-lite runs in its native fast
+    # non-thinking mode (~1.0s/call vs ~3.5-4.5s/call with thinking_budget>0). Step 3
+    # ordered JSON self-check fields (`exact_question_focus`, `missing_or_unverified`)
+    # already handle explicit reasoning in ~25 output tokens.
+    return None
 
 
 def _safe_json_loads(raw_text: str) -> Dict[str, Any]:
@@ -508,11 +523,7 @@ def parse_request(
             "hospital_name": known_slots.get("hospital_name"),
             "hospital_verified": bool(session_summary.get("hospital_verified") or known_slots.get("hospital_verified")),
             "previous_lang": session_summary.get("previous_lang"),
-            "known_slots": known_slots,
-            "completed_actions": session_memory.get("completed_actions") or [],
-            "covered_topics": session_memory.get("covered_topics") or [],
-            "case_notes": session_memory.get("case_notes") or [],
-            "recent_history_last_20_messages": (session_summary.get("history") or [])[-20:],
+            "recent_history_last_10_messages": (session_summary.get("history") or [])[-10:],
         },
     }
 

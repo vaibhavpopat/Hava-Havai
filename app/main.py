@@ -306,9 +306,13 @@ async def _send_reply_bundle(
     *,
     settings_obj,
 ) -> None:
-    """Delivers Bulbul voice note on EVERY turn + crisp WhatsApp text / Interactive MCQ buttons."""
+    """Delivers crisp WhatsApp text / buttons immediately while synthesizing & uploading
+    the Bulbul voice note concurrently (saves ~2-3.5s perceived latency on WhatsApp)."""
     voice_text = result.get("voice_script") or result.get("spoken_reply") or ""
-    if voice_text:
+
+    async def _deliver_voice() -> None:
+        if not voice_text:
+            return
         try:
             voice_bytes = await sarvam_tts(voice_text, result["lang_code"], settings_obj)
             if voice_bytes:
@@ -329,33 +333,36 @@ async def _send_reply_bundle(
                 exc,
             )
 
-    loc_req = result.get("location_request")
-    if loc_req and loc_req.get("body"):
-        await wa_send_location_request(sender, loc_req["body"], settings_obj)
-        return
+    async def _deliver_text_and_controls() -> None:
+        loc_req = result.get("location_request")
+        if loc_req and loc_req.get("body"):
+            await wa_send_location_request(sender, loc_req["body"], settings_obj)
+            return
 
-    mcq = result.get("interactive_mcq")
-    wa_text = result["whatsapp_text"]
+        mcq = result.get("interactive_mcq")
+        wa_text = result["whatsapp_text"]
 
-    # During INTAKE (no card URL, short question), send a single clean interactive bubble with buttons
-    if mcq and mcq.get("buttons") and mcq.get("embed_body") and len(wa_text) <= 950:
-        await wa_send_interactive_buttons(
-            sender,
-            wa_text,
-            mcq["buttons"],
-            settings_obj,
-        )
-        return
+        # During INTAKE (no card URL, short question), send a single clean interactive bubble with buttons
+        if mcq and mcq.get("buttons") and mcq.get("embed_body") and len(wa_text) <= 950:
+            await wa_send_interactive_buttons(
+                sender,
+                wa_text,
+                mcq["buttons"],
+                settings_obj,
+            )
+            return
 
-    await wa_send_text(sender, wa_text, settings_obj)
+        await wa_send_text(sender, wa_text, settings_obj)
 
-    if mcq and mcq.get("buttons"):
-        await wa_send_interactive_buttons(
-            sender,
-            mcq["prompt"],
-            mcq["buttons"],
-            settings_obj,
-        )
+        if mcq and mcq.get("buttons"):
+            await wa_send_interactive_buttons(
+                sender,
+                mcq["prompt"],
+                mcq["buttons"],
+                settings_obj,
+            )
+
+    await asyncio.gather(_deliver_text_and_controls(), _deliver_voice())
 
 
 WEBHOOK_MAX_AGE_SECONDS = 120

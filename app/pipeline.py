@@ -1580,36 +1580,62 @@ def run_turn(
         )
 
     crowdfunding_kit = None
-    if not is_opd_only and should_generate_crowdfunding_kit(
+    needs_cf_kit = not is_opd_only and should_generate_crowdfunding_kit(
         wants_crowdfunding=wants_crowdfunding,
         audit_result=audit_result,
         eligibility_result=eligibility_result,
-    ):
-        crowdfunding_kit = generate_crowdfunding_kit_gemini(
-            user_story=effective_query,
-            doc_data=audit_doc,
-            slots=slots,
-            audit_result=audit_result,
-            settings=settings,
-        )
-
-    reply_pair = generate_audit_reply(
-        user_query=effective_query,
-        lang_code=active_lang,
-        previous_lang=previous_lang,
-        slots=slots,
-        doc_data=audit_doc,
-        audit_result=audit_result,
-        eligibility_result=eligibility_result,
-        history=session["history"],
-        live_gov_notes=live_gov_notes,
-        crowdfunding_kit=crowdfunding_kit,
-        disclaimer_shown=disclaimer_already_shown,
-        settings=settings,
-        hospital_verification=hospital_verification,
-        session_memory=session_memory,
-        has_clinical_question=has_clinical_question,
     )
+    if needs_cf_kit:
+        # Run audit reply + crowdfunding kit generation in parallel to save ~2-3s on >₹5L cases
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            cf_future = pool.submit(
+                generate_crowdfunding_kit_gemini,
+                user_story=effective_query,
+                doc_data=audit_doc,
+                slots=slots,
+                audit_result=audit_result,
+                settings=settings,
+            )
+            audit_future = pool.submit(
+                generate_audit_reply,
+                user_query=effective_query,
+                lang_code=active_lang,
+                previous_lang=previous_lang,
+                slots=slots,
+                doc_data=audit_doc,
+                audit_result=audit_result,
+                eligibility_result=eligibility_result,
+                history=session["history"],
+                live_gov_notes=live_gov_notes,
+                crowdfunding_kit={"available": True},
+                disclaimer_shown=disclaimer_already_shown,
+                settings=settings,
+                hospital_verification=hospital_verification,
+                session_memory=session_memory,
+                has_clinical_question=has_clinical_question,
+            )
+            crowdfunding_kit = cf_future.result()
+            reply_pair = audit_future.result()
+    else:
+        reply_pair = generate_audit_reply(
+            user_query=effective_query,
+            lang_code=active_lang,
+            previous_lang=previous_lang,
+            slots=slots,
+            doc_data=audit_doc,
+            audit_result=audit_result,
+            eligibility_result=eligibility_result,
+            history=session["history"],
+            live_gov_notes=live_gov_notes,
+            crowdfunding_kit=None,
+            disclaimer_shown=disclaimer_already_shown,
+            settings=settings,
+            hospital_verification=hospital_verification,
+            session_memory=session_memory,
+            has_clinical_question=has_clinical_question,
+        )
 
     is_opd_audit = bool(eligibility_result.get("is_opd_only") or is_opd_only)
     covered_topics_next = list(

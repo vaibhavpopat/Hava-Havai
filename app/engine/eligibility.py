@@ -8,6 +8,10 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from app.config import DATA_DIR
 from app.engine.freshness import check_freshness, get_allowed_gov_source_domains
+from app.engine.kb_store import (
+    find_directory_hospitals_kb,
+    resolve_pincode_kb,
+)
 
 SCHEMES_DB: Dict[str, Any] = json.loads((DATA_DIR / "schemes.json").read_text(encoding="utf-8"))
 HOSPITALS_DB: Dict[str, Any] = json.loads((DATA_DIR / "hospitals.json").read_text(encoding="utf-8"))
@@ -357,6 +361,10 @@ def resolve_indian_pincode(pincode: Optional[str]) -> Tuple[Optional[str], Optio
     digits = re.sub(r"\D+", "", str(pincode or ""))
     if not re.fullmatch(r"[1-9]\d{5}", digits):
         return None, None
+    # 1. Exact 6-digit PIN lookup across 5,400+ indexed Indian PIN codes in data/kb.sqlite (<0.3ms)
+    kb_state, kb_dist = resolve_pincode_kb(digits)
+    if kb_state:
+        return kb_state, kb_dist
     p3 = digits[:3]
     if p3 in _PINCODE_3DIGIT_HUB_MAP:
         return _PINCODE_3DIGIT_HUB_MAP[p3]
@@ -495,7 +503,22 @@ def find_empanelled_hospitals(
             scored.append((score, format_hospital_for_display(hosp)))
 
     scored.sort(key=lambda x: x[0], reverse=True)
-    return [h for _, h in scored[:limit]]
+    if scored:
+        return [h for _, h in scored[:limit]]
+
+    # All-India fallback: query 30,271 indexed MoHFW National Hospital Directory rows in data/kb.sqlite
+    # (tagged empanelment_verified=False so Raahat NEVER hallucinates PM-JAY empanelment).
+    if not pharmacy_only and (state_norm or district_norm):
+        dir_hits = find_directory_hospitals_kb(
+            state=state,
+            district=district,
+            specialty=specialty,
+            limit=limit,
+            include_unverified=True,
+        )
+        return [format_hospital_for_display(h) for h in dir_hits]
+
+    return []
 
 
 def _is_age_70_plus(age: Any, min_age: int = SENIOR_UNIVERSAL_AGE_MIN) -> bool:

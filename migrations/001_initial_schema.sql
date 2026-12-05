@@ -26,6 +26,34 @@ INSERT INTO kb_jurisdictions (code, name, jurisdiction_type) VALUES
 ('IN-PY','Puducherry','union_territory')
 ON CONFLICT (code) DO NOTHING;
 
+CREATE TABLE IF NOT EXISTS kb_coverage_matrix (
+    category TEXT NOT NULL CHECK (category IN ('schemes', 'hospitals', 'medicine_access', 'crowdfunding')),
+    jurisdiction_code TEXT NOT NULL REFERENCES kb_jurisdictions(code),
+    coverage_status TEXT NOT NULL CHECK (coverage_status IN ('not_started', 'source_discovery', 'partial', 'national_source', 'verified')),
+    source_ids TEXT[] NOT NULL DEFAULT '{}',
+    record_count INTEGER NOT NULL DEFAULT 0,
+    last_ingested_at TIMESTAMPTZ,
+    last_verified_at TIMESTAMPTZ,
+    notes TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (category, jurisdiction_code)
+);
+INSERT INTO kb_coverage_matrix (category,jurisdiction_code,coverage_status,notes)
+SELECT 'schemes', code, CASE WHEN code IN ('IN-KA','IN-MH','IN-GJ') THEN 'partial' ELSE 'source_discovery' END,
+       CASE WHEN code IN ('IN-KA','IN-MH','IN-GJ') THEN 'Existing state records require fresh source verification.' ELSE 'State/UT scheme inventory not yet curated.' END
+FROM kb_jurisdictions ON CONFLICT (category,jurisdiction_code) DO NOTHING;
+INSERT INTO kb_coverage_matrix (category,jurisdiction_code,coverage_status,notes)
+SELECT 'hospitals', code, CASE WHEN code IN ('IN-KA','IN-MH','IN-GJ') THEN 'partial' ELSE 'source_discovery' END,
+       CASE WHEN code IN ('IN-KA','IN-MH','IN-GJ') THEN 'Existing hospital subset; empanelment must be refreshed.' ELSE 'Official directory source and state listing coverage need validation.' END
+FROM kb_jurisdictions ON CONFLICT (category,jurisdiction_code) DO NOTHING;
+INSERT INTO kb_coverage_matrix (category,jurisdiction_code,coverage_status,notes)
+SELECT 'medicine_access', code, 'national_source', 'National PMBI/NPPA catalog sources; local stock and outlet availability remain time-sensitive.'
+FROM kb_jurisdictions ON CONFLICT (category,jurisdiction_code) DO NOTHING;
+INSERT INTO kb_coverage_matrix (category,jurisdiction_code,coverage_status,notes)
+SELECT 'crowdfunding', code, 'source_discovery', 'Commercial platforms require first-party terms, fees, eligibility, and policy verification.'
+FROM kb_jurisdictions ON CONFLICT (category,jurisdiction_code) DO NOTHING;
+CREATE INDEX IF NOT EXISTS kb_coverage_status_idx ON kb_coverage_matrix (category,coverage_status,jurisdiction_code);
+
 CREATE TABLE IF NOT EXISTS kb_sources (
     source_id TEXT PRIMARY KEY,
     name TEXT NOT NULL,

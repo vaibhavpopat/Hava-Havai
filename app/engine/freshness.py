@@ -5,9 +5,9 @@ import datetime as dt
 import json
 from typing import Any, Dict, List, Optional, Sequence
 
-from app.config import DATA_DIR
+from app.storage.knowledge_catalog import load_catalog
 
-SOURCES_DB: Dict[str, Any] = json.loads((DATA_DIR / "sources.json").read_text(encoding="utf-8"))
+SOURCES_DB: Dict[str, Any] = load_catalog("source")
 
 OFFICIAL_GOV_TRUST_LEVELS = {
     "official_central_gov",

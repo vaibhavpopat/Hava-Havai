@@ -2,7 +2,11 @@
   "metadata": {
     "description": "Trusted official government, statutory regulator, and institutional allowlist for Raahat healthcare knowledge base.",
     "last_verified_date": "2026-11-29",
-    "focus_geographies": ["National", "Karnataka", "Maharashtra", "Gujarat"]
+    "focus_geographies": [
+      "National",
+      "All 28 States",
+      "All 8 Union Territories"
+    ]
   },
   "sources": [
     {
@@ -11,7 +15,12 @@
       "base_domain": "pmjay.gov.in",
       "url": "https://pmjay.gov.in/",
       "geography": "National",
-      "categories": ["schemes", "procedures", "playbooks", "eligibility"],
+      "categories": [
+        "schemes",
+        "procedures",
+        "playbooks",
+        "eligibility"
+      ],
       "trust_level": "official_central_gov"
     },
     {
@@ -20,17 +29,27 @@
       "base_domain": "beneficiary.nha.gov.in",
       "url": "https://beneficiary.nha.gov.in/",
       "geography": "National",
-      "categories": ["schemes", "eligibility", "handoff"],
+      "categories": [
+        "schemes",
+        "eligibility",
+        "handoff"
+      ],
       "trust_level": "official_central_gov"
     },
     {
       "source_id": "nha_hospitals",
-      "name": "PM-JAY Hospital Empanelment & Directory Portal (HEM)",
-      "base_domain": "hospitals.pmjay.gov.in",
-      "url": "https://hospitals.pmjay.gov.in/",
+      "name": "National Health Authority — HEM 2.0 PM-JAY Hospital Search",
+      "base_domain": "hem.nha.gov.in",
+      "url": "https://hem.nha.gov.in/search",
       "geography": "National",
-      "categories": ["hospitals", "playbooks"],
-      "trust_level": "official_central_gov"
+      "categories": [
+        "hospitals",
+        "empanelment",
+        "playbooks"
+      ],
+      "trust_level": "official_central_gov",
+      "access_method": "public_search_portal",
+      "data_scope": "PM-JAY empanelled hospital directory; empanelment and specialty status are dynamic."
     },
     {
       "source_id": "myscheme_gov",
@@ -38,7 +57,10 @@
       "base_domain": "myscheme.gov.in",
       "url": "https://www.myscheme.gov.in/search/category/Health%20&%20Wellness",
       "geography": "National",
-      "categories": ["schemes", "eligibility"],
+      "categories": [
+        "schemes",
+        "eligibility"
+      ],
       "trust_level": "official_central_gov"
     },
     {
@@ -47,7 +69,10 @@
       "base_domain": "pmbi.co.in",
       "url": "https://pmbi.co.in/",
       "geography": "National",
-      "categories": ["medicines", "pharmacies"],
+      "categories": [
+        "medicines",
+        "pharmacies"
+      ],
       "trust_level": "official_central_gov"
     },
     {
@@ -56,7 +81,11 @@
       "base_domain": "lifecarehll.com",
       "url": "https://www.lifecarehll.com/",
       "geography": "National",
-      "categories": ["medicines", "implants", "pharmacies"],
+      "categories": [
+        "medicines",
+        "implants",
+        "pharmacies"
+      ],
       "trust_level": "official_psu"
     },
     {
@@ -65,7 +94,11 @@
       "base_domain": "nppaindia.nic.in",
       "url": "https://www.nppaindia.nic.in/",
       "geography": "National",
-      "categories": ["medicines", "implants", "price_caps"],
+      "categories": [
+        "medicines",
+        "implants",
+        "price_caps"
+      ],
       "trust_level": "official_regulator"
     },
     {
@@ -74,7 +107,12 @@
       "base_domain": "jeevandayee.gov.in",
       "url": "https://www.jeevandayee.gov.in/",
       "geography": "Maharashtra",
-      "categories": ["schemes", "hospitals", "playbooks", "procedures"],
+      "categories": [
+        "schemes",
+        "hospitals",
+        "playbooks",
+        "procedures"
+      ],
       "trust_level": "official_state_gov"
     },
     {
@@ -83,7 +121,12 @@
       "base_domain": "arogyakarnataka.gov.in",
       "url": "https://arogyakarnataka.gov.in/",
       "geography": "Karnataka",
-      "categories": ["schemes", "hospitals", "playbooks", "procedures"],
+      "categories": [
+        "schemes",
+        "hospitals",
+        "playbooks",
+        "procedures"
+      ],
       "trust_level": "official_state_gov"
     },
     {
@@ -92,7 +135,11 @@
       "base_domain": "ma.gujarat.gov.in",
       "url": "https://ma.gujarat.gov.in/",
       "geography": "Gujarat",
-      "categories": ["schemes", "hospitals", "playbooks"],
+      "categories": [
+        "schemes",
+        "hospitals",
+        "playbooks"
+      ],
       "trust_level": "official_state_gov"
     },
     {
@@ -101,7 +148,11 @@
       "base_domain": "mohfw.gov.in",
       "url": "https://mohfw.gov.in/",
       "geography": "National",
-      "categories": ["schemes", "playbooks", "hospitals"],
+      "categories": [
+        "schemes",
+        "playbooks",
+        "hospitals"
+      ],
       "trust_level": "official_central_gov"
     },
     {
@@ -110,7 +161,10 @@
       "base_domain": "pib.gov.in",
       "url": "https://pib.gov.in/",
       "geography": "National",
-      "categories": ["schemes", "policy_updates"],
+      "categories": [
+        "schemes",
+        "policy_updates"
+      ],
       "trust_level": "official_central_gov"
     },
     {
@@ -119,7 +173,12 @@
       "base_domain": "charity.maharashtra.gov.in",
       "url": "https://charity.maharashtra.gov.in/",
       "geography": "Maharashtra",
-      "categories": ["schemes", "playbooks", "hospitals", "patient_rights"],
+      "categories": [
+        "schemes",
+        "playbooks",
+        "hospitals",
+        "patient_rights"
+      ],
       "trust_level": "official_state_regulator"
     },
     {
@@ -128,7 +187,9 @@
       "base_domain": "sahakara.kar.gov.in",
       "url": "https://sahakara.kar.gov.in/",
       "geography": "Karnataka",
-      "categories": ["schemes"],
+      "categories": [
+        "schemes"
+      ],
       "trust_level": "official_state_gov"
     },
     {
@@ -137,7 +198,9 @@
       "base_domain": "esic.gov.in",
       "url": "https://www.esic.gov.in/",
       "geography": "National",
-      "categories": ["schemes"],
+      "categories": [
+        "schemes"
+      ],
       "trust_level": "official_central_gov"
     },
     {
@@ -146,7 +209,9 @@
       "base_domain": "cmrf.karnataka.gov.in",
       "url": "https://cmrf.karnataka.gov.in/",
       "geography": "Karnataka",
-      "categories": ["schemes"],
+      "categories": [
+        "schemes"
+      ],
       "trust_level": "official_state_gov"
     },
     {
@@ -155,7 +220,9 @@
       "base_domain": "cmrf.maharashtra.gov.in",
       "url": "https://cmrf.maharashtra.gov.in/",
       "geography": "Maharashtra",
-      "categories": ["schemes"],
+      "categories": [
+        "schemes"
+      ],
       "trust_level": "official_state_gov"
     },
     {
@@ -164,7 +231,9 @@
       "base_domain": "cmogujarat.gov.in",
       "url": "https://cmogujarat.gov.in/",
       "geography": "Gujarat",
-      "categories": ["schemes"],
+      "categories": [
+        "schemes"
+      ],
       "trust_level": "official_state_gov"
     },
     {
@@ -173,8 +242,28 @@
       "base_domain": "milaap.org",
       "url": "https://milaap.org/",
       "geography": "National",
-      "categories": ["schemes", "crowdfunding"],
+      "categories": [
+        "schemes",
+        "crowdfunding"
+      ],
       "trust_level": "verified_institutional"
+    },
+    {
+      "source_id": "abdm_hfr",
+      "name": "Ayushman Bharat Digital Mission — Health Facility Registry",
+      "base_domain": "facility.abdm.gov.in",
+      "url": "https://facility.abdm.gov.in/",
+      "api_docs_url": "https://sandbox.abdm.gov.in/docs/hfr",
+      "geography": "National",
+      "categories": [
+        "hospitals",
+        "clinics",
+        "diagnostics",
+        "pharmacies"
+      ],
+      "trust_level": "official_central_gov",
+      "access_method": "Official registry portal and documented APIs; bulk API access requires confirmation of current onboarding and terms.",
+      "data_scope": "Registered health facilities across public and private systems; registration is not evidence of PM-JAY empanelment."
     }
   ]
 }

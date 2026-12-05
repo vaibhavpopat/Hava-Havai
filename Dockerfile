@@ -18,6 +18,7 @@ COPY data ./data
 COPY static ./static
 COPY templates ./templates
 COPY scripts ./scripts
+COPY migrations ./migrations
 
 RUN mkdir -p /app/logs /app/data/tts_cache
 

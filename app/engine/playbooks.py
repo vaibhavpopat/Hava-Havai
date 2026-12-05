@@ -3,10 +3,10 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List, Optional
 
-from app.config import DATA_DIR
+from app.storage.knowledge_catalog import load_catalog
 
-SOURCES_DB: Dict[str, Any] = json.loads((DATA_DIR / "sources.json").read_text(encoding="utf-8"))
-PLAYBOOKS_DB: Dict[str, Any] = json.loads((DATA_DIR / "playbooks.json").read_text(encoding="utf-8"))
+SOURCES_DB: Dict[str, Any] = load_catalog("source")
+PLAYBOOKS_DB: Dict[str, Any] = load_catalog("playbook")
 
 _PLAYBOOKS_BY_ID: Dict[str, Dict[str, Any]] = {
     pb["id"]: pb for pb in PLAYBOOKS_DB.get("playbooks", [])

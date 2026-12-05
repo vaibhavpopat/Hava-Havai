@@ -1,5 +1,5 @@
 -- Raahat single-database schema. Apply with scripts/migrate_postgres.py.
--- Re-runnable by design; reviewed records are never overwritten by seed imports.
+
 
 CREATE TABLE IF NOT EXISTS kb_jurisdictions (
     code TEXT PRIMARY KEY,

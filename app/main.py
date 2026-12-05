@@ -392,9 +392,9 @@ async def _process_whatsapp_message_locked(msg: Dict[str, Any]) -> None:
     msg_type = msg.get("type", "")
     logger.info("Processing incoming WhatsApp %s message from %s (wamid=%s)", msg_type, sender, msg_id)
 
-    # Language-neutral native blue ticks + 'typing...' indicator (no interim status text)
+    # Language-neutral native blue ticks + 'typing...' indicator (fire-and-forget so it never blocks STT/OCR/LLM)
     if msg_id:
-        await wa_mark_read_and_typing(msg_id, s)
+        asyncio.create_task(wa_mark_read_and_typing(msg_id, s))
 
     try:
         if msg_type == "request_welcome":

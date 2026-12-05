@@ -588,18 +588,64 @@ Extract ONLY facts explicitly visible in the image. Never invent numbers or medi
 - Set readable=false if the image is too blurry, dark, or clearly not a medical document, and explain briefly in raw_summary_en."""
 
 
+def _prepare_ocr_image(
+    img_bytes: bytes,
+    mime_type: str,
+    *,
+    max_dim: int = 1400,
+    jpeg_quality: int = 82,
+) -> Tuple[bytes, str]:
+    """Downscales/compresses oversized phone photos before Gemini Vision OCR while keeping
+    bill/prescription text crisp (auto-handles EXIF orientation; falls back cleanly on error)."""
+    if not img_bytes:
+        return img_bytes, mime_type or "image/jpeg"
+    try:
+        from io import BytesIO
+        from PIL import Image, ImageOps
+
+        with Image.open(BytesIO(img_bytes)) as im:
+            im = ImageOps.exif_transpose(im)
+            w, h = im.size
+            needs_resize = max(w, h) > max_dim
+            needs_compress = len(img_bytes) > 350_000
+            if not needs_resize and not needs_compress:
+                return img_bytes, mime_type or "image/jpeg"
+            if needs_resize:
+                im.thumbnail((max_dim, max_dim), Image.LANCZOS)
+            if im.mode not in ("RGB", "L"):
+                im = im.convert("RGB")
+            buf = BytesIO()
+            im.save(buf, format="JPEG", quality=jpeg_quality, optimize=True)
+            out_bytes = buf.getvalue()
+            if len(out_bytes) < len(img_bytes) or needs_resize:
+                logger.info(
+                    "Prepared OCR image: %dx%d -> %dx%d, %d KB -> %d KB",
+                    w,
+                    h,
+                    im.size[0],
+                    im.size[1],
+                    len(img_bytes) // 1024,
+                    len(out_bytes) // 1024,
+                )
+                return out_bytes, "image/jpeg"
+    except Exception as exc:
+        logger.debug("OCR image downscale skipped (non-fatal): %s", exc)
+    return img_bytes, mime_type or "image/jpeg"
+
+
 def extract_medical_document_gemini(
     img_bytes: bytes,
     mime_type: str,
     settings: Settings,
 ) -> Dict[str, Any]:
-    """Extracts structured medical document JSON via GEMINI_MODEL (low thinking)."""
+    """Extracts structured medical document JSON via GEMINI_MODEL."""
+    opt_bytes, opt_mime = _prepare_ocr_image(img_bytes, mime_type)
     client = _get_client(settings)
     resp = _generate_with_model_fallback(
         client=client,
         models=[settings.gemini_model, settings.gemini_fallback_model],
         contents=[
-            types.Part.from_bytes(data=img_bytes, mime_type=mime_type or "image/jpeg"),
+            types.Part.from_bytes(data=opt_bytes, mime_type=opt_mime),
             _build_vision_ocr_prompt(),
         ],
         config=types.GenerateContentConfig(

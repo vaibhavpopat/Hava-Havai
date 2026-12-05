@@ -95,14 +95,15 @@ class KnowledgeCatalog:
                     item.get("district"), item.get("source_id"), verified_at, expires_at,
                     status, self._search_text(item), Jsonb(item), "legacy_json"))
         with self.connect() as conn:
+            cur = conn.cursor()
             if metadata_items:
-                conn.executemany("INSERT INTO kb_catalog_metadata (category,payload) VALUES (%s,%s) ON CONFLICT(category) DO NOTHING", metadata_items)
+                cur.executemany("INSERT INTO kb_catalog_metadata (category,payload) VALUES (%s,%s) ON CONFLICT(category) DO NOTHING", metadata_items)
             if source_items:
-                conn.executemany("""INSERT INTO kb_sources
+                cur.executemany("""INSERT INTO kb_sources
                     (source_id,name,publisher,base_domain,source_url,jurisdiction_code,jurisdiction_scope,source_type,categories,trust_level)
                     VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(source_id) DO NOTHING""", source_items)
             if items:
-                conn.executemany("""INSERT INTO kb_catalog_records
+                cur.executemany("""INSERT INTO kb_catalog_records
                     (record_id,category,name,jurisdiction_code,state,district,source_id,verified_at,expires_at,verification_status,search_text,payload,origin)
                     VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(record_id) DO NOTHING""", items)
             total = conn.execute("SELECT count(*) AS count FROM kb_catalog_records").fetchone()["count"]

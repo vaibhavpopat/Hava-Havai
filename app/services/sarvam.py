@@ -232,6 +232,23 @@ def build_tts_cache_key(
 # ---------- 1. STT: saaras:v4 (codemix + auto language detect + Gemini 402 fallback) ----------
 
 
+def _wav_duration_seconds(audio_bytes: bytes) -> Optional[float]:
+    """Reads duration from a WAV header in <0.1ms (returns None for non-WAV formats)."""
+    if len(audio_bytes) < 44 or audio_bytes[:4] != b"RIFF" or audio_bytes[8:12] != b"WAVE":
+        return None
+    try:
+        import io
+        import wave
+
+        with wave.open(io.BytesIO(audio_bytes), "rb") as wf:
+            rate = wf.getframerate()
+            if rate > 0:
+                return wf.getnframes() / float(rate)
+    except Exception:
+        return None
+    return None
+
+
 def sarvam_stt_sync(
     audio_bytes: bytes,
     settings: Settings,
@@ -239,8 +256,10 @@ def sarvam_stt_sync(
     mime_type: str = "audio/ogg",
 ) -> Tuple[str, str]:
     """Transcribes audio via Sarvam Saaras v4 in codemix mode with dynamic medical/scheme keyterms.
-    On HTTP 402 / insufficient_quota_error (or missing Sarvam key), seamlessly falls back to Gemini
-    audio transcription so regional voice notes never fail mid-demo.
+    Seamlessly falls back to Gemini audio transcription when:
+      - Audio exceeds Sarvam's 30-second REST STT cap (>29.5s WAV pre-check or HTTP 400 duration error)
+      - Sarvam returns HTTP 402 / quota error, 413, or any transient API error
+      - SARVAM_API_KEY is not configured
     """
     if not audio_bytes:
         return "", "hi-IN"
@@ -263,6 +282,11 @@ def sarvam_stt_sync(
     if not settings.sarvam_api_key:
         return _fallback_to_gemini("SARVAM_API_KEY not configured")
 
+    # Fast pre-check: skip doomed Sarvam REST 400 round-trip when WAV header already exceeds 29.5s
+    wav_dur = _wav_duration_seconds(audio_bytes)
+    if wav_dur is not None and wav_dur > 29.5:
+        return _fallback_to_gemini(f"audio duration {wav_dur:.1f}s exceeds Sarvam 30s REST cap")
+
     client = _get_client(settings)
     try:
         resp = client.speech_to_text.transcribe(
@@ -275,6 +299,8 @@ def sarvam_stt_sync(
     except Exception as exc:
         if is_quota_402_error(exc):
             return _fallback_to_gemini(f"HTTP 402 / quota error: {exc}")
+        if settings.gemini_api_key:
+            return _fallback_to_gemini(f"Sarvam STT error ({type(exc).__name__}): {str(exc)[:180]}")
         raise
 
     transcript = (getattr(resp, "transcript", "") or "").strip()

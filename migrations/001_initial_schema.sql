@@ -274,6 +274,14 @@ CREATE TABLE IF NOT EXISTS kb_review_candidates (
 );
 CREATE INDEX IF NOT EXISTS kb_review_queue_idx ON kb_review_candidates (status, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS kb_published_evidence (
+    candidate_id TEXT PRIMARY KEY REFERENCES kb_review_candidates(candidate_id) ON DELETE CASCADE,
+    payload JSONB NOT NULL,
+    published_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS kb_published_evidence_expiry_idx ON kb_published_evidence (expires_at DESC);
+
 CREATE TABLE IF NOT EXISTS app_sessions (
     phone TEXT PRIMARY KEY,
     stage TEXT NOT NULL DEFAULT 'INTAKE',

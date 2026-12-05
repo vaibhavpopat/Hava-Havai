@@ -21,7 +21,7 @@ def _get_wa_client() -> httpx.AsyncClient:
     if _WA_CLIENT is None or _WA_CLIENT.is_closed or _WA_CLIENT_LOOP is not loop:
         _WA_CLIENT = httpx.AsyncClient(
             timeout=30.0,
-            limits=httpx.Limits(max_keepalive_connections=10, max_connections=25),
+            limits=httpx.Limits(max_keepalive_connections=20, max_connections=60),
         )
         _WA_CLIENT_LOOP = loop
     return _WA_CLIENT

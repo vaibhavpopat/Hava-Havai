@@ -207,11 +207,21 @@
       let toastTimer;
 
       const esc = (value) => String(value || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+      const stripWebCardUrl = (value, hasCardBtn) => {
+        let s = String(value || '');
+        if (hasCardBtn) {
+          // /live already renders the clean "Open your action card" button, so strip the long raw WhatsApp card URL footer.
+          s = s.replace(/\n*📊[^\n]*\n+https?:\/\/\S+\/card\/\S+/gi, '');
+          s = s.replace(/\n*https?:\/\/\S+\/card\/\S+/gi, '');
+        }
+        return s.trim();
+      };
       const formatWa = (value) => esc(value)
         .replace(/^[ \t]*[\*\-][ \t]+/gm, '• ')
         .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
         .replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>')
         .replace(/(^|[\s(])_([^_\n]+)_(?=[\s.,!?;:)]|$)/g, '$1<em>$2</em>')
+        .replace(/\n{2,}/g, '<br><br>')
         .replace(/\n/g, '<br>');
       const nowLabel = () => new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
       function addBubble(text, who='bot', opts={}) {
@@ -224,7 +234,7 @@
           bubble.appendChild(transcript);
         }
         const body = document.createElement('div');
-        body.innerHTML = formatWa(text);
+        body.innerHTML = formatWa(stripWebCardUrl(text, !!opts.cardPath));
         bubble.appendChild(body);
         if (opts.imageName) {
           const note = document.createElement('div'); note.className = 'time'; note.textContent = 'Photo: ' + opts.imageName; bubble.appendChild(note);

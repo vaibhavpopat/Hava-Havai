@@ -50,6 +50,7 @@ from app.services.llm_gemini import (
     generate_followup_reply,
     generate_intake_reply,
     generate_non_navigation_reply,
+    is_gemini_rate_limit_error,
     parse_request,
     search_live_gov_policy_gemini,
 )
@@ -410,7 +411,53 @@ def run_turn(
     lat: Optional[float] = None,
     lng: Optional[float] = None,
 ) -> Dict[str, Any]:
-    """Executes one conversational/audit turn routed strictly by Gemini's response_mode."""
+    """Executes one conversational/audit turn routed strictly by Gemini's response_mode,
+    with a zero-crash deterministic KB fallback when Gemini hits 429 rate limits."""
+    try:
+        return _run_turn_core(
+            phone=phone,
+            user_query=user_query,
+            lang_code=lang_code,
+            store=store,
+            settings=settings,
+            image_bytes=image_bytes,
+            image_mime=image_mime,
+            button_id=button_id,
+            lat=lat,
+            lng=lng,
+        )
+    except Exception as exc:
+        if is_gemini_rate_limit_error(exc):
+            logger.warning(
+                "Gemini 429 rate limit reached for %s; serving verified deterministic KB fallback.",
+                phone,
+            )
+            return _build_deterministic_rate_limit_fallback(
+                phone=phone,
+                user_query=user_query,
+                lang_code=lang_code,
+                store=store,
+                settings=settings,
+                lat=lat,
+                lng=lng,
+            )
+        raise
+
+
+def _run_turn_core(
+    *,
+    phone: str,
+    user_query: str,
+    lang_code: Optional[str],
+    store: SessionStore,
+    settings: Settings,
+    image_bytes: Optional[bytes] = None,
+    image_mime: str = "image/jpeg",
+    button_id: Optional[str] = None,
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Core conversational/audit turn routed strictly by Gemini's response_mode."""
     raw_query = (user_query or "").strip()
     has_gps_input = lat is not None and lng is not None
 
@@ -1773,3 +1820,392 @@ def _build_audit_doc_from_slots(
                 meds.append(m)
         merged["medicines"] = meds
     return merged or None
+
+
+_FALLBACK_CITY_STATE_HINTS: Tuple[Tuple[str, str, Optional[str]], ...] = (
+    ("pune", "Maharashtra", "Pune"),
+    ("पुणे", "Maharashtra", "Pune"),
+    ("पुण्यात", "Maharashtra", "Pune"),
+    ("mumbai", "Maharashtra", "Mumbai"),
+    ("मुंबई", "Maharashtra", "Mumbai"),
+    ("nagpur", "Maharashtra", "Nagpur"),
+    ("नागपुर", "Maharashtra", "Nagpur"),
+    ("maharashtra", "Maharashtra", None),
+    ("महाराष्ट्र", "Maharashtra", None),
+    ("ahmedabad", "Gujarat", "Ahmedabad"),
+    ("अहमदाबाद", "Gujarat", "Ahmedabad"),
+    ("અમદાવાદ", "Gujarat", "Ahmedabad"),
+    ("surat", "Gujarat", "Surat"),
+    ("rajkot", "Gujarat", "Rajkot"),
+    ("gujarat", "Gujarat", None),
+    ("ગુજરાત", "Gujarat", None),
+    ("bengaluru", "Karnataka", "Bengaluru"),
+    ("bangalore", "Karnataka", "Bengaluru"),
+    ("ಬೆಂಗಳೂರಿ", "Karnataka", "Bengaluru"),
+    ("mysuru", "Karnataka", "Mysuru"),
+    ("karnataka", "Karnataka", None),
+    ("ಕರ್ನಾಟಕ", "Karnataka", None),
+    ("uttar pradesh", "Uttar Pradesh", None),
+    ("lucknow", "Uttar Pradesh", "Lucknow"),
+    ("delhi", "Delhi", "New Delhi"),
+)
+
+_FALLBACK_PROC_HINTS: Tuple[Tuple[str, str], ...] = (
+    ("मोतीबिंदू", "ophth_cataract"),
+    ("मोतियाबिंद", "ophth_cataract"),
+    ("મોતિયો", "ophth_cataract"),
+    ("ಕಣ್ಣಿನ ಪೊರೆ", "ophth_cataract"),
+    ("બાયપાસ", "cardiac_cabg"),
+    ("बायपास", "cardiac_cabg"),
+    ("ಬೈಪಾಸ್", "cardiac_cabg"),
+    ("एंजियोप्लास्टी", "cardiac_ptca"),
+    ("એન્જિયોપ્લાસ્ટી", "cardiac_ptca"),
+    ("ಆಂಜಿಯೋಪ್ಲಾಸ್ಟಿ", "cardiac_ptca"),
+    ("डायलिसिस", "nephro_dialysis"),
+    ("ડાયલિસિસ", "nephro_dialysis"),
+    ("ಡಯಾಲಿಸಿಸ್", "nephro_dialysis"),
+    ("कीमोथेरेपी", "onco_chemotherapy"),
+    ("કિમોથેરાપી", "onco_chemotherapy"),
+    ("ಕಿಮೊಥೆರಪಿ", "onco_chemotherapy"),
+    ("गुडघा", "ortho_tkr"),
+    ("घुटना", "ortho_tkr"),
+    ("ઘૂંટણ", "ortho_tkr"),
+    ("पित्त", "gen_gallbladder"),
+    ("પિત્તાશય", "gen_gallbladder"),
+)
+
+_FALLBACK_AGE_RE = re.compile(
+    r"(?:(?:age\s*[:=]?\s*|is\s+|वय\s+|उम्र\s+|ઉંમર\s+|ವಯಸ್ಸು\s+)([1-9]\d)\b|"
+    r"\b([1-9]\d)\s*(?:yrs?|years?|yo|साल|वर्ष|વર્ષ|ವರ್ಷ)\b)",
+    re.IGNORECASE,
+)
+_FALLBACK_LAKH_RE = re.compile(
+    r"\b(\d+(?:\.\d+)?)\s*(?:lakh|lakhs|lac|lacs|लाख|લાખ|ಲಕ್ಷ)\b",
+    re.IGNORECASE,
+)
+_FALLBACK_THOUSAND_RE = re.compile(
+    r"\b(\d+(?:\.\d+)?)\s*(?:thousand|k|हजार|हज़ार|હજાર|ಸಾವಿರ)\b",
+    re.IGNORECASE,
+)
+_FALLBACK_REFUSAL_RE = re.compile(
+    r"\b(refus|deny|denied|deposit|cash\s+demand|not\s+accept|reject|इंकार|मना|डिपॉजिट)\b",
+    re.IGNORECASE,
+)
+_FALLBACK_MEDICAL_EMERGENCY_RE = re.compile(
+    r"\b(chest\s+pain|heart\s+attack|bleeding\s+heavily|unconscious|can't\s+breathe|dosage|should\s+i\s+take|double\s+dose)\b",
+    re.IGNORECASE,
+)
+
+_FALLBACK_COPY: Dict[str, Dict[str, str]] = {
+    "en-IN": {
+        "benchmark": "PM-JAY HBP 2022 benchmark",
+        "quoted": "Quoted amount",
+        "schemes": "Likely eligible schemes",
+        "hospitals": "Nearby empanelled hospitals",
+        "refusal": "Cashless refusal rights: Request a written denial from the Arogyamitra desk and call PM-JAY helpline 14555 immediately.",
+        "card": "Action Card",
+        "generic": "Raahat verified Knowledge Base is ready. Share procedure name, quoted amount, state/PIN, and patient age — or use /offline. PM-JAY Helpline: 14555 | Jan Aushadhi: 1800-180-8080",
+    },
+    "hi-IN": {
+        "benchmark": "PM-JAY HBP 2022 सरकारी दर",
+        "quoted": "अस्पताल का अनुमान",
+        "schemes": "संभावित पात्र योजनाएं",
+        "hospitals": "नजदीकी पैनल अस्पताल",
+        "refusal": "कैशलेस से मना करने पर आरोग्यमित्र डेस्क से लिखित इनकार मांगें और तुरंत PM-JAY हेल्पलाइन 14555 पर कॉल करें।",
+        "card": "एक्शन कार्ड",
+        "generic": "राहत का सत्यापित डेटाबेस तैयार है। कृपया इलाज का नाम, अनुमानित खर्च, राज्य/पिनकोड और उम्र बताएं — या /offline उपयोग करें। PM-JAY हेल्पलाइन: 14555",
+    },
+    "mr-IN": {
+        "benchmark": "PM-JAY HBP 2022 सरकारी दर",
+        "quoted": "रुग्णालयाचा अंदाज",
+        "schemes": "संभाव्य पात्र योजना",
+        "hospitals": "जवळची पॅनेल रुग्णालये",
+        "refusal": "कॅशलेस नाकारल्यास आरोग्यमित्र डेस्ककडून लेखी नकार घ्या आणि तात्काळ PM-JAY हेल्पलाइन 14555 वर कॉल करा.",
+        "card": "ॲक्शन कार्ड",
+        "generic": "राहतचा सत्यापित डेटाबेस तयार आहे. कृपया शस्त्रक्रियेचे नाव, खर्च, राज्य/पिनकोड आणि वय सांगा — किंवा /offline वापरा. PM-JAY हेल्पलाइन: 14555",
+    },
+    "gu-IN": {
+        "benchmark": "PM-JAY HBP 2022 સરકારી દર",
+        "quoted": "હોસ્પિટલનો અંદાજ",
+        "schemes": "સંભવિત પાત્ર યોજનાઓ",
+        "hospitals": "નજીકની પેનલ હોસ્પિટલો",
+        "refusal": "કેશલેસ ના પાડે તો આરોગ્યમિત્ર ડેસ્ક પાસેથી લેખિત ઇનકાર લો અને તરત PM-JAY હેલ્પલાઇન 14555 પર કૉલ કરો.",
+        "card": "એક્શન કાર્ડ",
+        "generic": "રાહતનો ચકાસાયેલ ડેટાબેઝ તૈયાર છે. કૃપા કરીને સારવારનું નામ, અંદાજિત ખર્ચ, રાજ્ય/પિનકોડ અને ઉંમર જણાવો — અથવા /offline વાપરો. PM-JAY હેલ્પલાઇન: 14555",
+    },
+    "kn-IN": {
+        "benchmark": "PM-JAY HBP 2022 ಸರ್ಕಾರಿ ದರ",
+        "quoted": "ಆಸ್ಪತ್ರೆಯ ಅಂದಾಜು",
+        "schemes": "ಅರ್ಹ ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು",
+        "hospitals": "ಹತ್ತಿರದ ಪ್ಯಾನಲ್ ಆಸ್ಪತ್ರೆಗಳು",
+        "refusal": "ಕ್ಯಾಶ್‌ಲೆಸ್ ನಿರಾಕರಿಸಿದರೆ ಆರೋಗ್ಯಮಿತ್ರ ಡೆಸ್ಕ್‌ನಿಂದ ಲಿಖಿತ ನಿರಾಕರಣೆ ಕೇಳಿ ಮತ್ತು ತಕ್ಷಣ PM-JAY ಸಹಾಯವಾಣಿ 14555 ಗೆ ಕರೆ ಮಾಡಿ.",
+        "card": "ಆ್ಯಕ್ಷನ್ ಕಾರ್ಡ್",
+        "generic": "ರಾಹತ್ ಪರಿಶೀಲಿಸಿದ ಡೇಟಾಬೇಸ್ ಸಿದ್ಧವಾಗಿದೆ. ಚಿಕಿತ್ಸೆಯ ಹೆಸರು, ಅಂದಾಜು ವೆಚ್ಚ, ರಾಜ್ಯ/ಪಿನ್‌ಕೋಡ್ ಮತ್ತು ವಯಸ್ಸು ತಿಳಿಸಿ — ಅಥವಾ /offline ಬಳಸಿ. PM-JAY ಸಹಾಯವಾಣಿ: 14555",
+    },
+}
+
+
+def _infer_script_lang(
+    text: str,
+    explicit_lang: Optional[str],
+    fallback: str = "en-IN",
+    *,
+    has_prior: bool = False,
+) -> str:
+    if explicit_lang in SUPPORTED_LANGS:
+        return explicit_lang
+    t = text or ""
+    if re.search(r"[\u0A80-\u0AFF]", t):
+        return "gu-IN"
+    if re.search(r"[\u0C80-\u0CFF]", t):
+        return "kn-IN"
+    if re.search(r"[\u0900-\u097F]", t):
+        if any(w in t for w in ("आहे", "माझ्या", "पुण्यात", "आईचे", "सांगितले", "साठी", "करा")):
+            return "mr-IN"
+        return "hi-IN"
+    if re.search(r"[A-Za-z]{3,}", t) and not has_prior:
+        return "en-IN"
+    return fallback if fallback in SUPPORTED_LANGS else "en-IN"
+
+
+def _build_deterministic_rate_limit_fallback(
+    *,
+    phone: str,
+    user_query: str,
+    lang_code: Optional[str],
+    store: SessionStore,
+    settings: Settings,
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Pure-Python (~2ms) verified KB fallback when Gemini hits 429 during high concurrency."""
+    raw_query = (user_query or "").strip()
+    sess = store.get_session(phone)
+    slots: Dict[str, Any] = dict(sess.get("slots") or {})
+    has_prior = bool(sess.get("history") or sess.get("audit_result") or sess.get("doc"))
+    resolved_lang = _infer_script_lang(
+        raw_query, lang_code, sess.get("lang") or "en-IN", has_prior=has_prior
+    )
+    copy = _FALLBACK_COPY.get(resolved_lang, _FALLBACK_COPY["en-IN"])
+    q_low = raw_query.lower()
+
+    # Strict zero-medical-advice guard even in deterministic fallback
+    if _FALLBACK_MEDICAL_EMERGENCY_RE.search(raw_query):
+        msg = (
+            "Raahat cannot give medical or dosage advice. "
+            "If this is an emergency, please call 108 (Ambulance) or visit the nearest hospital immediately, "
+            "or consult your treating doctor."
+        )
+        return {
+            "stage": sess.get("stage") or "INTAKE",
+            "response_mode": "medical_advice",
+            "intent": "medical_advice",
+            "parsed": None,
+            "lang_code": resolved_lang,
+            "tts_speaker": get_speaker_for_lang(resolved_lang, settings),
+            "slots": slots,
+            "asked_slots": list(sess.get("asked_slots") or []),
+            "pending_slot": None,
+            "pending_action": None,
+            "completed_actions": list(sess.get("completed_actions") or []),
+            "covered_topics": list(sess.get("covered_topics") or []),
+            "voice_script": msg,
+            "spoken_reply": msg,
+            "whatsapp_text": msg,
+            "location_request": None,
+            "interactive_mcq": None,
+            "card_url": None,
+            "card_token": None,
+            "document": sess.get("doc"),
+            "audit": sess.get("audit_result"),
+            "eligibility": sess.get("eligibility_result"),
+            "crowdfunding_kit": None,
+            "live_gov_notes": None,
+            "rate_limited_fallback": True,
+        }
+
+    # Lightweight deterministic slot extraction from raw query
+    pin = _extract_indian_pincode(raw_query)
+    if pin:
+        slots["pincode"] = pin
+        p_state, p_dist = resolve_indian_pincode(pin)
+        if p_state:
+            slots["state"] = p_state
+        if p_dist:
+            slots["district"] = p_dist
+
+    if lat is not None and lng is not None:
+        slots["lat"] = lat
+        slots["lng"] = lng
+        g_state, g_dist = infer_location_from_coords(lat, lng)
+        if g_state:
+            slots["state"] = g_state
+        if g_dist:
+            slots["district"] = g_dist
+
+    for kw, st, dist in _FALLBACK_CITY_STATE_HINTS:
+        if kw in q_low or kw in raw_query:
+            slots.setdefault("state", st)
+            if dist and not slots.get("district"):
+                slots["district"] = dist
+            break
+
+    hinted_proc_id: Optional[str] = None
+    for kw, pid in _FALLBACK_PROC_HINTS:
+        if kw in raw_query or kw in q_low:
+            hinted_proc_id = pid
+            break
+
+    age_m = _FALLBACK_AGE_RE.search(raw_query)
+    if age_m:
+        age_str = age_m.group(1) or age_m.group(2)
+        if age_str:
+            slots["age"] = int(age_str)
+    elif "70+" in raw_query or "70 plus" in q_low:
+        slots.setdefault("age", 70)
+
+    lakh_m = _FALLBACK_LAKH_RE.search(raw_query)
+    if lakh_m:
+        slots["quote_inr"] = float(lakh_m.group(1)) * 100000.0
+    else:
+        th_m = _FALLBACK_THOUSAND_RE.search(raw_query)
+        if th_m:
+            slots["quote_inr"] = float(th_m.group(1)) * 1000.0
+
+    if "bpl" in q_low:
+        slots["ration_card_type"] = "BPL"
+        slots["ration_card"] = True
+    elif "ayushman" in q_low or "आयुष्मान" in raw_query:
+        slots["has_ayushman_card"] = True
+
+    kb_facts, _, _ = retrieve_conversational_kb_context(
+        user_query=raw_query,
+        slots=slots,
+        existing_audit=sess.get("audit_result"),
+        existing_eligibility=sess.get("eligibility_result"),
+        hospital_verification={},
+        parsed_procedure_id=hinted_proc_id,
+    )
+    matched_proc = kb_facts.get("matched_procedure")
+    matched_meds = kb_facts.get("matched_medicines") or []
+
+    audit_result: Optional[Dict[str, Any]] = None
+    eligibility_result: Optional[Dict[str, Any]] = None
+    card_token: Optional[str] = None
+    card_url: Optional[str] = None
+
+    if matched_proc:
+        slots["procedure_id"] = matched_proc.get("id")
+        slots["procedure"] = matched_proc.get("name")
+        _, audit_result, eligibility_result = _run_audit_and_eligibility(
+            sess.get("doc"), slots
+        )
+        if settings.enable_action_card:
+            card_payload = {
+                "lang_code": resolved_lang,
+                "procedure": matched_proc.get("name"),
+                "quote_inr": slots.get("quote_inr"),
+                "audit": audit_result,
+                "eligibility": eligibility_result,
+                "slots": slots,
+            }
+            try:
+                card_token = encode_card_token(card_payload)
+                base_url = (settings.public_base_url or "").rstrip("/")
+                card_url = f"{base_url}/card/{card_token}" if base_url else f"/card/{card_token}"
+            except Exception:
+                card_token = None
+                card_url = None
+    elif slots.get("state") or slots.get("age") is not None:
+        eligibility_result = evaluate_eligibility(slots, {}, sess.get("doc"))
+
+    lines: List[str] = []
+    voice_parts: List[str] = []
+
+    if matched_proc:
+        pkg_range = matched_proc.get("pmjay_package_range_inr") or [None, None]
+        lo = pkg_range[0] if len(pkg_range) > 0 else matched_proc.get("pmjay_min_inr")
+        hi = pkg_range[1] if len(pkg_range) > 1 else matched_proc.get("pmjay_max_inr")
+        pname = matched_proc.get("name")
+        if lo is not None and hi is not None:
+            lines.append(f"• {pname} ({copy['benchmark']}): ₹{int(lo):,} – ₹{int(hi):,}")
+            voice_parts.append(f"{pname}: {int(lo)} to {int(hi)} rupees.")
+        if slots.get("quote_inr") and audit_result:
+            q_val = int(slots["quote_inr"])
+            verdict = audit_result.get("cost_status") or audit_result.get("verdict") or "reviewed"
+            lines.append(f"• {copy['quoted']}: ₹{q_val:,} ({verdict})")
+
+    if matched_meds:
+        for med in matched_meds[:4]:
+            salt = med.get("display_salt") or med.get("generic_salt") or "Generic"
+            ja = med.get("jan_aushadhi_mrp_inr") or med.get("best_price_inr")
+            br = med.get("typical_branded_inr")
+            if ja is not None:
+                save_str = f" (vs ~₹{int(br)} branded)" if br else ""
+                lines.append(f"• {salt}: Jan Aushadhi ₹{ja}{save_str}")
+        voice_parts.append("Verified Jan Aushadhi generic prices are listed in the message.")
+
+    if eligibility_result:
+        schemes = eligibility_result.get("eligible_schemes") or []
+        if schemes:
+            top_names = ", ".join(s.get("name") or s.get("short_code") or "" for s in schemes[:3] if s)
+            lines.append(f"• {copy['schemes']}: {top_names}")
+            voice_parts.append(f"{copy['schemes']}: {top_names}.")
+        hosps = eligibility_result.get("nearby_hospitals") or []
+        if hosps:
+            h_names = ", ".join(h.get("name") or "" for h in hosps[:2] if h)
+            lines.append(f"• {copy['hospitals']}: {h_names}")
+
+    if _FALLBACK_REFUSAL_RE.search(raw_query):
+        lines.append(f"• {copy['refusal']}")
+        voice_parts.append(copy["refusal"])
+
+    if not lines:
+        lines.append(f"• {copy['generic']}")
+        voice_parts.append(copy["generic"])
+
+    if card_url:
+        lines.append(f"• {copy['card']}: {card_url}")
+
+    whatsapp_text = "\n".join(lines)
+    voice_script = " ".join(voice_parts)[:300] or whatsapp_text[:300]
+
+    store.save_session(
+        phone,
+        stage="AUDITED" if audit_result else (sess.get("stage") or "INTAKE"),
+        lang_code=resolved_lang,
+        slots=slots,
+        audit_result=audit_result,
+        update_audit_result=audit_result is not None,
+        eligibility_result=eligibility_result,
+        update_eligibility_result=eligibility_result is not None,
+        last_card_token=card_token or sess.get("last_card_token"),
+    )
+
+    return {
+        "stage": "AUDITED" if audit_result else (sess.get("stage") or "INTAKE"),
+        "response_mode": "deterministic_fallback",
+        "intent": "healthcare_navigation",
+        "parsed": None,
+        "lang_code": resolved_lang,
+        "tts_speaker": get_speaker_for_lang(resolved_lang, settings),
+        "slots": slots,
+        "asked_slots": list(sess.get("asked_slots") or []),
+        "pending_slot": None,
+        "pending_action": None,
+        "completed_actions": list(sess.get("completed_actions") or []),
+        "covered_topics": list(sess.get("covered_topics") or []),
+        "voice_script": voice_script,
+        "spoken_reply": voice_script,
+        "whatsapp_text": whatsapp_text,
+        "location_request": None,
+        "interactive_mcq": None,
+        "card_url": card_url,
+        "card_token": card_token,
+        "document": sess.get("doc"),
+        "audit": audit_result,
+        "eligibility": eligibility_result,
+        "crowdfunding_kit": None,
+        "live_gov_notes": None,
+        "rate_limited_fallback": True,
+    }

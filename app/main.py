@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import asyncio
 import base64
+from concurrent.futures import ThreadPoolExecutor
+import functools
 import logging
 import os
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
@@ -368,6 +370,13 @@ async def _send_reply_bundle(
 WEBHOOK_MAX_AGE_SECONDS = 120
 USER_LOCKS: Dict[str, asyncio.Lock] = {}
 _USER_LOCKS_LOOP: Optional[asyncio.AbstractEventLoop] = None
+_WORKER_EXECUTOR = ThreadPoolExecutor(max_workers=48, thread_name_prefix="raahat_worker")
+
+
+async def _run_in_worker(fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
+    """Runs blocking I/O-bound pipeline turns on a dedicated 48-thread pool so 30+ users don't queue."""
+    loop = asyncio.get_running_loop()
+    return await loop.run_in_executor(_WORKER_EXECUTOR, functools.partial(fn, *args, **kwargs))
 
 
 def _get_user_lock(sender: str) -> asyncio.Lock:
@@ -401,7 +410,7 @@ async def _process_whatsapp_message_locked(msg: Dict[str, Any]) -> None:
             sess = store.get_session(sender)
             has_prior = bool(sess.get("history") or sess.get("doc") or sess.get("audit_result"))
             welcome_lang = sess.get("lang") if has_prior else "en-IN"
-            result = await asyncio.to_thread(
+            result = await _run_in_worker(
                 build_welcome_turn,
                 phone=sender,
                 lang_code=welcome_lang,
@@ -415,7 +424,7 @@ async def _process_whatsapp_message_locked(msg: Dict[str, Any]) -> None:
         if msg_type == "image":
             caption = (msg["image"].get("caption") or "").strip()
             img_bytes, mime = await wa_download_media(msg["image"]["id"], s)
-            result = await asyncio.to_thread(
+            result = await _run_in_worker(
                 run_turn,
                 phone=sender,
                 user_query=caption,
@@ -445,7 +454,7 @@ async def _process_whatsapp_message_locked(msg: Dict[str, Any]) -> None:
                 )
                 return
 
-            result = await asyncio.to_thread(
+            result = await _run_in_worker(
                 run_turn,
                 phone=sender,
                 user_query=transcript,
@@ -458,7 +467,7 @@ async def _process_whatsapp_message_locked(msg: Dict[str, Any]) -> None:
 
         if msg_type == "text":
             text = (msg["text"].get("body") or "").strip()
-            result = await asyncio.to_thread(
+            result = await _run_in_worker(
                 run_turn,
                 phone=sender,
                 user_query=text,
@@ -474,7 +483,7 @@ async def _process_whatsapp_message_locked(msg: Dict[str, Any]) -> None:
             reply_obj = inter.get("button_reply") or inter.get("list_reply") or {}
             btn_id = (reply_obj.get("id") or "").strip()
             btn_title = (reply_obj.get("title") or btn_id).strip()
-            result = await asyncio.to_thread(
+            result = await _run_in_worker(
                 run_turn,
                 phone=sender,
                 user_query=btn_title,
@@ -505,7 +514,7 @@ async def _process_whatsapp_message_locked(msg: Dict[str, Any]) -> None:
                 ]
                 if p
             )
-            result = await asyncio.to_thread(
+            result = await _run_in_worker(
                 run_turn,
                 phone=sender,
                 user_query=loc_label,
@@ -626,18 +635,20 @@ async def simulate_turn(
         query = transcript
         resolved_lang = detected_lang
 
-    result = run_turn(
-        phone=phone,
-        user_query=query,
-        lang_code=resolved_lang,
-        store=store,
-        settings=s,
-        image_bytes=img_bytes,
-        image_mime=img_mime,
-        button_id=button_id,
-        lat=lat,
-        lng=lng,
-    )
+    async with _get_user_lock(phone or "demo_user_1"):
+        result = await _run_in_worker(
+            run_turn,
+            phone=phone,
+            user_query=query,
+            lang_code=resolved_lang,
+            store=store,
+            settings=s,
+            image_bytes=img_bytes,
+            image_mime=img_mime,
+            button_id=button_id,
+            lat=lat,
+            lng=lng,
+        )
     return JSONResponse(result)
 
 
@@ -726,17 +737,19 @@ async def web_studio_turn(
                 }
             )
 
-        result = await asyncio.to_thread(
-            run_turn,
-            phone=phone or "web_studio_user",
-            user_query=query,
-            lang_code=resolved_lang,
-            store=store,
-            settings=s,
-            image_bytes=img_bytes,
-            image_mime=img_mime,
-            button_id=(button_id or "").strip() or None,
-        )
+        sender_key = phone or "web_studio_user"
+        async with _get_user_lock(sender_key):
+            result = await _run_in_worker(
+                run_turn,
+                phone=sender_key,
+                user_query=query,
+                lang_code=resolved_lang,
+                store=store,
+                settings=s,
+                image_bytes=img_bytes,
+                image_mime=img_mime,
+                button_id=(button_id or "").strip() or None,
+            )
 
         final_lang = result.get("lang_code") or detected_lang or "en-IN"
         voice_script = result.get("voice_script") or result.get("spoken_reply") or ""

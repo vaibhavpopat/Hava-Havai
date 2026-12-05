@@ -146,6 +146,7 @@ class SessionStore:
     def _connect(self) -> Iterator[sqlite3.Connection]:
         conn = sqlite3.connect(self.db_path, timeout=15.0)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout=15000")
         try:
             yield conn
             conn.commit()
@@ -154,6 +155,9 @@ class SessionStore:
 
     def _init_db(self) -> None:
         with self._connect() as conn:
+            if self.db_path and self.db_path != ":memory:":
+                conn.execute("PRAGMA journal_mode=WAL")
+                conn.execute("PRAGMA synchronous=NORMAL")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS sessions (

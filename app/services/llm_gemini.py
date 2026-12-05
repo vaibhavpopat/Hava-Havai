@@ -11,7 +11,9 @@ from __future__ import annotations
 
 import json
 import logging
+import random
 import re
+import threading
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
 from google import genai
@@ -239,31 +241,49 @@ def _format_state_scheme_codes() -> str:
 
 
 _CLIENT_CACHE: Dict[str, genai.Client] = {}
+_CLIENT_LOCK = threading.Lock()
+_COOLDOWN_LOCK = threading.Lock()
+# Cap simultaneous outbound Gemini HTTP calls so 30-user bursts queue smoothly instead of tripping RPM 429s
+_GEMINI_SEMAPHORE = threading.BoundedSemaphore(8)
+
+_MODEL_COOLDOWN_UNTIL: Dict[str, float] = {}
+_MODEL_DAILY_EXHAUSTED: set[str] = set()
+_COOLDOWN_429_SECONDS = 12.0         # Short window for transient per-minute (RPM) quota
+_COOLDOWN_429_DAILY_SECONDS = 3600.0 # 60 minutes for PerDay / limit:0 quota
+_COOLDOWN_404_SECONDS = 1800.0       # 30 minutes for unavailable/not-found models
+# Active multi-bucket fallback pool so Free-Tier RPM is spread across all available models
+_EXTRA_FALLBACK_MODELS: Tuple[str, ...] = (
+    "gemini-4-hydrogen",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+)
 
 
 def _get_client(settings: Settings) -> genai.Client:
     if not settings.gemini_api_key:
         raise RuntimeError("GEMINI_API_KEY is not configured in .env")
-    cached = _CLIENT_CACHE.get(settings.gemini_api_key)
-    if cached is not None:
-        return cached
-    client = genai.Client(
-        api_key=settings.gemini_api_key,
-        http_options=types.HttpOptions(timeout=25000),
-    )
-    _CLIENT_CACHE[settings.gemini_api_key] = client
-    return client
-
-
-_MODEL_COOLDOWN_UNTIL: Dict[str, float] = {}
-_COOLDOWN_429_SECONDS = 300.0        # 5 minutes for per-minute quota
-_COOLDOWN_429_DAILY_SECONDS = 3600.0 # 60 minutes for PerDay / limit:0 quota
-_COOLDOWN_404_SECONDS = 1800.0       # 30 minutes for unavailable/not-found models
+    with _CLIENT_LOCK:
+        cached = _CLIENT_CACHE.get(settings.gemini_api_key)
+        if cached is not None:
+            return cached
+        client = genai.Client(
+            api_key=settings.gemini_api_key,
+            http_options=types.HttpOptions(timeout=25000),
+        )
+        _CLIENT_CACHE[settings.gemini_api_key] = client
+        return client
 
 
 def reset_model_cooldowns() -> None:
     """Clears in-process Gemini model cooldowns (useful for tests)."""
-    _MODEL_COOLDOWN_UNTIL.clear()
+    with _COOLDOWN_LOCK:
+        _MODEL_COOLDOWN_UNTIL.clear()
+        _MODEL_DAILY_EXHAUSTED.clear()
+
+
+def is_gemini_rate_limit_error(exc: Exception) -> bool:
+    msg = f"{type(exc).__name__} {exc}".upper()
+    return "429" in msg or "RESOURCE_EXHAUSTED" in msg
 
 
 def _is_transient_gemini_error(exc: Exception) -> bool:
@@ -283,68 +303,119 @@ def _generate_with_model_fallback(
 ) -> Any:
     import time
 
-    now = time.monotonic()
     unique_models: List[str] = []
-    for model_name in models:
+    for model_name in [*models, *_EXTRA_FALLBACK_MODELS]:
         if model_name and model_name not in unique_models:
             unique_models.append(model_name)
 
-    # Prefer models not currently on 429/404 cooldown; keep cooled-down models as last-resort tail
-    ready_models = [m for m in unique_models if _MODEL_COOLDOWN_UNTIL.get(m, 0.0) <= now]
-    cooled_models = [m for m in unique_models if m not in ready_models]
-    ordered_models = ready_models + cooled_models
-
     last_exc: Optional[Exception] = None
-    for model_name in ordered_models:
-        for attempt in range(3):
-            try:
-                result = client.models.generate_content(
-                    model=model_name,
-                    contents=contents,
-                    config=config,
+    # Allow 1 brief retry pass if all non-daily-exhausted models were only on short RPM cooldown
+    for retry_pass in range(2):
+        now = time.monotonic()
+        with _COOLDOWN_LOCK:
+            ready_models = [
+                m for m in unique_models if _MODEL_COOLDOWN_UNTIL.get(m, 0.0) <= now
+            ]
+            # Never waste calls retrying models known to be PerDay / limit:0 exhausted
+            soft_cooled = [
+                m
+                for m in unique_models
+                if m not in ready_models and m not in _MODEL_DAILY_EXHAUSTED
+            ]
+
+        if ready_models:
+            ordered_models = ready_models
+        elif soft_cooled:
+            if retry_pass == 0:
+                wait_s = 2.0 + random.uniform(0.2, 1.2)
+                logger.info(
+                    "All Gemini models on short RPM cooldown; pacing %.1fs before retry...",
+                    wait_s,
                 )
-                _MODEL_COOLDOWN_UNTIL.pop(model_name, None)
-                return result
-            except Exception as exc:
-                last_exc = exc
-                msg_upper = str(exc).upper()
-                if attempt < 2 and (
-                    "503" in msg_upper
-                    or "UNAVAILABLE" in msg_upper
-                    or "TIMED OUT" in msg_upper
-                    or "TIMEOUT" in msg_upper
-                ):
-                    backoff = 1.5 * (attempt + 1)
-                    logger.warning(
-                        "Gemini model '%s' returned transient 503/timeout; retrying (%d/2) in %.1fs...",
-                        model_name,
-                        attempt + 1,
-                        backoff,
-                    )
-                    time.sleep(backoff)
-                    continue
-                if "429" in msg_upper or "RESOURCE_EXHAUSTED" in msg_upper:
-                    is_daily = "PERDAY" in msg_upper or "LIMIT: 0" in msg_upper or "PER DAY" in msg_upper
-                    cd = _COOLDOWN_429_DAILY_SECONDS if is_daily else _COOLDOWN_429_SECONDS
-                    _MODEL_COOLDOWN_UNTIL[model_name] = time.monotonic() + cd
-                    logger.warning(
-                        "Gemini model '%s' hit 429 quota (cooling down %ds); trying next fallback model...",
-                        model_name,
-                        int(cd),
-                    )
-                    break
-                if "404" in msg_upper or "NOT_FOUND" in msg_upper:
-                    _MODEL_COOLDOWN_UNTIL[model_name] = time.monotonic() + _COOLDOWN_404_SECONDS
-                    logger.warning(
-                        "Gemini model '%s' not found (cooling down %ds); trying next fallback model...",
-                        model_name,
-                        int(_COOLDOWN_404_SECONDS),
-                    )
-                    break
-                if _is_transient_gemini_error(exc):
-                    logger.warning("Gemini model '%s' failed (%s); trying next fallback model...", model_name, str(exc)[:140])
-                    break
-                raise
+                time.sleep(wait_s)
+                ordered_models = soft_cooled
+            else:
+                ordered_models = soft_cooled
+        else:
+            # Every model is daily-exhausted; do one last probe of caller's first model only on pass 0
+            if retry_pass > 0:
+                break
+            ordered_models = unique_models[:1]
+
+        hit_only_rpm = False
+        for model_name in ordered_models:
+            for attempt in range(3):
+                try:
+                    with _GEMINI_SEMAPHORE:
+                        result = client.models.generate_content(
+                            model=model_name,
+                            contents=contents,
+                            config=config,
+                        )
+                    with _COOLDOWN_LOCK:
+                        _MODEL_COOLDOWN_UNTIL.pop(model_name, None)
+                        _MODEL_DAILY_EXHAUSTED.discard(model_name)
+                    return result
+                except Exception as exc:
+                    last_exc = exc
+                    msg_upper = str(exc).upper()
+                    if attempt < 2 and (
+                        "503" in msg_upper
+                        or "UNAVAILABLE" in msg_upper
+                        or "TIMED OUT" in msg_upper
+                        or "TIMEOUT" in msg_upper
+                    ):
+                        backoff = 1.5 * (attempt + 1)
+                        logger.warning(
+                            "Gemini model '%s' returned transient 503/timeout; retrying (%d/2) in %.1fs...",
+                            model_name,
+                            attempt + 1,
+                            backoff,
+                        )
+                        time.sleep(backoff)
+                        continue
+                    if "429" in msg_upper or "RESOURCE_EXHAUSTED" in msg_upper:
+                        is_daily = (
+                            "PERDAY" in msg_upper
+                            or "LIMIT: 0" in msg_upper
+                            or "PER DAY" in msg_upper
+                        )
+                        cd = _COOLDOWN_429_DAILY_SECONDS if is_daily else _COOLDOWN_429_SECONDS
+                        with _COOLDOWN_LOCK:
+                            _MODEL_COOLDOWN_UNTIL[model_name] = time.monotonic() + cd
+                            if is_daily:
+                                _MODEL_DAILY_EXHAUSTED.add(model_name)
+                        if not is_daily:
+                            hit_only_rpm = True
+                        logger.warning(
+                            "Gemini model '%s' hit %s 429 quota (cooling down %ds); trying next fallback model...",
+                            model_name,
+                            "daily/limit:0" if is_daily else "RPM",
+                            int(cd),
+                        )
+                        break
+                    if "404" in msg_upper or "NOT_FOUND" in msg_upper:
+                        with _COOLDOWN_LOCK:
+                            _MODEL_COOLDOWN_UNTIL[model_name] = time.monotonic() + _COOLDOWN_404_SECONDS
+                            _MODEL_DAILY_EXHAUSTED.add(model_name)
+                        logger.warning(
+                            "Gemini model '%s' not found (cooling down %ds); trying next fallback model...",
+                            model_name,
+                            int(_COOLDOWN_404_SECONDS),
+                        )
+                        break
+                    if _is_transient_gemini_error(exc):
+                        logger.warning(
+                            "Gemini model '%s' failed (%s); trying next fallback model...",
+                            model_name,
+                            str(exc)[:140],
+                        )
+                        break
+                    raise
+
+        if not hit_only_rpm:
+            break
+
     assert last_exc is not None
     raise last_exc
 

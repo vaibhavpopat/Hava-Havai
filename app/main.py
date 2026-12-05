@@ -59,6 +59,11 @@ store = SessionStore(settings.sqlite_db_path)
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 app = FastAPI(title="Raahat — Hybrid Sarvam Voice + Gemini Healthcare Navigator")
+
+@app.on_event("startup")
+async def _resume_pending_kb_reviews() -> None:
+    from app.services.kb_reviewer import schedule_pending_reviews
+    schedule_pending_reviews(store, get_settings())(title="Raahat — Hybrid Sarvam Voice + Gemini Healthcare Navigator")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 WEB_STUDIO_KEY_MISSING_MSG = (
@@ -204,7 +209,7 @@ def kb_review_page(request: Request) -> HTMLResponse:
 
 @app.get("/api/kb-review/candidates")
 def kb_review_candidates(
-    status: str = Query("pending", pattern="^(pending|approved|rejected)$"),
+    status: str = Query("pending", pattern="^(pending|approved|rejected|needs_human_review)$"),
     review_token: Optional[str] = Header(None, alias="X-KB-Review-Token"),
 ) -> JSONResponse:
     _require_kb_review_token(review_token)

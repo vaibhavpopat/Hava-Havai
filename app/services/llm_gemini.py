@@ -1225,6 +1225,7 @@ def search_live_gov_policy_gemini(
     settings: Settings,
     *,
     reason: str = "non_focus_state",
+    approved_evidence: Optional[List[Dict[str, Any]]] = None,
 ) -> Optional[Dict[str, Any]]:
     """Layer 3 freshness / KB-miss fallback strictly scoped to official base_domain entries in data/sources.json."""
     try:
@@ -1232,12 +1233,32 @@ def search_live_gov_policy_gemini(
         state_clause = f" in {state}" if state else ""
         allowed_domains = get_allowed_gov_source_domains()
         domains_clause = " OR ".join(f"site:{d}" for d in allowed_domains)
+        approved_context = "\n\n".join(
+            "Summary: " + str(item.get("summary") or "")[:600]
+            + "\nEvidence quotes: " + " | ".join(
+                str(quote)[:240] for quote in (item.get("evidence_quotes") or [])[:3]
+            )
+            + "\nOfficial URLs: " + " | ".join(
+                str(source.get("url") or "")
+                for source in (item.get("sources") or [])[:4]
+                if isinstance(source, dict)
+            )
+            for item in (approved_evidence or [])[:5]
+        )
+        approved_context_clause = (
+            "Previously reviewed supplemental evidence follows. Treat it as time-limited context only; "
+            "corroborate with fresh official search results, flag conflicts, and do not assert facts beyond "
+            "the verified quotes.\n" + approved_context + "\n\n"
+            if approved_context
+            else ""
+        )
         prompt = (
             f"Search ONLY official Indian government & statutory healthcare portals "
             f"({domains_clause}) "
             f"for verified healthcare scheme, package-rate, or medicine-cap information relevant to: "
             f"'{user_query}'{state_clause}. "
-            "Summarize ONLY verified official facts in 3 concise bullet points and include the official URL(s). "
+            + approved_context_clause
+            + "Summarize ONLY verified official facts in 3 concise bullet points and include the official URL(s). "
             "Do not give medical advice."
         )
         resp = _generate_with_model_fallback(

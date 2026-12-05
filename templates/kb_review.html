@@ -8,7 +8,7 @@
 <body>
   <h1>Knowledge evidence review</h1>
   <p>Review official-source evidence captured by live fallback. Approval marks evidence ready for a separate validated promotion; it does not publish JSON.</p>
-  <div class="bar"><label>Review token <input id="token" type="password" autocomplete="off" placeholder="KB_REVIEW_TOKEN"></label><label>Status <select id="status"><option>pending</option><option>reviewing</option><option>needs_human_review</option><option>approved</option><option>rejected</option></select></label><button id="load">Load candidates</button></div>
+  <div class="bar"><label>Review token <input id="token" type="password" autocomplete="off" placeholder="KB_REVIEW_TOKEN"></label><label>Status <select id="status"><option>pending</option><option>needs_human_review</option><option>approved</option><option>rejected</option></select></label><button id="load">Load candidates</button></div>
   <p id="message" role="status" class="muted"></p><main id="items"></main>
 <script>
 let reviewToken = '';

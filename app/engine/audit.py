@@ -13,6 +13,7 @@ from app.engine.eligibility import (
     get_standard_cap_inr,
 )
 from app.engine.freshness import check_freshness
+from app.storage.knowledge_catalog import load_catalog
 
 # Deterministic financial ratio thresholds (KEEP_IN_CONFIG)
 WITHIN_BENCHMARK_MULTIPLIER = 1.25
@@ -28,8 +29,8 @@ def _load_json(filename: str) -> Dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-PROCEDURES_DB: Dict[str, Any] = _load_json("procedures.json")
-MEDICINES_DB: Dict[str, Any] = _load_json("medicines.json")
+PROCEDURES_DB: Dict[str, Any] = load_catalog("procedure")
+MEDICINES_DB: Dict[str, Any] = load_catalog("medicine")
 
 _PROCS_BY_ID: Dict[str, Dict[str, Any]] = {
     p["id"].strip().lower(): p for p in PROCEDURES_DB["procedures"]

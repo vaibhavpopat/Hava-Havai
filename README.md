@@ -1,4 +1,4 @@
-# Raahat — Voice-first Healthcare Cost, Scheme & Medicine Navigator
+# Raahat — Voice-first Healthcare Cost, Scheme and Medicine Navigator
 
 > **Live Hosted App (Railway):** [https://raahat-healthcare-companion.up.railway.app/](https://raahat-healthcare-companion.up.railway.app/)  
 > **Live WhatsApp Companion :** [Chat on WhatsApp](https://wa.me/919730641996?text=Namaste%20Raahat%2C%20%E0%A4%A4%E0%A5%81%E0%A4%AE%20%E0%A4%AE%E0%A5%87%E0%A4%B0%E0%A5%80%20%E0%A4%95%E0%A5%88%E0%A4%B8%E0%A5%87%20%E0%A4%AE%E0%A4%A6%E0%A4%A6%20%E0%A4%95%E0%A4%B0%20%E0%A4%B8%E0%A4%95%E0%A4%A4%E0%A5%87%20%E0%A4%B9%E0%A5%8B%3F) · [Scannable QR Poster](https://raahat-healthcare-companion.up.railway.app/qr) · [Offline Cost & Hospital Auditor](https://raahat-healthcare-companion.up.railway.app/offline)  

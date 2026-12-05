@@ -63,12 +63,12 @@ WHERE category = 'schemes'
   AND (NOT source_ids @> ARRAY['nha_pmjay','myscheme_gov']::text[] OR COALESCE(notes, '') NOT LIKE '%national sources linked%');
 
 UPDATE kb_coverage_matrix
-SET source_ids = ARRAY(SELECT DISTINCT ref FROM unnest(source_ids || ARRAY['nha_hospitals','abdm_hfr']::text[]) AS refs(ref)),
+SET source_ids = ARRAY(SELECT DISTINCT ref FROM unnest(source_ids || ARRAY['nha_hospitals','abdm_hfr','data_gov_nhp_hospitals']::text[]) AS refs(ref)),
     notes = CASE WHEN COALESCE(notes, '') LIKE '%national directories linked%' THEN notes
-                 ELSE concat_ws(' ', notes, 'NHA HEM 2.0 and ABDM HFR national directories linked; hospital records still need authorized intake and current empanelment verification.') END,
+                 ELSE concat_ws(' ', notes, 'NHA HEM 2.0, ABDM HFR, and Open Government Data national directories linked; hospital records still need intake and active PM-JAY empanelment verification.') END,
     updated_at = now()
 WHERE category = 'hospitals'
-  AND (NOT source_ids @> ARRAY['nha_hospitals','abdm_hfr']::text[] OR COALESCE(notes, '') NOT LIKE '%national directories linked%');
+  AND (NOT source_ids @> ARRAY['nha_hospitals','abdm_hfr','data_gov_nhp_hospitals']::text[] OR COALESCE(notes, '') NOT LIKE '%national directories linked%');
 
 UPDATE kb_coverage_matrix
 SET source_ids = ARRAY(SELECT DISTINCT ref FROM unnest(source_ids || ARRAY['pmbi_janaushadhi','nppa_india','hll_amrit']::text[]) AS refs(ref)),

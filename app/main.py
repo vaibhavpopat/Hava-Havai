@@ -63,7 +63,7 @@ app = FastAPI(title="Raahat — Hybrid Sarvam Voice + Gemini Healthcare Navigato
 @app.on_event("startup")
 async def _resume_pending_kb_reviews() -> None:
     from app.services.kb_reviewer import schedule_pending_reviews
-    schedule_pending_reviews(store, get_settings())(title="Raahat — Hybrid Sarvam Voice + Gemini Healthcare Navigator")
+    schedule_pending_reviews(store, get_settings())
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 WEB_STUDIO_KEY_MISSING_MSG = (

@@ -1,21 +1,3 @@
-
-    def claim_kb_review_candidate(self, candidate_id: str) -> Optional[Dict[str, Any]]:
-        with self._connect() as conn:
-            cur = conn.execute("UPDATE kb_review_candidates SET status = 'reviewing' WHERE id = ? AND status = 'pending'", (candidate_id,))
-            if cur.rowcount != 1:
-                return None
-        return self.get_kb_review_candidate(candidate_id)
-
-    def review_kb_candidate(self, candidate_id: str, *, status: str, reviewer_note: str = "") -> Optional[Dict[str, Any]]:
-        allowed = {"approved", "rejected", "needs_human_review"}
-        if status not in allowed:
-            raise ValueError("invalid KB review status")
-        with self._connect() as conn:
-            conn.execute(
-                "UPDATE kb_review_candidates SET status = ?, reviewer_note = ?, reviewed_at = ? WHERE id = ? AND status IN ('pending', 'reviewing', 'needs_human_review')",
-                (status, reviewer_note[:1000], time.time(), candidate_id),
-            )
-        return self.get_kb_review_candidate(candidate_id)
 from __future__ import annotations
 
 import json

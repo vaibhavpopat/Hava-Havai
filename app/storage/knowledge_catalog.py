@@ -45,8 +45,12 @@ class KnowledgeCatalog:
 
     def initialize(self, data_dir: Path = DATA_DIR) -> int:
         schema = Path(__file__).resolve().parents[2] / "migrations" / "001_initial_schema.sql"
+        schema_sql = "\n".join(
+            line for line in schema.read_text(encoding="utf-8").splitlines()
+            if not line.lstrip().startswith("--")
+        )
         with self.connect() as conn:
-            for statement in schema.read_text(encoding="utf-8").split(";"):
+            for statement in schema_sql.split(";"):
                 if statement.strip():
                     conn.execute(statement)
         return self._seed_legacy_catalogs(data_dir)

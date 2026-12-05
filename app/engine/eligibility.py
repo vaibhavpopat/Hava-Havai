@@ -7,7 +7,7 @@ import re
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from app.engine.freshness import check_freshness, get_allowed_gov_source_domains
-from app.storage.knowledge_catalog import load_catalog
+from app.storage.knowledge_catalog import get_catalog, load_catalog
 
 SCHEMES_DB: Dict[str, Any] = load_catalog("scheme")
 HOSPITALS_DB: Dict[str, Any] = load_catalog("hospital")
@@ -407,10 +407,16 @@ def find_empanelled_hospitals(
     spec_norm = (specialty or "").strip().lower()
     is_oncology = "oncology" in spec_norm or "cancer" in spec_norm
 
+    # Fetch a bounded, indexed candidate set from Postgres; retain the bundled catalog
+    # only as the zero-database bootstrap fallback.
+    candidates = get_catalog().search("hospital", state=state or None, limit=2000)
+    if not candidates:
+        candidates = HOSPITALS_DB["hospitals"]
+
     # Distance-first ranking whenever user GPS coordinates are available
     if lat is not None and lng is not None:
         dist_candidates = []
-        for hosp in HOSPITALS_DB["hospitals"]:
+        for hosp in candidates:
             if pharmacy_only and not (hosp.get("has_jan_aushadhi") or hosp.get("has_amrit_pharmacy")):
                 continue
             h_lat = hosp.get("lat")
@@ -451,7 +457,7 @@ def find_empanelled_hospitals(
     district_norm = (district or "").strip().lower()
 
     scored = []
-    for hosp in HOSPITALS_DB["hospitals"]:
+    for hosp in candidates:
         if pharmacy_only and not (hosp.get("has_jan_aushadhi") or hosp.get("has_amrit_pharmacy")):
             continue
 

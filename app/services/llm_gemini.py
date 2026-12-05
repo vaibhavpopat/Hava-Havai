@@ -249,7 +249,7 @@ def _get_client(settings: Settings) -> genai.Client:
         return cached
     client = genai.Client(
         api_key=settings.gemini_api_key,
-        http_options=types.HttpOptions(timeout=18000),
+        http_options=types.HttpOptions(timeout=25000),
     )
     _CLIENT_CACHE[settings.gemini_api_key] = client
     return client
@@ -308,10 +308,15 @@ def _generate_with_model_fallback(
             except Exception as exc:
                 last_exc = exc
                 msg_upper = str(exc).upper()
-                if attempt < 2 and ("503" in msg_upper or "UNAVAILABLE" in msg_upper):
+                if attempt < 2 and (
+                    "503" in msg_upper
+                    or "UNAVAILABLE" in msg_upper
+                    or "TIMED OUT" in msg_upper
+                    or "TIMEOUT" in msg_upper
+                ):
                     backoff = 1.5 * (attempt + 1)
                     logger.warning(
-                        "Gemini model '%s' returned 503; retrying (%d/2) in %.1fs...",
+                        "Gemini model '%s' returned transient 503/timeout; retrying (%d/2) in %.1fs...",
                         model_name,
                         attempt + 1,
                         backoff,
@@ -344,12 +349,11 @@ def _generate_with_model_fallback(
     raise last_exc
 
 
-def _low_thinking_config(budget: int = 0) -> Optional[types.ThinkingConfig]:
-    # Omit ThinkingConfig (return None) so gemini-3.5-flash-lite runs in its native fast
-    # non-thinking mode (~1.0s/call vs ~3.5-4.5s/call with thinking_budget>0). Step 3
-    # ordered JSON self-check fields (`exact_question_focus`, `missing_or_unverified`)
-    # already handle explicit reasoning in ~25 output tokens.
-    return None
+def _low_thinking_config(budget: int = 64) -> types.ThinkingConfig:
+    # Strictly bound thinking tokens to 32-64 (vs 192-256 previously, and vs None which
+    # triggers unbounded dynamic thinking that can time out on Vision OCR).
+    capped = max(32, min(int(budget or 64), 64))
+    return types.ThinkingConfig(thinking_budget=capped)
 
 
 def _safe_json_loads(raw_text: str) -> Dict[str, Any]:

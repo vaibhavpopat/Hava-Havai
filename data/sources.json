@@ -279,6 +279,52 @@
       "trust_level": "official_central_gov",
       "access_method": "Open Government Data catalog; resource-level CSV/export availability should be checked before scheduled ingestion.",
       "data_scope": "National Health Portal hospital directory with location, category, system of medicine, contact and specialty fields. It is a general facility directory and does not establish current PM-JAY empanelment."
+    },
+    {
+      "source_id": "echs_gov",
+      "name": "Ex-Servicemen Contributory Health Scheme — Official Portal",
+      "base_domain": "echs.gov.in",
+      "url": "https://www.echs.gov.in/",
+      "geography": "National",
+      "categories": [
+        "schemes",
+        "eligibility",
+        "hospitals"
+      ],
+      "trust_level": "official_central_gov",
+      "access_method": "Official portal and published policy/FAQ documents.",
+      "data_scope": "ECHS eligibility, member benefits, and public provider information; verify current policy circulars before publishing eligibility details."
+    },
+    {
+      "source_id": "cghs_mohfw",
+      "name": "Central Government Health Scheme — Official Portal",
+      "base_domain": "cghs.mohfw.gov.in",
+      "url": "https://cghs.mohfw.gov.in/",
+      "geography": "National",
+      "categories": [
+        "schemes",
+        "eligibility",
+        "hospitals",
+        "rates"
+      ],
+      "trust_level": "official_central_gov",
+      "access_method": "Official portal and published orders/empanelment resources.",
+      "data_scope": "CGHS beneficiary rules, service locations, empanelled providers and package rules; apply current circulars and city coverage."
+    },
+    {
+      "source_id": "rare_diseases_mohfw",
+      "name": "MoHFW National Policy for Rare Diseases Portal",
+      "base_domain": "rarediseases.mohfw.gov.in",
+      "url": "https://rarediseases.mohfw.gov.in/Documents",
+      "geography": "National",
+      "categories": [
+        "schemes",
+        "hospitals",
+        "funding"
+      ],
+      "trust_level": "official_central_gov",
+      "access_method": "Official portal and published policy documents; do not ingest patient-level dashboard records.",
+      "data_scope": "Rare-disease policy, Centres of Excellence and public assistance process; financial limits must be reconciled across current policy and orders."
     }
   ]
 }

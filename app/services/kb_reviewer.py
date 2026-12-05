@@ -133,6 +133,16 @@ def _classify_evidence(candidate: dict, pages: list[dict[str, str]], settings: S
     raise RuntimeError(f"Gemini evidence review failed: {last_error}")
 
 
+def _quotes_are_grounded(quotes: list[str], pages: list[dict[str, str]]) -> bool:
+    """Require every model-cited quote to occur verbatim in a fetched official page."""
+    normalized_pages = [" ".join(page["text"].casefold().split()) for page in pages]
+    clean_quotes = [" ".join(str(quote).casefold().split()) for quote in quotes if str(quote).strip()]
+    return bool(clean_quotes) and all(
+        len(quote) >= 12 and any(quote in page for page in normalized_pages)
+        for quote in clean_quotes
+    )
+
+
 def _review_one(candidate_id: str, store: SessionStore, settings: Settings) -> None:
     candidate = store.claim_kb_review_candidate(candidate_id)
     if not candidate:
@@ -141,25 +151,52 @@ def _review_one(candidate_id: str, store: SessionStore, settings: Settings) -> N
         pages = _fetch_official_sources(candidate)
         if not pages:
             store.review_kb_candidate(
-                candidate_id, status="needs_human_review",
+                candidate_id,
+                status="needs_human_review",
                 reviewer_note="No cited HTTPS page could be fetched from the configured official-source allowlist.",
             )
             return
+
         result = _classify_evidence(candidate, pages, settings)
         status = result.decision
-        if status in {"approved", "rejected"} and not result.evidence_quotes:
+        if status in {"approved", "rejected"} and not _quotes_are_grounded(result.evidence_quotes, pages):
             status = "needs_human_review"
+
         note = result.rationale[:700]
         if result.evidence_quotes:
             note += " Evidence: " + " | ".join(q[:240] for q in result.evidence_quotes[:3])
-        store.review_kb_candidate(candidate_id, status=status, reviewer_note=note[:1000])
+        note = note[:1000]
+
+        if status == "approved":
+            evidence = {
+                "kind": candidate.get("kind"),
+                "state": candidate.get("state") or "National",
+                "reason": candidate.get("reason"),
+                "summary": str(candidate.get("summary") or "")[:4000],
+                "sources": [{"title": page["title"], "url": page["url"]} for page in pages],
+                "evidence_quotes": result.evidence_quotes[:5],
+            }
+            published = store.publish_kb_evidence(
+                candidate_id, reviewer_note=note, evidence=evidence, ttl_days=30
+            )
+            if not published:
+                store.review_kb_candidate(
+                    candidate_id,
+                    status="needs_human_review",
+                    reviewer_note="The evidence passed source review but could not be published to the knowledge database.",
+                )
+                return
+        else:
+            store.review_kb_candidate(candidate_id, status=status, reviewer_note=note)
+
         logger.info("KB reviewer finished candidate %s with status %s", candidate_id, status)
     except Exception as exc:
         logger.exception("KB reviewer failed for candidate %s", candidate_id)
         store.review_kb_candidate(
-            candidate_id, status="needs_human_review", reviewer_note=f"Automated review failed; manual review needed ({type(exc).__name__}).",
+            candidate_id,
+            status="needs_human_review",
+            reviewer_note=f"Automated review failed; manual review needed ({type(exc).__name__}).",
         )
-
 
 def schedule_candidate_review(candidate_id: str, store: SessionStore, settings: Settings) -> None:
     if settings.gemini_api_key:

@@ -217,6 +217,12 @@ class SessionStore:
                 created_at REAL NOT NULL, reviewed_at REAL
             )""")
 
+            conn.execute("""CREATE TABLE IF NOT EXISTS kb_published_evidence (
+                candidate_id TEXT PRIMARY KEY, payload_json TEXT NOT NULL,
+                published_at REAL NOT NULL, expires_at REAL NOT NULL
+            )""")
+
+
     def save_kb_review_candidate(self, payload: Dict[str, Any]) -> str:
         import hashlib
         normalized = json.dumps(payload, sort_keys=True, ensure_ascii=False)
@@ -540,3 +546,54 @@ class SessionStore:
                 (status, reviewer_note[:1000], time.time(), candidate_id),
             )
         return self.get_kb_review_candidate(candidate_id)
+
+
+    def publish_kb_evidence(
+        self, candidate_id: str, *, reviewer_note: str, evidence: Dict[str, Any], ttl_days: int = 30
+    ) -> Optional[Dict[str, Any]]:
+        """Atomically approve and publish verified supplemental evidence to SQLite."""
+        now = time.time()
+        safe_ttl = max(1, min(int(ttl_days), 365))
+        payload = dict(evidence)
+        payload["candidate_id"] = candidate_id
+        payload["reviewer_note"] = reviewer_note[:1000]
+        payload["verified_at"] = now
+        serialized = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+        with self._connect() as conn:
+            cur = conn.execute(
+                "UPDATE kb_review_candidates SET status='approved', reviewer_note=?, reviewed_at=? "
+                "WHERE id=? AND status='reviewing'",
+                (reviewer_note[:1000], now, candidate_id),
+            )
+            if cur.rowcount != 1:
+                return None
+            conn.execute(
+                "INSERT OR IGNORE INTO kb_published_evidence "
+                "(candidate_id, payload_json, published_at, expires_at) VALUES (?, ?, ?, ?)",
+                (candidate_id, serialized, now, now + safe_ttl * 86400),
+            )
+        return self.get_kb_review_candidate(candidate_id)
+
+    def list_published_kb_evidence(
+        self, *, state: Optional[str] = None, limit: int = 10
+    ) -> List[Dict[str, Any]]:
+        now = time.time()
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT candidate_id, payload_json, published_at, expires_at "
+                "FROM kb_published_evidence WHERE expires_at > ? "
+                "ORDER BY published_at DESC LIMIT ?",
+                (now, max(1, min(int(limit), 100))),
+            ).fetchall()
+        records = []
+        for row in rows:
+            record = json.loads(row["payload_json"])
+            record["candidate_id"] = row["candidate_id"]
+            record["published_at"] = row["published_at"]
+            record["expires_at"] = row["expires_at"]
+            record_state = str(record.get("state") or "national")
+            if state and record_state not in {state, "National", "national"}:
+                continue
+            records.append(record)
+        return records
+

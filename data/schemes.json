@@ -65,7 +65,8 @@
       "sha.punjab.gov.in",
       "chirayuayushmanbharat.haryana.gov.in",
       "ddssy.goa.gov.in",
-      "dkbssy.cg.nic.in"
+      "dkbssy.cg.nic.in",
+      "rarediseases.mohfw.gov.in"
     ],
     "live_search_disclaimer": "Pulled from a recent official government web search (not yet in our pre-verified local DB)."
   },
@@ -1421,6 +1422,74 @@
       "ttl_days": 60,
       "verification_status": "verified",
       "supporting_quote": "Chhattisgarh state health scheme provides ₹5L/year for Priority/Antyodaya ration cards and ₹50,000/year for APL cards."
+    },
+    {
+      "id": "nprd_rare_diseases",
+      "short_code": "NPRD (Rare Diseases)",
+      "role": "condition_specific",
+      "condition_keywords": [
+        "rare disease",
+        "orphan drug",
+        "sma",
+        "spinal muscular atrophy",
+        "dmd",
+        "duchenne",
+        "muscular dystrophy",
+        "gaucher",
+        "pompe",
+        "fabry",
+        "hurler",
+        "hunter syndrome",
+        "mucopolysaccharidosis",
+        "mps",
+        "cystic fibrosis",
+        "fanconi anemia",
+        "scid",
+        "severe combined immunodeficiency",
+        "osteopetrosis",
+        "tyrosinemia",
+        "pku",
+        "phenylketonuria",
+        "msud",
+        "maple syrup urine",
+        "lysosomal storage",
+        "osteogenesis imperfecta",
+        "wolman",
+        "nidan kendra"
+      ],
+      "tier": "Tier A - Central",
+      "name": "National Policy for Rare Diseases (NPRD) — RAN Financial Support & CoE Crowdfunding",
+      "scope": "Central",
+      "states": [
+        "ALL"
+      ],
+      "annual_cap_inr": 5000000,
+      "min_age": 0,
+      "requires_bpl_or_ration": false,
+      "opd_covered": false,
+      "hospital_restriction": "govt_coe_only",
+      "stackable_with": [
+        "pmjay",
+        "crowdfunding"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "Confirmed Rare Disease Diagnosis / Genetic Report from a Notified Centre of Excellence (CoE) or Nidan Kendra",
+        "Aadhaar Card & PM-JAY / Ration / Income Proof (where applicable)",
+        "Cost Estimate & Application routed through a Notified CoE (decision SLA: 2 weeks)"
+      ],
+      "helpline": "14555",
+      "official_url": "https://rarediseases.mohfw.gov.in/",
+      "match_reason_template": "Rare disease detected — under MoHFW National Policy for Rare Diseases (NPRD), patients treated at India's 8 notified Centres of Excellence (AIIMS Delhi, KEM Mumbai, CHG/Indira Gandhi Bengaluru, NIMS Hyderabad, PGIMER Chandigarh, SGPGIMS Lucknow, IPGMER Kolkata, MAMC Delhi) can access RAN financial assistance (originally ₹20L for Group 1 in NPRD 2021, revised up to ₹50L across Groups 1–3) plus official MoHFW CoE crowdfunding (rarediseases.mohfw.gov.in).",
+      "eligibility_summary": "Patients diagnosed with Group 1 (one-time curative HSCT/organ transplant), Group 2 (special dietary/FSMP/hormone therapies), or Group 3 (high-cost lifelong therapies like SMA, DMD, Gaucher, Pompe, Fabry) rare diseases treated at notified Government Centres of Excellence (CoEs). CoEs must decide on fresh funding applications within 2 weeks.",
+      "exclusions_or_conditions": "Treatment & RAN rare-disease grants are routed strictly through notified Government Centres of Excellence (CoEs) — not private hospitals. Genetic screening & counselling are also available at 5 DBT Nidan Kendras (LHMC Delhi, NIMS Hyderabad, AIIMS Jodhpur, Army Hospital R&R Delhi, NRS Medical College Kolkata).",
+      "benefit_summary": "Up to ₹50 lakh financial assistance under RAN (revised from ₹20L in NPRD 2021) at notified CoEs + official MoHFW digital crowdfunding platform (rarediseases.mohfw.gov.in) for individual & corporate CSR donations.",
+      "how_to_apply": "Register at the nearest notified Centre of Excellence (e.g., AIIMS New Delhi, KEM Hospital Mumbai, CHG + Indira Gandhi Hospital Bengaluru, NIMS Hyderabad, PGIMER Chandigarh, SGPGIMS Lucknow, IPGMER Kolkata, MAMC Delhi) or check rarediseases.mohfw.gov.in.",
+      "source_id": "mohfw_gov",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "National Policy for Rare Diseases (MoHFW) provides RAN financial assistance at notified Centres of Excellence (2-week decision SLA), DBT Nidan Kendras for genetic testing, and an official digital crowdfunding platform for high-cost rare diseases."
     }
   ]
 }

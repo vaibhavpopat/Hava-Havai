@@ -51,16 +51,19 @@ To activate live AI & voice locally, copy `.env.example` to `.env`, replace the 
 
 ---
 
-## Provenance-Tagged Knowledge Base (`data/*.json`)
+## Knowledge Base Architecture & Provenance (`data/kb.sqlite` + `data/*.json`)
 
-Every record in Raahat's knowledge base is tagged with `source_id`, `verified_date`, and `ttl_days` and validated by `scripts/validate_kb.py`:
+![Raahat Knowledge Base Architecture](static/raahat_kb_architecture.jpg)
 
-| File | Records | Coverage |
+Raahat uses a **15.7 MB 2-layer hybrid deterministic KB** (`<2.5 ms` indexed queries, `₹0` DB hosting) — every curated record is tagged with `source_id`, `verified_date`, and `ttl_days`, and refreshed via our automated weekly GitHub Actions PR workflow ([`.github/workflows/refresh-kb.yml`](.github/workflows/refresh-kb.yml) + [`scripts/refresh_kb.py`](scripts/refresh_kb.py)):
+
+| Store / File | Records | Coverage |
 |---|---|---|
-| `data/schemes.json` | **15** | National (`PM-JAY`, universal 70+ `Ayushman Vay Vandana`, `RAN`, `ESIC`) + converged state schemes (`MJPJAY` Maharashtra + Section 41AA Charity Beds, `AB-ArK` Karnataka + Yeshasvini, `PMJAY-MA` Gujarat ₹10L) & state CMRFs |
+| `data/kb.sqlite` (SQLite + FTS5) | **30,321 hospitals · 19,352 PINs · 2,567 medicines** | Read-only memory-mapped all-India index across all **36 States & UTs** (50 curated verified empanelled + 30,271 MoHFW National Hospital Directory w/ sanitized GPS & `empanelment_verified` honesty guard), 19,352 geocoded India Post PINs, and 2,474 PMBI Jan Aushadhi generic SKUs |
+| `data/schemes.json` | **35** | **12 Central/National** (`PM-JAY`, universal 70+ `Ayushman Vay Vandana`, `NPRD Rare Diseases`, `JSSK`, `PMNDP`, `RAN`, `PMNRF`, `HMDG`, `ESIC`, `CGHS/ECHS`, `BOCW`, `Crowdfunding`) + **23 State schemes across 18 states** (MH, KA, GJ, TN, RJ, TS, AP, WB, OD, KL, DL, AS, J&K, HP, PB, HR, GA, CG) |
 | `data/procedures.json` | **57** | PM-JAY HBP 2022 package ranges (45 inpatient + 12 diagnostics) across Cardiology, Oncology, Orthopaedics, Nephrology, Neurology, Ophthalmology, OB-GYN & General Surgery + package inclusions & double-billing rules |
-| `data/medicines.json` | **93** | 88 essential chronic/acute generics & 5 NPPA-capped implants with Jan Aushadhi MRP, AMRIT Pharmacy eligibility, and NPPA ceiling prices |
-| `data/hospitals.json` | **50** | Geo-tagged (`lat`/`lng`) verified Govt, Regional Cancer Centre & Charitable Trust hospitals across 14 KA/MH/GJ hubs with AMRIT & Jan Aushadhi counter flags |
+| `data/medicines.json` | **93** | Curated essential chronic/acute generics with brand aliases, Jan Aushadhi MRP, AMRIT Pharmacy eligibility & 5 NPPA-capped implants (stents/knee implants) |
+| `data/hospitals.json` | **50** | Geo-tagged (`lat`/`lng`) verified Govt, Regional Cancer Centre & Charitable Trust hospitals across KA/MH/GJ hubs with AMRIT & Jan Aushadhi counter flags |
 | `data/playbooks.json` | **4** | Hospital desk counter-scripts, written denial rights, and state SHA / Charity Commissioner escalation helplines |
 | `data/sources.json` | **19** | Official `.gov.in` / `.nic.in` regulator & scheme domain allowlist powering staleness & live verification guardrails |
 

@@ -231,7 +231,11 @@ def retrieve_conversational_kb_context(
     matched_hospitals: List[Dict[str, Any]] = []
     if existing_eligibility and existing_eligibility.get("nearby_hospitals"):
         matched_hospitals = list(existing_eligibility["nearby_hospitals"])[:4]
-    elif (_HOSPITAL_QUERY_RE.search(user_query or "") or hospital_verification.get("hospital_name")) and (
+    elif (
+        _HOSPITAL_QUERY_RE.search(user_query or "")
+        or hospital_verification.get("hospital_name")
+        or bool(re.fullmatch(r"\s*[1-9]\d{5}\s*", user_query or ""))
+    ) and (
         resolved_state or resolved_district or slots.get("pincode") or (slots.get("lat") is not None)
     ):
         pin_state, pin_dist = resolved_state, resolved_district

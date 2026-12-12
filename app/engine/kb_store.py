@@ -129,21 +129,32 @@ def _row_to_medicine_dict(row: sqlite3.Row) -> Dict[str, Any]:
     }
 
 
-def resolve_pincode_kb(pincode: str) -> Tuple[Optional[str], Optional[str]]:
-    """Exact 6-digit Indian PIN code lookup across 5,400+ indexed PINs (<0.3ms)."""
+def resolve_pincode_coords_kb(pincode: str) -> Tuple[Optional[str], Optional[str], Optional[float], Optional[float]]:
+    """Exact 6-digit Indian PIN lookup across ~19,300 indexed PINs returning (state, district, lat, lng)."""
     conn = _get_conn()
     if not conn:
-        return None, None
+        return None, None, None, None
     digits = re.sub(r"\D+", "", str(pincode or ""))
     if len(digits) != 6:
-        return None, None
+        return None, None, None, None
     row = conn.execute(
-        "SELECT state, district FROM pincode_lookup WHERE pincode = ?",
+        "SELECT state, district, lat, lng FROM pincode_lookup WHERE pincode = ?",
         (digits,),
     ).fetchone()
     if row:
-        return str(row["state"]), str(row["district"])
-    return None, None
+        return (
+            str(row["state"]),
+            str(row["district"]),
+            float(row["lat"]) if row["lat"] is not None else None,
+            float(row["lng"]) if row["lng"] is not None else None,
+        )
+    return None, None, None, None
+
+
+def resolve_pincode_kb(pincode: str) -> Tuple[Optional[str], Optional[str]]:
+    """Exact 6-digit Indian PIN code lookup across ~19,300 indexed PINs (<0.2ms)."""
+    st, dist, _, _ = resolve_pincode_coords_kb(pincode)
+    return st, dist
 
 
 def search_medicines_fts_kb(query: str, limit: int = 12) -> List[Dict[str, Any]]:
@@ -221,36 +232,46 @@ def find_directory_hospitals_kb(
 
     verified_clause = "" if include_unverified else "AND empanelment_verified = 1"
 
-    # 1. GPS bounding-box index lookup (~55 km box -> Haversine sort)
-    if lat is not None and lng is not None:
-        delta = 0.55  # ~60 km
-        rows = conn.execute(
-            f"""
-            SELECT * FROM hospitals
-            WHERE lat BETWEEN ? AND ?
-              AND lng BETWEEN ? AND ?
-              {verified_clause}
-            ORDER BY empanelment_verified DESC
-            LIMIT 250
-            """,
-            (float(lat) - delta, float(lat) + delta, float(lng) - delta, float(lng) + delta),
-        ).fetchall()
+    # 1. Expanding GPS bounding-box index lookup (~60 km -> ~165 km -> ~330 km for remote NE/Himalayan areas)
+    def _gps_search(q_lat: float, q_lng: float) -> List[Dict[str, Any]]:
+        rows = []
+        for delta in (0.55, 1.5, 3.0):
+            rows = conn.execute(
+                f"""
+                SELECT * FROM hospitals
+                WHERE lat BETWEEN ? AND ?
+                  AND lng BETWEEN ? AND ?
+                  {verified_clause}
+                ORDER BY empanelment_verified DESC
+                LIMIT 300
+                """,
+                (q_lat - delta, q_lat + delta, q_lng - delta, q_lng + delta),
+            ).fetchall()
+            if len(rows) >= limit:
+                break
+        if not rows:
+            return []
         scored = []
         spec_l = (specialty or "").strip().lower()
         for r in rows:
-            d_km = round(_haversine_km(float(lat), float(lng), float(r["lat"]), float(r["lng"])), 1)
-            ver_pen = 0 if r["empanelment_verified"] else 1
+            d_km = round(_haversine_km(q_lat, q_lng, float(r["lat"]), float(r["lng"])), 1)
+            name_l = str(r["name"] or "").lower()
+            is_disp = 1 if ("dispensary" in name_l or "sub centre" in name_l or "sub-centre" in name_l) else 0
+            ver_pen = 0 if (r["empanelment_verified"] and d_km <= 50.0) else 1
             gov_pen = 0 if r["facility_type"] in {"Government", "Regional Cancer Centre"} else 1
             spec_pen = 0 if (not spec_l or spec_l in str(r["specialties_text"] or "").lower()) else 1
             h = _row_to_hospital_dict(r)
             h["distance_km"] = d_km
             h["distance_display"] = f"~{d_km:.1f} km"
             h["beyond_50km"] = d_km > 50.0
-            scored.append(((ver_pen, spec_pen, gov_pen, d_km), h))
+            scored.append(((ver_pen, is_disp, spec_pen, round(d_km / 5.0), gov_pen, d_km), h))
         scored.sort(key=lambda x: x[0])
         return [h for _, h in scored[:limit]]
 
-    # 2. Exact 6-digit PIN code index lookup
+    if lat is not None and lng is not None:
+        return _gps_search(float(lat), float(lng))
+
+    # 2. Exact 6-digit PIN code index lookup (if 0 hospitals inside that rural PIN, use its GPS coords!)
     _HOSP_RANK_SQL = """
         empanelment_verified DESC,
         CASE
@@ -274,6 +295,12 @@ def find_directory_hospitals_kb(
         ).fetchall()
         if rows:
             return [_row_to_hospital_dict(r) for r in rows[:limit]]
+        # Rural/village PIN with 0 hospitals inside the PIN -> find physically nearest hospitals by PIN lat/lng!
+        _, _, pin_lat, pin_lng = resolve_pincode_coords_kb(pin_clean)
+        if pin_lat is not None and pin_lng is not None:
+            near = _gps_search(pin_lat, pin_lng)
+            if near:
+                return near
 
     # 3. Indexed (state_norm, district_norm) lookup
     st_n = re.sub(r"\s+", " ", (state or "").strip().lower())

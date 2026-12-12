@@ -405,6 +405,7 @@ def find_empanelled_hospitals(
     specialty: Optional[str] = None,
     limit: int = 3,
     *,
+    pincode: Optional[str] = None,
     ran_triggered: bool = False,
     pharmacy_only: bool = False,
     lat: Optional[float] = None,
@@ -508,10 +509,11 @@ def find_empanelled_hospitals(
 
     # All-India fallback: query 30,271 indexed MoHFW National Hospital Directory rows in data/kb.sqlite
     # (tagged empanelment_verified=False so Raahat NEVER hallucinates PM-JAY empanelment).
-    if not pharmacy_only and (state_norm or district_norm):
+    if not pharmacy_only and (state_norm or district_norm or pincode):
         dir_hits = find_directory_hospitals_kb(
             state=state,
             district=district,
+            pincode=pincode,
             specialty=specialty,
             limit=limit,
             include_unverified=True,

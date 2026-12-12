@@ -560,11 +560,82 @@ def ingest_curated_procedures(conn: sqlite3.Connection) -> int:
     return count
 
 
-def build_pincode_lookup(conn: sqlite3.Connection) -> int:
-    """Derives an exact All-India 6-digit PIN code -> (state, district, centroid lat/lng) table."""
+_GEONAMES_STATE_NORMALIZATION = {
+    "jammu & kashmir": "Jammu and Kashmir",
+    "andaman & nicobar islands": "Andaman and Nicobar Islands",
+    "dadra & nagar haveli": "Dadra and Nagar Haveli",
+    "daman & diu": "Daman and Diu",
+    "nct of delhi": "Delhi",
+    "national capital territory of delhi": "Delhi",
+    "orissa": "Odisha",
+    "pondicherry": "Puducherry",
+    "uttaranchal": "Uttarakhand",
+}
+
+
+def build_pincode_lookup(conn: sqlite3.Connection, geonames_path: Optional[Path] = None) -> Tuple[int, int]:
+    """Builds exact All-India 6-digit PIN code -> (state, district, lat, lng) table (~19,300 PINs)
+    from GeoNames IN.txt + hospital-derived PINs, then backfills missing hospital GPS coords."""
+    # 1. Load ~19,238 GeoNames India geocoded PIN codes (averages lat/lng across post offices per PIN)
+    if geonames_path and geonames_path.exists():
+        pin_agg: Dict[str, Dict[str, Any]] = {}
+        with geonames_path.open("r", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                parts = line.rstrip("\n").split("\t")
+                if len(parts) < 11:
+                    continue
+                pin = re.sub(r"\D+", "", parts[1])
+                if not re.fullmatch(r"[1-9]\d{5}", pin):
+                    continue
+                raw_state = parts[3].strip()
+                if not raw_state:
+                    continue
+                state = _GEONAMES_STATE_NORMALIZATION.get(raw_state.lower(), raw_state)
+                district = parts[5].strip() or parts[2].strip() or state
+                try:
+                    lat = float(parts[9].strip())
+                    lng = float(parts[10].strip())
+                    if not (6.0 <= lat <= 38.0 and 68.0 <= lng <= 98.0):
+                        lat, lng = None, None
+                except ValueError:
+                    lat, lng = None, None
+                entry = pin_agg.get(pin)
+                if entry is None:
+                    pin_agg[pin] = {
+                        "state": state,
+                        "district": district,
+                        "lat_sum": lat if lat is not None else 0.0,
+                        "lng_sum": lng if lng is not None else 0.0,
+                        "coord_n": 1 if lat is not None else 0,
+                    }
+                elif lat is not None:
+                    entry["lat_sum"] += lat
+                    entry["lng_sum"] += lng
+                    entry["coord_n"] += 1
+
+        batch = [
+            (
+                pin,
+                info["state"],
+                info["district"],
+                round(info["lat_sum"] / info["coord_n"], 6) if info["coord_n"] else None,
+                round(info["lng_sum"] / info["coord_n"], 6) if info["coord_n"] else None,
+                0,
+            )
+            for pin, info in pin_agg.items()
+        ]
+        conn.executemany(
+            """
+            INSERT OR REPLACE INTO pincode_lookup (pincode, state, district, lat, lng, hospital_count)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            batch,
+        )
+
+    # 2. Merge any hospital-derived PINs not present in GeoNames
     conn.execute(
         """
-        INSERT OR REPLACE INTO pincode_lookup (pincode, state, district, lat, lng, hospital_count)
+        INSERT OR IGNORE INTO pincode_lookup (pincode, state, district, lat, lng, hospital_count)
         SELECT
             pincode,
             MAX(state) AS state,
@@ -577,7 +648,33 @@ def build_pincode_lookup(conn: sqlite3.Connection) -> int:
         GROUP BY pincode
         """
     )
-    return int(conn.execute("SELECT COUNT(*) FROM pincode_lookup").fetchone()[0])
+
+    # 3. Update hospital_count per PIN
+    conn.execute(
+        """
+        UPDATE pincode_lookup
+        SET hospital_count = COALESCE(
+            (SELECT COUNT(*) FROM hospitals h WHERE h.pincode = pincode_lookup.pincode),
+            0
+        )
+        """
+    )
+
+    # 4. Backfill missing hospital (lat, lng) from geocoded pincode_lookup
+    cur = conn.execute(
+        """
+        UPDATE hospitals
+        SET
+            lat = (SELECT p.lat FROM pincode_lookup p WHERE p.pincode = hospitals.pincode AND p.lat IS NOT NULL),
+            lng = (SELECT p.lng FROM pincode_lookup p WHERE p.pincode = hospitals.pincode AND p.lng IS NOT NULL)
+        WHERE (lat IS NULL OR lng IS NULL)
+          AND length(pincode) = 6
+          AND EXISTS (SELECT 1 FROM pincode_lookup p WHERE p.pincode = hospitals.pincode AND p.lat IS NOT NULL)
+        """
+    )
+    backfilled = int(cur.rowcount or 0)
+    total_pins = int(conn.execute("SELECT COUNT(*) FROM pincode_lookup").fetchone()[0])
+    return total_pins, backfilled
 
 
 def rebuild_fts_and_optimize(conn: sqlite3.Connection) -> None:
@@ -617,13 +714,16 @@ def main() -> None:
         n_med_cur = ingest_curated_medicines(conn)
         n_med_pmbi = ingest_pmbi_medicines(conn, args.raw_dir / "jan_aushadhi_products.json")
         n_proc = ingest_curated_procedures(conn)
-        n_pins = build_pincode_lookup(conn)
+        n_pins, n_backfilled = build_pincode_lookup(conn, args.raw_dir / "geonames_IN.txt")
+        n_hosp_gps = int(conn.execute("SELECT COUNT(*) FROM hospitals WHERE lat IS NOT NULL AND lng IS NOT NULL").fetchone()[0])
         conn.executemany(
             "INSERT OR REPLACE INTO kb_meta (key, value) VALUES (?, ?)",
             [
                 ("built_at", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
                 ("hospitals_curated_verified", str(n_hosp_cur)),
                 ("hospitals_mohfw_directory", str(n_hosp_nhd)),
+                ("hospitals_with_gps", str(n_hosp_gps)),
+                ("hospitals_gps_backfilled", str(n_backfilled)),
                 ("medicines_curated", str(n_med_cur)),
                 ("medicines_pmbi", str(n_med_pmbi)),
                 ("procedures_curated", str(n_proc)),
@@ -638,10 +738,10 @@ def main() -> None:
     size_mb = args.out.stat().st_size / (1024 * 1024)
     elapsed = time.perf_counter() - t0
     print(f"Built {args.out} in {elapsed:.2f}s ({size_mb:.2f} MB)")
-    print(f"  Hospitals : {n_hosp_cur} curated verified + {n_hosp_nhd} MoHFW all-India = {n_hosp_cur + n_hosp_nhd}")
+    print(f"  Hospitals : {n_hosp_cur} curated verified + {n_hosp_nhd} MoHFW all-India = {n_hosp_cur + n_hosp_nhd} ({n_hosp_gps} with GPS, +{n_backfilled} backfilled)")
     print(f"  Medicines : {n_med_cur} curated + {n_med_pmbi} PMBI Jan Aushadhi = {n_med_cur + n_med_pmbi}")
     print(f"  Procedures: {n_proc}")
-    print(f"  PIN codes : {n_pins} indexed across India")
+    print(f"  PIN codes : {n_pins} geocoded PINs indexed across India")
 
 
 if __name__ == "__main__":

@@ -292,23 +292,40 @@ def search_hem_by_state_district(
     if not is_live_hem_enabled() or not state or not district:
         return []
     st_code, dist_code = resolve_nha_state_district_codes(state, district)
-    if not st_code or dist_code is None:
+    if not st_code:
         return []
 
-    cache_key = f"dist:{st_code}:{dist_code}"
-    cached = _cache_get(cache_key)
-    if cached is not None:
-        return list(cached)[:limit]
-
-    base_payload = {
-        "stateCode": st_code,
-        "distCode": dist_code,
-        "facilityName": "",
-        "pageNo": 1,
-        "size": 10,
-        "card": "hosp_type_code",
-        "pincode": "",
-    }
+    if dist_code is None:
+        # Sub-district / town name (e.g. 'Jamjodhpur', 'Warora', 'Dhrol'): search live HEM by town name within stateCode!
+        town = re.sub(r"\s+", " ", str(district or "").strip())
+        if len(town) < 3:
+            return []
+        cache_key = f"town:{st_code}:{town.lower()}"
+        cached = _cache_get(cache_key)
+        if cached is not None:
+            return list(cached)[:limit]
+        base_payload = {
+            "stateCode": st_code,
+            "facilityName": town,
+            "pageNo": 1,
+            "size": 10,
+            "card": "hosp_type_code",
+            "pincode": "",
+        }
+    else:
+        cache_key = f"dist:{st_code}:{dist_code}"
+        cached = _cache_get(cache_key)
+        if cached is not None:
+            return list(cached)[:limit]
+        base_payload = {
+            "stateCode": st_code,
+            "distCode": dist_code,
+            "facilityName": "",
+            "pageNo": 1,
+            "size": 10,
+            "card": "hosp_type_code",
+            "pincode": "",
+        }
     with ThreadPoolExecutor(max_workers=2) as pool:
         f_gov = pool.submit(_post_hem_list, {**base_payload, "value": "G"})
         f_prv = pool.submit(_post_hem_list, {**base_payload, "value": "P"})
@@ -331,6 +348,20 @@ def search_hem_by_state_district(
     return active[:limit]
 
 
+_GENERIC_HOSP_WORDS = {
+    "hospital", "hospitals", "govt", "government", "clinic", "medical", "college",
+    "centre", "center", "civil", "district", "sub", "general", "multi", "multispeciality",
+    "multispecialty", "super", "speciality", "specialty", "care", "health", "healthcare",
+    "nursing", "home", "trust", "charitable", "memorial", "institute", "research",
+    "of", "and", "the", "in", "at", "near", "for", "private", "public", "pmjay", "ayushman",
+}
+
+
+def _distinctive_name_query(name: str) -> str:
+    tokens = [t for t in re.findall(r"[a-zA-Z0-9]+", name.lower()) if len(t) >= 3 and t not in _GENERIC_HOSP_WORDS]
+    return " ".join(tokens[:3]).strip()
+
+
 def verify_hospital_live_hem(
     hospital_name: str,
     *,
@@ -340,7 +371,9 @@ def verify_hospital_live_hem(
 ) -> Optional[Dict[str, Any]]:
     """Live real-time NHA HEM 2.0 verification for a specific named hospital across India.
 
-    Returns a verification dict if found in NHA HEM 2.0 (active or de-empanelled), or None if not found / offline.
+    Handles word-order differences (e.g. 'Jamjodhpur Government Hospital' vs NHA's
+    'GOVERNMENT HOSPITAL JAMJODHPUR') by falling back to distinctive non-generic tokens
+    when the exact phrase returns 0 rows, while strictly verifying token overlap.
     """
     clean_name = re.sub(r"\s+", " ", str(hospital_name or "").strip())
     if len(clean_name) < 3 or not is_live_hem_enabled():
@@ -355,21 +388,43 @@ def verify_hospital_live_hem(
     if cached is not None:
         return cached if cached != "__NOT_FOUND__" else None
 
-    base_payload: Dict[str, Any] = {
-        "facilityName": clean_name,
-        "pageNo": 1,
-        "size": 5,
-        "card": "hosp_type_code",
-    }
-    if state_code:
-        base_payload["stateCode"] = state_code
-    if pin:
-        base_payload["pincode"] = pin
+    def _query_hem(q_name: str) -> List[Dict[str, Any]]:
+        base_payload: Dict[str, Any] = {
+            "facilityName": q_name,
+            "pageNo": 1,
+            "size": 8,
+            "card": "hosp_type_code",
+        }
+        if state_code:
+            base_payload["stateCode"] = state_code
+        if pin:
+            base_payload["pincode"] = pin
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f_gov = pool.submit(_post_hem_list, {**base_payload, "value": "G"})
+            f_prv = pool.submit(_post_hem_list, {**base_payload, "value": "P"})
+            return f_gov.result() + f_prv.result()
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        f_gov = pool.submit(_post_hem_list, {**base_payload, "value": "G"})
-        f_prv = pool.submit(_post_hem_list, {**base_payload, "value": "P"})
-        raw_rows = f_gov.result() + f_prv.result()
+    raw_rows = _query_hem(clean_name)
+
+    # Fallback: NHA HEM does strict substring match, so 'Jamjodhpur Government Hospital' misses
+    # 'GOVERNMENT HOSPITAL JAMJODHPUR'. Retry with distinctive non-generic tokens (e.g. 'Jamjodhpur').
+    dist_q = _distinctive_name_query(clean_name)
+    if not raw_rows and dist_q and dist_q.lower() != clean_name.lower():
+        cand_rows = _query_hem(dist_q)
+        wants_gov = any(w in clean_name.lower() for w in ("government", "govt", "civil", "district", "gmc", "chc", "phc"))
+        dist_tokens = [t for t in dist_q.split() if len(t) >= 3]
+        filtered: List[Dict[str, Any]] = []
+        for r in cand_rows:
+            hname_l = str(r.get("hospName") or "").lower()
+            haddr_l = str(r.get("hospAddress") or "").lower()
+            blob = f"{hname_l} {haddr_l}"
+            # Require ALL distinctive tokens to appear in the hospital name/address (prevents false matches)
+            if not all(t in blob for t in dist_tokens):
+                continue
+            if wants_gov and str(r.get("hospTypeCode") or "").upper() != "G":
+                continue
+            filtered.append(r)
+        raw_rows = filtered
 
     if not raw_rows:
         _cache_set(cache_key, "__NOT_FOUND__")

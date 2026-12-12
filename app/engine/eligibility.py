@@ -516,10 +516,24 @@ def find_empanelled_hospitals(
         if score > 0:
             scored.append((score, format_hospital_for_display(hosp)))
 
-    scored.sort(key=lambda x: x[0], reverse=True)
     # If we have curated verified matches in the requested district (or no district was specified), return them immediately.
     if scored and (has_curated_district_match or not district_norm):
+        if pincode:
+            _, _, p_lat, p_lng = resolve_pincode_coords_kb(pincode)
+            if p_lat is not None and p_lng is not None:
+                scored.sort(
+                    key=lambda x: (
+                        -x[0],
+                        haversine_km(p_lat, p_lng, float(x[1]["lat"]), float(x[1]["lng"]))
+                        if x[1].get("lat") is not None and x[1].get("lng") is not None
+                        else 9999.0,
+                    )
+                )
+        else:
+            scored.sort(key=lambda x: x[0], reverse=True)
         return [h for _, h in scored[:limit]]
+
+    scored.sort(key=lambda x: x[0], reverse=True)
 
     # District has 0 curated verified hospitals (e.g. Chandrapur in MH, or any non-focus state):
     # query the 30,271 indexed MoHFW National Hospital Directory rows in data/kb.sqlite FIRST

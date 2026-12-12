@@ -10,6 +10,7 @@ from app.config import DATA_DIR
 from app.engine.freshness import check_freshness, get_allowed_gov_source_domains
 from app.engine.kb_store import (
     find_directory_hospitals_kb,
+    resolve_pincode_coords_kb,
     resolve_pincode_kb,
 )
 
@@ -460,6 +461,7 @@ def find_empanelled_hospitals(
     district_norm = (district or "").strip().lower()
 
     scored = []
+    has_curated_district_match = False
     for hosp in HOSPITALS_DB["hospitals"]:
         if pharmacy_only and not (hosp.get("has_jan_aushadhi") or hosp.get("has_amrit_pharmacy")):
             continue
@@ -475,6 +477,7 @@ def find_empanelled_hospitals(
             or any(district_norm in a or a in district_norm for a in aliases)
         ):
             score += 20
+            has_curated_district_match = True
         elif state_norm and state_norm == h_state:
             score += 8
         elif state_norm or district_norm:
@@ -504,10 +507,12 @@ def find_empanelled_hospitals(
             scored.append((score, format_hospital_for_display(hosp)))
 
     scored.sort(key=lambda x: x[0], reverse=True)
-    if scored:
+    # If we have curated verified matches in the requested district (or no district was specified), return them immediately.
+    if scored and (has_curated_district_match or not district_norm):
         return [h for _, h in scored[:limit]]
 
-    # All-India fallback: query 30,271 indexed MoHFW National Hospital Directory rows in data/kb.sqlite
+    # District has 0 curated verified hospitals (e.g. Chandrapur in MH, or any non-focus state):
+    # query the 30,271 indexed MoHFW National Hospital Directory rows in data/kb.sqlite FIRST
     # (tagged empanelment_verified=False so Raahat NEVER hallucinates PM-JAY empanelment).
     if not pharmacy_only and (state_norm or district_norm or pincode):
         dir_hits = find_directory_hospitals_kb(
@@ -518,7 +523,22 @@ def find_empanelled_hospitals(
             limit=limit,
             include_unverified=True,
         )
-        return [format_hospital_for_display(h) for h in dir_hits]
+        if dir_hits:
+            return [format_hospital_for_display(h) for h in dir_hits]
+
+    # Final fallback to state-level curated hubs — if pincode has coords, rank by nearest hub (e.g. Nagpur, not Mumbai!)
+    if scored:
+        if pincode:
+            _, _, p_lat, p_lng = resolve_pincode_coords_kb(pincode)
+            if p_lat is not None and p_lng is not None:
+                scored.sort(
+                    key=lambda x: (
+                        haversine_km(p_lat, p_lng, float(x[1]["lat"]), float(x[1]["lng"]))
+                        if x[1].get("lat") is not None and x[1].get("lng") is not None
+                        else 9999.0
+                    )
+                )
+        return [h for _, h in scored[:limit]]
 
     return []
 

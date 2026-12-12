@@ -16,6 +16,7 @@ from app.engine.kb_store import (
 )
 from app.services.nha_hem import (
     search_hem_by_pincode,
+    search_hem_by_state_district,
     verify_hospital_live_hem,
 )
 
@@ -545,16 +546,21 @@ def find_empanelled_hospitals(
     scored.sort(key=lambda x: x[0], reverse=True)
 
     # District has 0 curated verified hospitals (e.g. Chandrapur in MH, or any non-focus state):
-    # 1. Try LIVE official NHA HEM 2.0 verified PM-JAY empanelled hospitals by PIN first (~350ms, 15-min cache).
-    if not pharmacy_only and pincode:
-        live_hem_hits = search_hem_by_pincode(
-            pincode,
-            state_hint=state,
-            district_hint=district,
-            limit=limit,
-        )
-        if live_hem_hits:
-            return live_hem_hits
+    # 1. Try LIVE official NHA HEM 2.0 verified PM-JAY empanelled hospitals by PIN, then by District (~400ms, 15-min cache).
+    if not pharmacy_only:
+        if pincode:
+            live_hem_hits = search_hem_by_pincode(
+                pincode,
+                state_hint=state,
+                district_hint=district,
+                limit=limit,
+            )
+            if live_hem_hits:
+                return live_hem_hits
+        if state and district:
+            live_dist_hits = search_hem_by_state_district(state, district, limit=limit)
+            if live_dist_hits:
+                return live_dist_hits
 
     # 2. Fallback to the 30,271 indexed MoHFW National Hospital Directory rows in data/kb.sqlite
     # (tagged empanelment_verified=False so Raahat NEVER hallucinates PM-JAY empanelment).

@@ -12,16 +12,20 @@ Reliability & Safety Guarantees:
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote_plus
 
 import httpx
+
+from app.config import DATA_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +89,35 @@ _client_lock = threading.Lock()
 _shared_client: Optional[httpx.Client] = None
 _cache_lock = threading.Lock()
 _cache: Dict[str, Tuple[float, Any]] = {}
+
+_NHA_DISTRICTS_BY_STATE: Dict[str, Dict[str, int]] = {}
+_nha_dist_path: Path = DATA_DIR / "nha_districts.json"
+if _nha_dist_path.exists():
+    try:
+        _NHA_DISTRICTS_BY_STATE = json.loads(_nha_dist_path.read_text(encoding="utf-8")).get("districts_by_state") or {}
+    except Exception:
+        _NHA_DISTRICTS_BY_STATE = {}
+
+
+def resolve_nha_state_district_codes(state: Optional[str], district: Optional[str]) -> Tuple[Optional[str], Optional[int]]:
+    """Resolves (state, district) to official NHA LGD (stateCode, distCode) using data/nha_districts.json."""
+    st_n = re.sub(r"\s+", " ", (state or "").strip().lower())
+    st_code = LGD_STATE_CODES.get(st_n)
+    if not st_code:
+        return None, None
+    dist_n = re.sub(r"\s+", " ", (district or "").strip().lower())
+    if not dist_n:
+        return st_code, None
+    dist_map = _NHA_DISTRICTS_BY_STATE.get(st_n) or {}
+    if dist_n in dist_map:
+        return st_code, int(dist_map[dist_n])
+    # Normalized substring/alias match (e.g. 'bengaluru' vs 'bengaluru urban', 'hubli-dharwad' vs 'dharwad')
+    dist_clean = re.sub(r"[^a-z0-9]+", "", dist_n)
+    for k, code in dist_map.items():
+        k_clean = re.sub(r"[^a-z0-9]+", "", k)
+        if dist_clean == k_clean or (len(dist_clean) >= 4 and (dist_clean in k_clean or k_clean in dist_clean)):
+            return st_code, int(code)
+    return st_code, None
 
 
 def is_live_hem_enabled() -> bool:
@@ -236,6 +269,55 @@ def search_hem_by_pincode(
     seen: set[str] = set()
     for row in raw_rows:
         norm = _normalize_hem_record(row, state_hint=state_hint, district_hint=district_hint, pincode_hint=pin)
+        if not norm["name"] or not norm["empanelment_verified"]:
+            continue
+        key = re.sub(r"[^a-z0-9]+", "", norm["name"].lower())
+        if key in seen:
+            continue
+        seen.add(key)
+        active.append(norm)
+
+    active.sort(key=_rank_hem_hospital)
+    _cache_set(cache_key, active)
+    return active[:limit]
+
+
+def search_hem_by_state_district(
+    state: Optional[str],
+    district: Optional[str],
+    *,
+    limit: int = 4,
+) -> List[Dict[str, Any]]:
+    """Live NHA HEM 2.0 search for active PM-JAY empanelled Govt + Private hospitals by State & District."""
+    if not is_live_hem_enabled() or not state or not district:
+        return []
+    st_code, dist_code = resolve_nha_state_district_codes(state, district)
+    if not st_code or dist_code is None:
+        return []
+
+    cache_key = f"dist:{st_code}:{dist_code}"
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return list(cached)[:limit]
+
+    base_payload = {
+        "stateCode": st_code,
+        "distCode": dist_code,
+        "facilityName": "",
+        "pageNo": 1,
+        "size": 10,
+        "card": "hosp_type_code",
+        "pincode": "",
+    }
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_gov = pool.submit(_post_hem_list, {**base_payload, "value": "G"})
+        f_prv = pool.submit(_post_hem_list, {**base_payload, "value": "P"})
+        raw_rows = f_gov.result() + f_prv.result()
+
+    active: List[Dict[str, Any]] = []
+    seen: set[str] = set()
+    for row in raw_rows:
+        norm = _normalize_hem_record(row, state_hint=state, district_hint=district)
         if not norm["name"] or not norm["empanelment_verified"]:
             continue
         key = re.sub(r"[^a-z0-9]+", "", norm["name"].lower())

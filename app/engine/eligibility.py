@@ -427,6 +427,7 @@ def find_empanelled_hospitals(
     limit: int = 3,
     *,
     pincode: Optional[str] = None,
+    town_hint: Optional[str] = None,
     ran_triggered: bool = False,
     pharmacy_only: bool = False,
     lat: Optional[float] = None,
@@ -558,7 +559,7 @@ def find_empanelled_hospitals(
             if live_hem_hits:
                 return live_hem_hits
         if state and district:
-            live_dist_hits = search_hem_by_state_district(state, district, limit=limit)
+            live_dist_hits = search_hem_by_state_district(state, district, town_hint=town_hint, limit=limit)
             if live_dist_hits:
                 return live_dist_hits
 

@@ -248,6 +248,7 @@ def retrieve_conversational_kb_context(
             district=pin_dist,
             specialty=(matched_proc or {}).get("specialty") or (matched_proc or {}).get("category"),
             pincode=slots.get("pincode"),
+            town_hint=user_query,
             lat=slots.get("lat"),
             lng=slots.get("lng"),
             limit=4,

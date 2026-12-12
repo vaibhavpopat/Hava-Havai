@@ -232,14 +232,17 @@ def _normalize_hem_record(
     }
 
 
-def _rank_hem_hospital(h: Dict[str, Any]) -> Tuple[int, int, str]:
+def _rank_hem_hospital(h: Dict[str, Any], *, town_tokens: Optional[List[str]] = None) -> Tuple[int, int, int, str]:
     name_l = str(h.get("name") or "").lower()
+    addr_l = str(h.get("address") or "").lower()
+    blob = f"{name_l} {addr_l}"
+    town_pen = 0 if (town_tokens and any(t in blob for t in town_tokens)) else (1 if town_tokens else 0)
     is_major = 0 if any(
         k in name_l
         for k in ("gmc", "medical college", "aiims", "district hospital", "sub district", "civil hospital", "cancer", "multi", "heart")
     ) else (2 if ("phc " in name_l or name_l.startswith("phc") or "uphc" in name_l) else 1)
     is_gov = 0 if h.get("facility_type") == "Government" else 1
-    return (is_major, is_gov, name_l)
+    return (town_pen, is_major, is_gov, name_l)
 
 
 def search_hem_by_pincode(
@@ -286,9 +289,14 @@ def search_hem_by_state_district(
     state: Optional[str],
     district: Optional[str],
     *,
+    town_hint: Optional[str] = None,
     limit: int = 4,
 ) -> List[Dict[str, Any]]:
-    """Live NHA HEM 2.0 search for active PM-JAY empanelled Govt + Private hospitals by State & District."""
+    """Live NHA HEM 2.0 search for active PM-JAY empanelled Govt + Private hospitals by State & District.
+
+    Fetches up to 40 Govt + 40 Private hospitals for the district (cached 15 min) and boosts any hospital
+    whose `hospName` OR `hospAddress` matches `town_hint` (e.g. 'Jamjodhpur' inside Jamnagar district) to #1.
+    """
     if not is_live_hem_enabled() or not state or not district:
         return []
     st_code, dist_code = resolve_nha_state_district_codes(state, district)
@@ -301,51 +309,61 @@ def search_hem_by_state_district(
         if len(town) < 3:
             return []
         cache_key = f"town:{st_code}:{town.lower()}"
-        cached = _cache_get(cache_key)
-        if cached is not None:
-            return list(cached)[:limit]
         base_payload = {
             "stateCode": st_code,
             "facilityName": town,
             "pageNo": 1,
-            "size": 10,
+            "size": 25,
             "card": "hosp_type_code",
             "pincode": "",
         }
     else:
         cache_key = f"dist:{st_code}:{dist_code}"
-        cached = _cache_get(cache_key)
-        if cached is not None:
-            return list(cached)[:limit]
         base_payload = {
             "stateCode": st_code,
             "distCode": dist_code,
             "facilityName": "",
             "pageNo": 1,
-            "size": 10,
+            "size": 25,
             "card": "hosp_type_code",
             "pincode": "",
         }
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        f_gov = pool.submit(_post_hem_list, {**base_payload, "value": "G"})
-        f_prv = pool.submit(_post_hem_list, {**base_payload, "value": "P"})
-        raw_rows = f_gov.result() + f_prv.result()
 
-    active: List[Dict[str, Any]] = []
-    seen: set[str] = set()
-    for row in raw_rows:
-        norm = _normalize_hem_record(row, state_hint=state, district_hint=district)
-        if not norm["name"] or not norm["empanelment_verified"]:
-            continue
-        key = re.sub(r"[^a-z0-9]+", "", norm["name"].lower())
-        if key in seen:
-            continue
-        seen.add(key)
-        active.append(norm)
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        active = list(cached)
+    else:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f_gov = pool.submit(_post_hem_list, {**base_payload, "value": "G"})
+            f_prv = pool.submit(_post_hem_list, {**base_payload, "value": "P"})
+            raw_rows = f_gov.result() + f_prv.result()
 
-    active.sort(key=_rank_hem_hospital)
-    _cache_set(cache_key, active)
-    return active[:limit]
+        active = []
+        seen: set[str] = set()
+        for row in raw_rows:
+            norm = _normalize_hem_record(row, state_hint=state, district_hint=district)
+            if not norm["name"] or not norm["empanelment_verified"]:
+                continue
+            key = re.sub(r"[^a-z0-9]+", "", norm["name"].lower())
+            if key in seen:
+                continue
+            seen.add(key)
+            active.append(norm)
+        _cache_set(cache_key, active)
+
+    # Extract distinctive town tokens from `town_hint` (excluding generic words + state/district name itself)
+    town_tokens: List[str] = []
+    if town_hint:
+        skip = _GENERIC_HOSP_WORDS | {
+            t for t in re.findall(r"[a-zA-Z]+", f"{state or ''} {district or ''}".lower())
+        } | {"tell", "find", "show", "give", "list", "near", "nearby", "empanelled", "empanel", "want", "need", "please", "any", "all", "are", "there", "have", "you", "can", "from", "what", "which", "where", "town", "city", "village", "area", "pincode", "pin", "code"}
+        town_tokens = [
+            t for t in re.findall(r"[a-zA-Z]{4,}", town_hint.lower())
+            if t not in skip
+        ][:4]
+
+    ranked = sorted(active, key=lambda h: _rank_hem_hospital(h, town_tokens=town_tokens or None))
+    return ranked[:limit]
 
 
 _GENERIC_HOSP_WORDS = {

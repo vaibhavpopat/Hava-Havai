@@ -5,6 +5,7 @@ import json
 import math
 import re
 from typing import Any, Dict, List, Optional, Set, Tuple
+from urllib.parse import quote_plus
 
 from app.config import DATA_DIR
 from app.engine.freshness import check_freshness, get_allowed_gov_source_domains
@@ -113,17 +114,26 @@ def get_handoff_links() -> Dict[str, str]:
 
 
 def format_hospital_for_display(hosp: Dict[str, Any]) -> Dict[str, Any]:
-    """Enriches hospital record with readable scheme names while preserving canonical KB fields."""
+    """Enriches hospital record with readable scheme names & deterministic Google Maps link."""
     scheme_labels = [
         (_SCHEMES_BY_ID[sid].get("short_code") or _SCHEMES_BY_ID[sid]["name"])
         if sid in _SCHEMES_BY_ID
         else sid
         for sid in hosp.get("accepted_schemes", [])
     ]
+    maps_query = ", ".join(
+        p for p in [hosp.get("name"), hosp.get("district"), hosp.get("state")] if p
+    )
+    maps_url = (
+        f"https://www.google.com/maps/search/?api=1&query={quote_plus(maps_query)}"
+        if maps_query
+        else ""
+    )
     return {
         **hosp,
         "type": hosp.get("facility_type") or hosp.get("type", "Government"),
         "schemes": scheme_labels,
+        "maps_url": maps_url,
     }
 
 

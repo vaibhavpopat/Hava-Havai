@@ -5,9 +5,15 @@ import json
 import math
 import re
 from typing import Any, Dict, List, Optional, Set, Tuple
+from urllib.parse import quote_plus
 
 from app.config import DATA_DIR
 from app.engine.freshness import check_freshness, get_allowed_gov_source_domains
+from app.engine.kb_store import (
+    find_directory_hospitals_kb,
+    resolve_pincode_coords_kb,
+    resolve_pincode_kb,
+)
 
 SCHEMES_DB: Dict[str, Any] = json.loads((DATA_DIR / "schemes.json").read_text(encoding="utf-8"))
 HOSPITALS_DB: Dict[str, Any] = json.loads((DATA_DIR / "hospitals.json").read_text(encoding="utf-8"))
@@ -108,17 +114,26 @@ def get_handoff_links() -> Dict[str, str]:
 
 
 def format_hospital_for_display(hosp: Dict[str, Any]) -> Dict[str, Any]:
-    """Enriches hospital record with readable scheme names while preserving canonical KB fields."""
+    """Enriches hospital record with readable scheme names & deterministic Google Maps link."""
     scheme_labels = [
         (_SCHEMES_BY_ID[sid].get("short_code") or _SCHEMES_BY_ID[sid]["name"])
         if sid in _SCHEMES_BY_ID
         else sid
         for sid in hosp.get("accepted_schemes", [])
     ]
+    maps_query = ", ".join(
+        p for p in [hosp.get("name"), hosp.get("district"), hosp.get("state")] if p
+    )
+    maps_url = (
+        f"https://www.google.com/maps/search/?api=1&query={quote_plus(maps_query)}"
+        if maps_query
+        else ""
+    )
     return {
         **hosp,
         "type": hosp.get("facility_type") or hosp.get("type", "Government"),
         "schemes": scheme_labels,
+        "maps_url": maps_url,
     }
 
 
@@ -357,6 +372,10 @@ def resolve_indian_pincode(pincode: Optional[str]) -> Tuple[Optional[str], Optio
     digits = re.sub(r"\D+", "", str(pincode or ""))
     if not re.fullmatch(r"[1-9]\d{5}", digits):
         return None, None
+    # 1. Exact 6-digit PIN lookup across 5,400+ indexed Indian PIN codes in data/kb.sqlite (<0.3ms)
+    kb_state, kb_dist = resolve_pincode_kb(digits)
+    if kb_state:
+        return kb_state, kb_dist
     p3 = digits[:3]
     if p3 in _PINCODE_3DIGIT_HUB_MAP:
         return _PINCODE_3DIGIT_HUB_MAP[p3]
@@ -397,6 +416,7 @@ def find_empanelled_hospitals(
     specialty: Optional[str] = None,
     limit: int = 3,
     *,
+    pincode: Optional[str] = None,
     ran_triggered: bool = False,
     pharmacy_only: bool = False,
     lat: Optional[float] = None,
@@ -451,6 +471,7 @@ def find_empanelled_hospitals(
     district_norm = (district or "").strip().lower()
 
     scored = []
+    has_curated_district_match = False
     for hosp in HOSPITALS_DB["hospitals"]:
         if pharmacy_only and not (hosp.get("has_jan_aushadhi") or hosp.get("has_amrit_pharmacy")):
             continue
@@ -466,6 +487,7 @@ def find_empanelled_hospitals(
             or any(district_norm in a or a in district_norm for a in aliases)
         ):
             score += 20
+            has_curated_district_match = True
         elif state_norm and state_norm == h_state:
             score += 8
         elif state_norm or district_norm:
@@ -494,8 +516,55 @@ def find_empanelled_hospitals(
         if score > 0:
             scored.append((score, format_hospital_for_display(hosp)))
 
+    # If we have curated verified matches in the requested district (or no district was specified), return them immediately.
+    if scored and (has_curated_district_match or not district_norm):
+        if pincode:
+            _, _, p_lat, p_lng = resolve_pincode_coords_kb(pincode)
+            if p_lat is not None and p_lng is not None:
+                scored.sort(
+                    key=lambda x: (
+                        -x[0],
+                        haversine_km(p_lat, p_lng, float(x[1]["lat"]), float(x[1]["lng"]))
+                        if x[1].get("lat") is not None and x[1].get("lng") is not None
+                        else 9999.0,
+                    )
+                )
+        else:
+            scored.sort(key=lambda x: x[0], reverse=True)
+        return [h for _, h in scored[:limit]]
+
     scored.sort(key=lambda x: x[0], reverse=True)
-    return [h for _, h in scored[:limit]]
+
+    # District has 0 curated verified hospitals (e.g. Chandrapur in MH, or any non-focus state):
+    # query the 30,271 indexed MoHFW National Hospital Directory rows in data/kb.sqlite FIRST
+    # (tagged empanelment_verified=False so Raahat NEVER hallucinates PM-JAY empanelment).
+    if not pharmacy_only and (state_norm or district_norm or pincode):
+        dir_hits = find_directory_hospitals_kb(
+            state=state,
+            district=district,
+            pincode=pincode,
+            specialty=specialty,
+            limit=limit,
+            include_unverified=True,
+        )
+        if dir_hits:
+            return [format_hospital_for_display(h) for h in dir_hits]
+
+    # Final fallback to state-level curated hubs — if pincode has coords, rank by nearest hub (e.g. Nagpur, not Mumbai!)
+    if scored:
+        if pincode:
+            _, _, p_lat, p_lng = resolve_pincode_coords_kb(pincode)
+            if p_lat is not None and p_lng is not None:
+                scored.sort(
+                    key=lambda x: (
+                        haversine_km(p_lat, p_lng, float(x[1]["lat"]), float(x[1]["lng"]))
+                        if x[1].get("lat") is not None and x[1].get("lng") is not None
+                        else 9999.0
+                    )
+                )
+        return [h for _, h in scored[:limit]]
+
+    return []
 
 
 def _is_age_70_plus(age: Any, min_age: int = SENIOR_UNIVERSAL_AGE_MIN) -> bool:
@@ -730,13 +799,14 @@ def evaluate_eligibility(
     role_order = {
         "universal_senior": 1,
         "state_converged": 2,
-        "national_default": 3,
-        "state_occupational": 4,
-        "occupational": 5,
-        "legal_charity_beds": 6,
-        "high_cost_relief": 7,
-        "state_cmrf": 8,
-        "crowdfunding": 9,
+        "condition_specific": 3,
+        "national_default": 4,
+        "state_occupational": 5,
+        "occupational": 6,
+        "legal_charity_beds": 7,
+        "high_cost_relief": 8,
+        "state_cmrf": 9,
+        "crowdfunding": 10,
     }
     ordered_schemes = sorted(
         SCHEMES_DB["schemes"],
@@ -782,7 +852,28 @@ def evaluate_eligibility(
                     status = "LIKELY_ELIGIBLE"
                 eligible_schemes.append(_enrich_scheme(scheme, status, reason))
 
+        elif role == "condition_specific":
+            # Surface condition-specific universal national entitlements (e.g., JSSK maternity, PMNDP dialysis)
+            # ONLY when the patient's procedure/diagnosis matches the scheme's condition keywords.
+            proc_blob = " ".join(
+                str(x or "")
+                for x in [
+                    slots.get("procedure_id"),
+                    slots.get("procedure"),
+                    (audit_result.get("matched_procedure") or {}).get("canonical_name"),
+                    (audit_result.get("matched_procedure") or {}).get("category"),
+                    doc.get("diagnosis_or_procedure"),
+                ]
+            ).lower()
+            cond_kws = [str(k).lower() for k in (scheme.get("condition_keywords") or []) if k]
+            if proc_blob and any(kw in proc_blob for kw in cond_kws):
+                reason = str(scheme.get("match_reason_template", ""))
+                eligible_schemes.append(_enrich_scheme(scheme, "ELIGIBLE_UNIVERSAL", reason))
+
         elif role == "national_default":
+            # West Bengal implements Swasthya Sathi (NOT Central PM-JAY) — don't falsely pitch PM-JAY there.
+            if state_norm == "west bengal":
+                continue
             # If user explicitly confirmed APL (non-BPL) and is under 70 without Ayushman card, don't falsely claim BPL PM-JAY eligibility
             if ration_card_type == "APL" and not has_ayushman and not is_senior_70:
                 continue

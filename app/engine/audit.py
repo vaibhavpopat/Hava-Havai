@@ -13,6 +13,7 @@ from app.engine.eligibility import (
     get_standard_cap_inr,
 )
 from app.engine.freshness import check_freshness
+from app.engine.kb_store import search_medicines_fts_kb
 
 # Deterministic financial ratio thresholds (KEEP_IN_CONFIG)
 WITHIN_BENCHMARK_MULTIPLIER = 1.25
@@ -315,6 +316,36 @@ def match_medicines(
             if priority > best_priority:
                 best_priority = priority
                 best_med = med
+
+        # Fallback: FTS5 lookup across all 2,479 official PMBI Jan Aushadhi medicines (strict dose-aware)
+        if best_med is None:
+            fts_query_str = item_salt_base or parsed["generic_salt"] or parsed["brand"] or parsed["combined"]
+            if len(fts_query_str) >= 4:
+                for cand in search_medicines_fts_kb(fts_query_str, limit=15):
+                    c_salt_norm = _normalize(cand.get("generic_salt"))
+                    c_strength_norm = _normalize(cand.get("strength", ""))
+                    c_full_norm = f"{c_salt_norm} {c_strength_norm}".strip()
+                    c_unit_dose = _extract_dose_str(c_strength_norm or c_full_norm)
+                    c_num_dose = _extract_dose_number(c_strength_norm or c_full_norm)
+                    c_salt_base = DOSE_RE.sub("", c_salt_norm).strip()
+
+                    if item_unit_dose and c_unit_dose and item_unit_dose != c_unit_dose:
+                        continue
+                    if not item_unit_dose and item_num_dose and c_num_dose and item_num_dose != c_num_dose:
+                        continue
+
+                    c_prio = 0
+                    if item_salt_base and len(item_salt_base) >= 4 and (
+                        item_salt_base == c_salt_base
+                        or item_salt_base in c_salt_base
+                        or c_salt_base in item_salt_base
+                    ):
+                        c_prio = 28 if (item_unit_dose and item_unit_dose == c_unit_dose) else 18
+                        if item_num_dose and item_num_dose == c_num_dose:
+                            c_prio += 5
+                    if c_prio > best_priority:
+                        best_priority = c_prio
+                        best_med = cand
 
         if best_med and best_med["id"] not in seen_ids:
             seen_ids.add(best_med["id"])

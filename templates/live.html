@@ -221,6 +221,7 @@
         .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
         .replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>')
         .replace(/(^|[\s(])_([^_\n]+)_(?=[\s.,!?;:)]|$)/g, '$1<em>$2</em>')
+        .replace(/(?:[ \t]*[—\-–|][ \t]*|[ \t]*\([ \t]*|[ \t]+)(https:\/\/www\.google\.com\/maps\/search\/\?[^\s<)]+)[ \t]*\)?/g, ' <a href="$1" target="_blank" rel="noopener" style="color:#087c79;font-weight:700;text-decoration:none;white-space:nowrap;">📍 Map ↗</a>')
         .replace(/\n{2,}/g, '<br><br>')
         .replace(/\n/g, '<br>');
       const nowLabel = () => new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });

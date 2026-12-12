@@ -172,8 +172,10 @@ def _parse_deterministic_button(button_id: Optional[str]) -> Tuple[Optional[str]
     return None, None, None
 
 
-def _intake_mcq_for_slot(slot_name: str, lang_code: str, prompt_text: str) -> Dict[str, Any]:
+def _intake_mcq_for_slot(slot_name: str, lang_code: str, prompt_text: str) -> Optional[Dict[str, Any]]:
     buttons = get_slot_buttons(slot_name, lang_code)
+    if not buttons:
+        return None
     return {"prompt": prompt_text, "buttons": buttons, "embed_body": True}
 
 

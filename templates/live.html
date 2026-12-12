@@ -78,7 +78,13 @@
     .attach-preview { display:none; align-items:center; gap:8px; padding:7px 10px; margin:8px 2px 0; background:#f0f7f7; border-radius:9px; color:#4a6577; font-size:11px; }
     .attach-preview.visible { display:flex; }.attach-preview span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; flex:1; }
     .attach-preview button { background:none; border:0; color:#bb4a4a; font-size:11px; font-weight:700; }
-    .chat-foot { display:flex; justify-content:space-between; gap:10px; color:#90a0aa; padding:8px 3px 0; font-size:10px; } .chat-foot #micStatus { color:#496f83; font-weight:650; } .voice-player { display:flex; align-items:center; gap:10px; width:min(280px,100%); margin-top:7px; } .voice-play { width:36px; height:36px; flex:0 0 36px; display:grid; place-items:center; padding:0; border:0; border-radius:50%; background:#087c79; color:#fff; } .voice-play:hover { background:#066966; } .voice-play svg { width:15px; height:15px; } .voice-waveform { display:flex; align-items:center; justify-content:space-between; gap:2px; flex:1; min-width:60px; height:34px; cursor:pointer; outline-offset:3px; } .voice-waveform i { display:block; flex:1; max-width:3px; min-width:2px; border-radius:3px; background:#9db9ad; } .voice-waveform i.played { background:#087c79; } .voice-time { flex:0 0 auto; color:#58766c; font-size:10px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .chat-foot { display:flex; justify-content:space-between; gap:10px; color:#90a0aa; padding:8px 3px 0; font-size:10px; } .chat-foot #micStatus { color:#496f83; font-weight:650; } .voice-player { display:flex; align-items:center; gap:10px; width:min(280px,100%); margin-top:7px; } .voice-player.audio-first { margin-top:2px; margin-bottom:6px; } .voice-play { width:36px; height:36px; flex:0 0 36px; display:grid; place-items:center; padding:0; border:0; border-radius:50%; background:#087c79; color:#fff; } .voice-play:hover { background:#066966; } .voice-play svg { width:15px; height:15px; } .voice-waveform { display:flex; align-items:center; justify-content:space-between; gap:2px; flex:1; min-width:60px; height:34px; cursor:pointer; outline-offset:3px; } .voice-waveform i { display:block; flex:1; max-width:3px; min-width:2px; border-radius:3px; background:#9db9ad; } .voice-waveform i.played { background:#087c79; } .voice-time { flex:0 0 auto; color:#58766c; font-size:10px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .text-drawer { margin-top:6px; border-top:1px solid #edf2f4; padding-top:7px; }
+    .text-drawer summary { list-style:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; color:#087c79; font-size:12px; font-weight:700; user-select:none; padding:2px 0; }
+    .text-drawer summary::-webkit-details-marker { display:none; }
+    .text-drawer summary::before { content:'▸'; font-size:11px; transition:transform .15s; display:inline-block; }
+    .text-drawer[open] summary::before { transform:rotate(90deg); }
+    .text-drawer .drawer-body { margin-top:8px; }
     .qr-section { display:grid; grid-template-columns:1fr auto; align-items:center; gap:30px; margin-top:50px; padding:25px 29px; border-radius:20px; border:1px solid #e2eaf0; background:#fff; box-shadow:0 8px 28px -22px rgba(1,45,86,.22); }
     .qr-copy h2 { font:800 18px Manrope,sans-serif; letter-spacing:-.025em; color:var(--navy); margin:0 0 8px; }
     .qr-copy p { max-width:620px; color:#718596; font-size:13px; line-height:1.65; margin:0; }
@@ -216,27 +222,57 @@
         }
         return s.trim();
       };
-      const formatWa = (value) => esc(value)
-        .replace(/^[ \t]*[\*\-][ \t]+/gm, '• ')
-        .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
-        .replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>')
-        .replace(/(^|[\s(])_([^_\n]+)_(?=[\s.,!?;:)]|$)/g, '$1<em>$2</em>')
-        .replace(/(?:[ \t]*[—\-–|][ \t]*|[ \t]*\([ \t]*|[ \t]+)(https:\/\/www\.google\.com\/maps\/search\/\?[^\s<)]+)[ \t]*\)?/g, ' <a href="$1" target="_blank" rel="noopener" style="color:#087c79;font-weight:700;text-decoration:none;white-space:nowrap;">📍 Map ↗</a>')
-        .replace(/\n{2,}/g, '<br><br>')
-        .replace(/\n/g, '<br>');
+      const LANG_LABELS = {
+        'en-IN': { map: 'Directions', readText: 'Read written summary' },
+        'hi-IN': { map: 'लोकेशन', readText: 'लिखित सारांश पढ़ें' },
+        'mr-IN': { map: 'लोकेशन', readText: 'लेखी सारांश वाचा' },
+        'kn-IN': { map: 'ದಿಕ್ಕುಗಳು', readText: 'ಲಿಖಿತ ಸಾರಾಂಶ ಓದಿ' },
+        'gu-IN': { map: 'લોકેશન', readText: 'લેખિત સારાંશ વાંચો' },
+      };
+      const getLangLabels = (langCode) => LANG_LABELS[langCode] || LANG_LABELS['en-IN'];
+      const formatWa = (value, langCode='en-IN') => {
+        const mapLabel = esc(getLangLabels(langCode).map);
+        return esc(value)
+          .replace(/^[ \t]*[\*\-][ \t]+/gm, '• ')
+          .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+          .replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>')
+          .replace(/(^|[\s(])_([^_\n]+)_(?=[\s.,!?;:)]|$)/g, '$1<em>$2</em>')
+          .replace(/(?:[ \t]*[—\-–|][ \t]*|[ \t]*\([ \t]*|[ \t]+)(https:\/\/(?:www\.google\.com\/maps\/search\/\?|maps\.google\.com\/\?)[^\s<)]+)[ \t]*\)?/g, ` <a href="$1" target="_blank" rel="noopener" style="color:#087c79;font-weight:700;text-decoration:none;white-space:nowrap;">📍 ${mapLabel} ↗</a>`)
+          .replace(/\n{2,}/g, '<br><br>')
+          .replace(/\n/g, '<br>');
+      };
       const nowLabel = () => new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
       function addBubble(text, who='bot', opts={}) {
         const bubble = document.createElement('div');
         bubble.className = 'message' + (who === 'user' ? ' user' : '');
+        const langCode = opts.lang || 'en-IN';
         if (opts.transcript) {
           const transcript = document.createElement('div');
           transcript.className = 'transcript';
           transcript.textContent = 'Heard: ' + opts.transcript;
           bubble.appendChild(transcript);
         }
-        const body = document.createElement('div');
-        body.innerHTML = formatWa(stripWebCardUrl(text, !!opts.cardPath));
-        bubble.appendChild(body);
+        const cleanedText = stripWebCardUrl(text, !!opts.cardPath);
+        if (who === 'bot' && opts.audioSource) {
+          const player = makeVoicePlayer(opts.audioSource, 'Raahat voice reply');
+          player.classList.add('audio-first');
+          bubble.appendChild(player);
+          if (cleanedText) {
+            const drawer = document.createElement('details');
+            drawer.className = 'text-drawer';
+            const summary = document.createElement('summary');
+            summary.textContent = getLangLabels(langCode).readText;
+            const body = document.createElement('div');
+            body.className = 'drawer-body';
+            body.innerHTML = formatWa(cleanedText, langCode);
+            drawer.append(summary, body);
+            bubble.appendChild(drawer);
+          }
+        } else {
+          const body = document.createElement('div');
+          body.innerHTML = formatWa(cleanedText, langCode);
+          bubble.appendChild(body);
+        }
         if (opts.imageName) {
           const note = document.createElement('div'); note.className = 'time'; note.textContent = 'Photo: ' + opts.imageName; bubble.appendChild(note);
         }
@@ -245,6 +281,17 @@
         }
         if (opts.cardPath) {
           const link = document.createElement('a'); link.className = 'card-link'; link.href = opts.cardPath; link.target = '_blank'; link.rel = 'noopener'; link.textContent = 'Open your action card ↗'; bubble.appendChild(link);
+        }
+        if (Array.isArray(opts.buttons) && opts.buttons.length) {
+          const options = document.createElement('div'); options.className = 'quick-options';
+          opts.buttons.forEach(item => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = item.title || 'Continue';
+            btn.addEventListener('click', () => sendTurn({ buttonId: item.id, text: item.title || '' }));
+            options.appendChild(btn);
+          });
+          bubble.appendChild(options);
         }
         const stamp = document.createElement('span'); stamp.className = 'time'; stamp.textContent = nowLabel(); bubble.appendChild(stamp);
         messages.appendChild(bubble);
@@ -320,14 +367,15 @@
           }
           if(!data.ok) { serviceStatus.textContent='READY'; addBubble(data.message||'I couldn’t process that just now. Please try again.'); return; }
           serviceStatus.textContent='READY';
-          const bubble=addBubble(data.whatsapp_text||data.voice_script||'I’m here to help.', 'bot', {transcript:data.transcript,cardPath:data.card_path||data.card_url});
           const buttons=data.interactive_mcq&&Array.isArray(data.interactive_mcq.buttons)?data.interactive_mcq.buttons:[];
-          if(buttons.length) {
-            const options=document.createElement('div'); options.className='quick-options';
-            buttons.forEach(item=>{ const btn=document.createElement('button'); btn.type='button'; btn.textContent=item.title||'Continue'; btn.addEventListener('click',()=>sendTurn({buttonId:item.id,text:item.title||''})); options.appendChild(btn); });
-            bubble.appendChild(options);
-          }
-          if(data.audio_base64) bubble.appendChild(makeVoicePlayer('data:'+(data.audio_mime||'audio/ogg')+';base64,'+data.audio_base64,'Raahat voice reply'));
+          const audioSource=data.audio_base64 ? ('data:'+(data.audio_mime||'audio/ogg')+';base64,'+data.audio_base64) : '';
+          addBubble(data.whatsapp_text||data.voice_script||'I’m here to help.', 'bot', {
+            transcript: data.transcript,
+            cardPath: data.card_path||data.card_url,
+            lang: data.detected_lang||'en-IN',
+            audioSource,
+            buttons,
+          });
           clearAttachment(); micStatus.textContent='Tap the microphone to speak · your voice note sends when you stop';
         } catch(e) { typing.remove(); serviceStatus.textContent='RETRY'; addBubble(e.message||'Raahat could not reach the chat service. Please try again in a moment.'); }
         finally { busy=false; sendBtn.disabled=false; messages.scrollTop=messages.scrollHeight; }

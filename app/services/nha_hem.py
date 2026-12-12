@@ -205,7 +205,12 @@ def _normalize_hem_record(
     state = state_hint or ""
     district = district_hint or ""
     maps_q = ", ".join(p for p in [name, district, state] if p) or name
-    maps_url = f"https://www.google.com/maps/search/?api=1&query={quote_plus(maps_q)}" if maps_q else ""
+    if lat is not None and lng is not None and -90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0 and (abs(lat) > 0.1 or abs(lng) > 0.1):
+        maps_url = f"https://maps.google.com/?q={lat:.5f},{lng:.5f}"
+    elif maps_q:
+        maps_url = f"https://maps.google.com/?q={quote_plus(maps_q)}"
+    else:
+        maps_url = ""
 
     return {
         "id": f"hem_{raw.get('facilityId') or raw.get('hospitalId') or name[:20]}",

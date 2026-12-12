@@ -10,87 +10,11 @@
     "en-IN": "- Use clean, plain Indian English ONLY (do NOT mix Devanagari, Kannada, or Gujarati scripts).\n- Keep terms simple: \"cashless treatment\", \"empanelled hospital\", \"itemized written estimate\"."
   },
   "buttons": {
-    "state": {
-      "hi-IN": [
-        {
-          "id": "slot:state:Maharashtra",
-          "title": "महाराष्ट्र"
-        },
-        {
-          "id": "slot:state:Karnataka",
-          "title": "कर्नाटक"
-        },
-        {
-          "id": "slot:state:Gujarat",
-          "title": "गुजरात"
-        }
-      ],
-      "mr-IN": [
-        {
-          "id": "slot:state:Maharashtra",
-          "title": "महाराष्ट्र"
-        },
-        {
-          "id": "slot:state:Karnataka",
-          "title": "कर्नाटक"
-        },
-        {
-          "id": "slot:state:Gujarat",
-          "title": "गुजरात"
-        }
-      ],
-      "kn-IN": [
-        {
-          "id": "slot:state:Karnataka",
-          "title": "ಕರ್ನಾಟಕ"
-        },
-        {
-          "id": "slot:state:Maharashtra",
-          "title": "ಮಹಾರಾಷ್ಟ್ರ"
-        },
-        {
-          "id": "slot:state:Gujarat",
-          "title": "ಗುಜರಾತ್"
-        }
-      ],
-      "gu-IN": [
-        {
-          "id": "slot:state:Gujarat",
-          "title": "ગુજરાત"
-        },
-        {
-          "id": "slot:state:Maharashtra",
-          "title": "મહારાષ્ટ્ર"
-        },
-        {
-          "id": "slot:state:Karnataka",
-          "title": "કર્ણાટક"
-        }
-      ],
-      "en-IN": [
-        {
-          "id": "slot:state:Maharashtra",
-          "title": "Maharashtra"
-        },
-        {
-          "id": "slot:state:Karnataka",
-          "title": "Karnataka"
-        },
-        {
-          "id": "slot:state:Gujarat",
-          "title": "Gujarat"
-        }
-      ]
-    },
     "age": {
       "hi-IN": [
         {
-          "id": "slot:age:under_60",
-          "title": "60 वर्ष से कम"
-        },
-        {
-          "id": "slot:age:60_69",
-          "title": "60–69 वर्ष"
+          "id": "slot:age:under_70",
+          "title": "70 वर्ष से कम"
         },
         {
           "id": "slot:age:70+",
@@ -99,12 +23,8 @@
       ],
       "mr-IN": [
         {
-          "id": "slot:age:under_60",
-          "title": "60 वर्षांखालील"
-        },
-        {
-          "id": "slot:age:60_69",
-          "title": "60–69 वर्षे"
+          "id": "slot:age:under_70",
+          "title": "70 वर्षांखालील"
         },
         {
           "id": "slot:age:70+",
@@ -113,12 +33,8 @@
       ],
       "kn-IN": [
         {
-          "id": "slot:age:under_60",
-          "title": "60 ವರ್ಷದೊಳಗೆ"
-        },
-        {
-          "id": "slot:age:60_69",
-          "title": "60–69 ವರ್ಷ"
+          "id": "slot:age:under_70",
+          "title": "70 ವರ್ಷದೊಳಗೆ"
         },
         {
           "id": "slot:age:70+",
@@ -127,12 +43,8 @@
       ],
       "gu-IN": [
         {
-          "id": "slot:age:under_60",
-          "title": "60 વર્ષથી ઓછી"
-        },
-        {
-          "id": "slot:age:60_69",
-          "title": "60–69 વર્ષ"
+          "id": "slot:age:under_70",
+          "title": "70 વર્ષથી ઓછી"
         },
         {
           "id": "slot:age:70+",
@@ -141,12 +53,8 @@
       ],
       "en-IN": [
         {
-          "id": "slot:age:under_60",
-          "title": "Under 60"
-        },
-        {
-          "id": "slot:age:60_69",
-          "title": "60–69 yrs"
+          "id": "slot:age:under_70",
+          "title": "Under 70 yrs"
         },
         {
           "id": "slot:age:70+",
@@ -470,24 +378,24 @@
     },
     "schemes": {
       "en-IN": {
-        "whatsapp_text": "Let's check which free government health schemes your family qualifies for. First, *which state* does the patient live in? Tap a button below or tell me in a voice note.",
-        "voice_script": "Let us check which free government health schemes your family qualifies for. First, which state does the patient live in? Please tap a button below or tell me in a short voice note."
+        "whatsapp_text": "Let's check which free government health schemes your family qualifies for. First, *which state* does the patient live in? Tell me in a voice note or type your state or 6-digit PIN code.",
+        "voice_script": "Let us check which free government health schemes your family qualifies for. First, which state does the patient live in? Please tell me in a short voice note or type your state or PIN code."
       },
       "hi-IN": {
-        "whatsapp_text": "आइए जाँचते हैं कि आपके परिवार को कौन-सी मुफ्त सरकारी स्वास्थ्य योजनाएँ मिल सकती हैं। सबसे पहले बताएं, *मरीज़ किस राज्य में रहते हैं?* नीचे बटन चुनें या वॉइस नोट भेजें।",
-        "voice_script": "आइए जांचते हैं कि आपके परिवार को कौन सी मुफ्त सरकारी स्वास्थ्य योजनाएं मिल सकती हैं। सबसे पहले बताएं, मरीज किस राज्य में रहते हैं? नीचे बटन चुनें या छोटा वॉइस नोट भेजें।"
+        "whatsapp_text": "आइए जाँचते हैं कि आपके परिवार को कौन-सी मुफ्त सरकारी स्वास्थ्य योजनाएँ मिल सकती हैं। सबसे पहले बताएं, *मरीज़ किस राज्य में रहते हैं?* वॉइस नोट भेजें या राज्य/पिन कोड लिखें।",
+        "voice_script": "आइए जांचते हैं कि आपके परिवार को कौन सी मुफ्त सरकारी स्वास्थ्य योजनाएं मिल सकती हैं। सबसे पहले बताएं, मरीज किस राज्य में रहते हैं? छोटा वॉइस नोट भेजें या राज्य या पिन कोड लिखें।"
       },
       "mr-IN": {
-        "whatsapp_text": "तुमच्या कुटुंबासाठी कोणत्या मोफत सरकारी आरोग्य योजना लागू होतात ते तपासूया. प्रथम सांगा, *रुग्ण कोणत्या राज्यात राहतात?* खालील बटण निवडा किंवा व्हॉइस नोट पाठवा.",
-        "voice_script": "तुमच्या कुटुंबासाठी कोणत्या मोफत सरकारी आरोग्य योजना लागू होतात ते तपासूया. प्रथम सांगा, रुग्ण कोणत्या राज्यात राहतात? खालील बटण निवडा किंवा छोटा व्हॉइस नोट पाठवा."
+        "whatsapp_text": "तुमच्या कुटुंबासाठी कोणत्या मोफत सरकारी आरोग्य योजना लागू होतात ते तपासूया. प्रथम सांगा, *रुग्ण कोणत्या राज्यात राहतात?* व्हॉइस नोट पाठवा किंवा राज्य/पिन कोड लिहा.",
+        "voice_script": "तुमच्या कुटुंबासाठी कोणत्या मोफत सरकारी आरोग्य योजना लागू होतात ते तपासूया. प्रथम सांगा, रुग्ण कोणत्या राज्यात राहतात? छोटा व्हॉइस नोट पाठवा किंवा राज्य अथवा पिन कोड लिहा."
       },
       "kn-IN": {
-        "whatsapp_text": "ನಿಮ್ಮ ಕುಟುಂಬಕ್ಕೆ ಯಾವ ಉಚಿತ ಸರ್ಕಾರಿ ಆರೋಗ್ಯ ಯೋಜನೆಗಳು ಅನ್ವಯಿಸುತ್ತವೆ ಎಂದು ಪರಿಶೀಲಿಸೋಣ. ಮೊದಲು, *ರೋಗಿಯು ಯಾವ ರಾಜ್ಯದಲ್ಲಿ ವಾಸಿಸುತ್ತಾರೆ?* ಕೆಳಗಿನ ಬಟನ್ ಒತ್ತಿ ಅಥವಾ ವಾಯ್ಸ್ ನೋಟ್ ಕಳುಹಿಸಿ.",
-        "voice_script": "ನಿಮ್ಮ ಕುಟುಂಬಕ್ಕೆ ಯಾವ ಉಚಿತ ಸರ್ಕಾರಿ ಆರೋಗ್ಯ ಯೋಜನೆಗಳು ಅನ್ವಯಿಸುತ್ತವೆ ಎಂದು ಪರಿಶೀಲಿಸೋಣ. ಮೊದಲು, ರೋಗಿಯು ಯಾವ ರಾಜ್ಯದಲ್ಲಿ ವಾಸಿಸುತ್ತಾರೆ? ಕೆಳಗಿನ ಬಟನ್ ಒತ್ತಿ ಅಥವಾ ವಾಯ್ಸ್ ನೋಟ್ ಕಳುಹಿಸಿ."
+        "whatsapp_text": "ನಿಮ್ಮ ಕುಟುಂಬಕ್ಕೆ ಯಾವ ಉಚಿತ ಸರ್ಕಾರಿ ಆರೋಗ್ಯ ಯೋಜನೆಗಳು ಅನ್ವಯಿಸುತ್ತವೆ ಎಂದು ಪರಿಶೀಲಿಸೋಣ. ಮೊದಲು, *ರೋಗಿಯು ಯಾವ ರಾಜ್ಯದಲ್ಲಿ ವಾಸಿಸುತ್ತಾರೆ?* ವಾಯ್ಸ್ ನೋಟ್ ಕಳುಹಿಸಿ ಅಥವಾ ರಾಜ್ಯ/ಪಿನ್ ಕೋಡ್ ಬರೆಯಿರಿ.",
+        "voice_script": "ನಿಮ್ಮ ಕುಟುಂಬಕ್ಕೆ ಯಾವ ಉಚಿತ ಸರ್ಕಾರಿ ಆರೋಗ್ಯ ಯೋಜನೆಗಳು ಅನ್ವಯಿಸುತ್ತವೆ ಎಂದು ಪರಿಶೀಲಿಸೋಣ. ಮೊದಲು, ರೋಗಿಯು ಯಾವ ರಾಜ್ಯದಲ್ಲಿ ವಾಸಿಸುತ್ತಾರೆ? ವಾಯ್ಸ್ ನೋಟ್ ಕಳುಹಿಸಿ ಅಥವಾ ರಾಜ್ಯ ಅಥವಾ ಪಿನ್ ಕೋಡ್ ತಿಳಿಸಿ."
       },
       "gu-IN": {
-        "whatsapp_text": "ચાલો તપાસીએ કે તમારા પરિવારને કઈ મફત સરકારી આરોગ્ય યોજનાઓ મળી શકે છે. સૌ પ્રથમ, *દર્દી કયા રાજ્યમાં રહે છે?* નીચેનું બટન દબાવો અથવા વૉઇસ નોટ મોકલો.",
-        "voice_script": "ચાલો તપાસીએ કે તમારા પરિવારને કઈ મફત સરકારી આરોગ્ય યોજનાઓ મળી શકે છે. સૌ પ્રથમ, દર્દી કયા રાજ્યમાં રહે છે? નીચેનું બટન દબાવો અથવા નાનો વૉઇસ નોટ મોકલો."
+        "whatsapp_text": "ચાલો તપાસીએ કે તમારા પરિવારને કઈ મફત સરકારી આરોગ્ય યોજનાઓ મળી શકે છે. સૌ પ્રથમ, *દર્દી કયા રાજ્યમાં રહે છે?* વૉઇસ નોટ મોકલો અથવા રાજ્ય/પિન કોડ લખો.",
+        "voice_script": "ચાલો તપાસીએ કે તમારા પરિવારને કઈ મફત સરકારી આરોગ્ય યોજનાઓ મળી શકે છે. સૌ પ્રથમ, દર્દી કયા રાજ્યમાં રહે છે? નાનો વૉઇસ નોટ મોકલો અથવા રાજ્ય કે પિન કોડ લખો."
       }
     }
   },

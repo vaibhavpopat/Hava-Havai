@@ -309,8 +309,9 @@ async def _send_reply_bundle(
     *,
     settings_obj,
 ) -> None:
-    """Delivers crisp WhatsApp text / buttons immediately while synthesizing & uploading
-    the Bulbul voice note concurrently (saves ~2-3.5s perceived latency on WhatsApp)."""
+    """Delivers replies Audio-First on WhatsApp: synthesizes and sends the Bulbul voice note
+    first so it always appears above the written text + interactive buttons. If TTS is disabled
+    or unavailable, falls through immediately to text + buttons."""
     voice_text = result.get("voice_script") or result.get("spoken_reply") or ""
 
     async def _deliver_voice() -> None:
@@ -365,7 +366,8 @@ async def _send_reply_bundle(
                 settings_obj,
             )
 
-    await asyncio.gather(_deliver_text_and_controls(), _deliver_voice())
+    await _deliver_voice()
+    await _deliver_text_and_controls()
 
 
 WEBHOOK_MAX_AGE_SECONDS = 120

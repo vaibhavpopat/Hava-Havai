@@ -15,8 +15,10 @@ def get_glossary_text(lang_code: str) -> str:
 
 
 def get_slot_buttons(slot_name: str, lang_code: str) -> List[Dict[str, str]]:
-    group = UI_COPY["buttons"]["state" if slot_name == "state" else "age"]
-    return list(group.get(lang_code) or group["en-IN"])
+    if slot_name != "age":
+        return []
+    group = UI_COPY["buttons"].get("age") or {}
+    return list(group.get(lang_code) or group.get("en-IN") or [])
 
 
 def get_welcome_buttons(lang_code: str = "en-IN") -> List[Dict[str, str]]:

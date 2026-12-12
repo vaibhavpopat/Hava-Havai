@@ -25,12 +25,14 @@ def run_tests() -> None:
 
     # Test 0: Declarative config & dynamic data/*.json loading
     focus_states = get_focus_states()
-    assert focus_states == {"Karnataka", "Maharashtra", "Gujarat"}, focus_states
+    assert {"Karnataka", "Maharashtra", "Gujarat"}.issubset(focus_states) and len(focus_states) >= 18, focus_states
     assert 10 < len(MEDICAL_KEYTERMS) <= 50, f"Unexpected keyterm count: {len(MEDICAL_KEYTERMS)}"
-    assert get_slot_buttons("state", "mr-IN")[0]["id"].startswith("slot:state:")
+    assert get_slot_buttons("state", "mr-IN") == []
+    age_btns = get_slot_buttons("age", "mr-IN")
+    assert [b["id"] for b in age_btns] == ["slot:age:under_70", "slot:age:70+"], age_btns
     assert get_fallback_text("stt_empty", "hi-IN") != get_fallback_text("stt_empty", "en-IN")
     assert get_reset_copy("kn-IN")["voice_script"]
-    print(f"[PASS] Scenario 0: Declarative FOCUS_STATES, ui_copy.json, dynamic MEDICAL_KEYTERMS ({len(MEDICAL_KEYTERMS)} <= 50)")
+    print(f"[PASS] Scenario 0: Declarative FOCUS_STATES ({len(focus_states)} states), ui_copy.json, dynamic MEDICAL_KEYTERMS ({len(MEDICAL_KEYTERMS)} <= 50)")
 
     # Test 1: 72-year-old father in Hubli with ₹2.8L Angioplasty quote (Gemini-parsed structured slots)
     doc1 = {

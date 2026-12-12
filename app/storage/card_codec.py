@@ -53,13 +53,14 @@ def _clean_tel_digits(raw_num: str) -> str:
 def _format_hospital_card(hosp: Dict[str, Any]) -> Dict[str, Any]:
     """Hydrates a hospital dict with Google Maps tap-to-navigate URL and clean UI badges."""
     base = format_hospital_for_display(hosp) if "schemes" not in hosp else dict(hosp)
-    query_parts = [base.get("name"), base.get("district"), base.get("state")]
-    maps_query = " ".join(str(p).strip() for p in query_parts if p)
-    base["maps_url"] = (
-        f"https://www.google.com/maps/search/?api=1&query={quote_plus(maps_query)}"
-        if maps_query
-        else "https://hem.nha.gov.in/search"
-    )
+    if not base.get("maps_url"):
+        query_parts = [base.get("name"), base.get("district"), base.get("state")]
+        maps_query = " ".join(str(p).strip() for p in query_parts if p)
+        base["maps_url"] = (
+            f"https://maps.google.com/?q={quote_plus(maps_query)}"
+            if maps_query
+            else "https://hem.nha.gov.in/search"
+        )
 
     fac_raw = str(base.get("facility_type") or base.get("type") or "Government").strip()
     fac_label = "Govt" if fac_raw.lower() == "government" else fac_raw

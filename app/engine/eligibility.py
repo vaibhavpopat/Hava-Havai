@@ -129,11 +129,18 @@ def format_hospital_for_display(hosp: Dict[str, Any]) -> Dict[str, Any]:
     maps_query = ", ".join(
         p for p in [hosp.get("name"), hosp.get("district"), hosp.get("state")] if p
     )
-    maps_url = (
-        f"https://www.google.com/maps/search/?api=1&query={quote_plus(maps_query)}"
-        if maps_query
-        else ""
-    )
+    lat_val = hosp.get("lat")
+    lng_val = hosp.get("lng")
+    maps_url = ""
+    if lat_val is not None and lng_val is not None:
+        try:
+            f_lat, f_lng = float(lat_val), float(lng_val)
+            if -90.0 <= f_lat <= 90.0 and -180.0 <= f_lng <= 180.0 and (abs(f_lat) > 0.1 or abs(f_lng) > 0.1):
+                maps_url = f"https://maps.google.com/?q={f_lat:.5f},{f_lng:.5f}"
+        except (TypeError, ValueError):
+            pass
+    if not maps_url and maps_query:
+        maps_url = f"https://maps.google.com/?q={quote_plus(maps_query)}"
     return {
         **hosp,
         "type": hosp.get("facility_type") or hosp.get("type", "Government"),

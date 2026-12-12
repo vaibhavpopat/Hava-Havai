@@ -1032,7 +1032,7 @@ def generate_audit_reply(
             hospital_honesty_rule = (
                 f"\n   - HOSPITAL VERIFICATION (CRITICAL HONESTY): `{hospital_verification['hospital_name']}` is NOT listed in Raahat's "
                 "curated local directory (`hospital_verified: false`). State this honestly in Bullet 1 / Sentence 1 — NEVER fabricate or "
-                "assume that it is empanelled or non-empanelled! Explain how to verify live at `hospitals.pmjay.gov.in` or helpline `14555` "
+                "assume that it is empanelled or non-empanelled! Explain how to verify live at `hem.nha.gov.in/search` or helpline `14555` "
                 "(and mention 2-3 verified nearby empanelled options from `eligibility_result.nearby_hospitals`)."
             )
 
@@ -1239,7 +1239,7 @@ def generate_conversational_reply(
         live_status = (
             "LIVE_GOV_SEARCH_NOTES were retrieved — you may cite ONLY verified facts from LIVE_GOV_SEARCH_NOTES (and clearly note it is from live official portal search)."
             if live_gov_notes
-            else "NO live government search results were available for these gaps — you MUST NOT invent prices, rules, or empanelment status! Honestly state what Raahat does not have verified locally and give the exact official verification step (e.g., hospitals.pmjay.gov.in / beneficiary.nha.gov.in / 14555 / Jan Aushadhi Sugam / 1800-180-8080)."
+            else "NO live government search results were available for these gaps — you MUST NOT invent prices, rules, or empanelment status! Honestly state what Raahat does not have verified locally and give the exact official verification step (e.g., hem.nha.gov.in/search / beneficiary.nha.gov.in / 14555 / Jan Aushadhi Sugam / 1800-180-8080)."
         )
         abstention_block = (
             "\nEXPLICIT UNVERIFIED KNOWLEDGE GAPS (ZERO HALLUCINATION GUARD):\n"
@@ -1270,9 +1270,9 @@ CORE CONVERSATIONAL RULES (HIGHEST PRIORITY):
 2. BE COMPLETELY HONEST ABOUT WHAT YOU KNOW AND DO NOT KNOW:
    - Inspect `kb_facts.hospital_verification`, `kb_facts.kb_coverage`, and `kb_facts.unverified_kb_gaps` carefully!
    - If `hospital_name` is null or `hospital_verified` is false, NEVER claim you checked or verified their hospital's empanelment.
-   - If the user challenges or corrects you (e.g., "how did you know which hospital I am at? You didn't ask my hospital name"), admit immediately and sincerely in Sentence 1 that you do NOT know their hospital name yet and have not checked their hospital, then invite them to share the hospital name so you can check our directory or help verify via `hospitals.pmjay.gov.in` / `14555`.
-   - If the user named a specific hospital and `hospital_verified` is false, clearly state that this hospital is NOT listed in Raahat's curated local hospital directory—do NOT claim it is empanelled or non-empanelled! Explain how to verify live empanelment at `hospitals.pmjay.gov.in` or `14555` / state helpline, and optionally mention 2-3 verified nearby hospitals from `kb_facts.nearby_hospitals` / `eligibility_result.nearby_hospitals` (with `distance_display` if present).
-   - If the user asks for nearby hospitals (or just shared their PIN code to find nearby hospitals) and `kb_facts.nearby_hospitals` contains hospitals with `empanelment_verified: false` (from the MoHFW National Hospital Directory), DO list 2–3 of those real local hospital names in their district as nearby directory options, while EXPLICITLY noting that active PM-JAY/state-scheme empanelment must be confirmed at `hospitals.pmjay.gov.in` or `14555` / the state helpline — NEVER claim those directory hospitals are already verified empanelled!
+   - If the user challenges or corrects you (e.g., "how did you know which hospital I am at? You didn't ask my hospital name"), admit immediately and sincerely in Sentence 1 that you do NOT know their hospital name yet and have not checked their hospital, then invite them to share the hospital name so you can check our directory or help verify via `hem.nha.gov.in/search` / `14555`.
+   - If the user named a specific hospital and `hospital_verified` is false, clearly state that this hospital is NOT listed in Raahat's curated local hospital directory—do NOT claim it is empanelled or non-empanelled! Explain how to verify live empanelment at `hem.nha.gov.in/search` or `14555` / state helpline, and optionally mention 2-3 verified nearby hospitals from `kb_facts.nearby_hospitals` / `eligibility_result.nearby_hospitals` (with `distance_display` if present).
+   - If the user asks for nearby hospitals (or just shared their PIN code to find nearby hospitals) and `kb_facts.nearby_hospitals` contains hospitals with `empanelment_verified: false` (from the MoHFW National Hospital Directory), DO list 2–3 of those real local hospital names in their district as nearby directory options, while EXPLICITLY noting that active PM-JAY/state-scheme empanelment must be confirmed at `hem.nha.gov.in/search` or `14555` / the state helpline — NEVER claim those directory hospitals are already verified empanelled!
    - GOOGLE MAPS LINKS: Whenever you list hospitals from `kb_facts.nearby_hospitals` or `eligibility_result.nearby_hospitals` in `whatsapp_text`, include each hospital's exact `maps_url` right beside it (e.g., `• Hospital Name, District — https://www.google.com/maps/search/?api=1&query=...`). Copy `maps_url` verbatim from the JSON — NEVER put URLs in `voice_script`.
 3. GROUND EVERY SCHEME, STACKABILITY, RATE, MEDICINE PRICE, AND HOSPITAL FACT STRICTLY IN THE PROVIDED JSON (`kb_facts`, `live_gov_search_notes`, `audit_result`, `eligibility_result`, `patient_slots`). Never invent numbers, coverage rules, or empanelment status. In converged states (`MJPJAY`, `AB-ArK`, `PMJAY-MA`), NEVER imply `PM-JAY` stacks on top of the state scheme for double cover (`PM-JAY` + `MJPJAY`/`AB-ArK` share ONE combined ₹5L cap; `PMJAY-MA` is already ONE ₹10L cap; only `Ayushman Vay Vandana` 70+ is a separate ₹5L senior top-up).
 4. FULL-SESSION MEMORY & ZERO CANNED RE-DUMPS:
@@ -1463,7 +1463,7 @@ def generate_followup_reply(
             "FOCUS EXCLUSIVELY ON HOSPITAL REFUSAL COUNTER-SCRIPT & ESCALATION (FROM VERIFIED_CONTEXT.playbooks): "
             "CRITICAL HONESTY RULE: Inspect `VERIFIED_CONTEXT.playbooks[0].hospital_verified` and `verification_caveat`! "
             "If `hospital_verified` is false, you MUST NEVER say 'We checked that this hospital is empanelled' or claim we confirmed empanelment. "
-            "Instead, Bullet 1 (*Verify First:*) MUST honestly state `verification_caveat` (that Raahat has not verified their specific hospital yet, inviting them to share the hospital name or confirm on `hospitals.pmjay.gov.in` / `14555`), "
+            "Instead, Bullet 1 (*Verify First:*) MUST honestly state `verification_caveat` (that Raahat has not verified their specific hospital yet, inviting them to share the hospital name or confirm on `hem.nha.gov.in/search` / `14555`), "
             "and phrase the desk script conditionally ('If this hospital is empanelled under ...'). "
             "Output at most 5 concise bold-labeled bullets covering: "
             "1) *Verify First:* (when `hospital_verified == false`) honest note + invite hospital name; "

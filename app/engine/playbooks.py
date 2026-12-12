@@ -80,13 +80,13 @@ def render_playbook(
         if clean_hospital:
             verification_caveat = (
                 f"Raahat has not verified live empanelment for {clean_hospital} yet. "
-                f"Confirm active empanelment on hospitals.pmjay.gov.in or by calling {helpline} / 14555 first."
+                f"Confirm active empanelment on hem.nha.gov.in/search or by calling {helpline} / 14555 first."
             )
         else:
             verification_caveat = (
                 "Raahat does not know your hospital name yet, so we have NOT verified whether your current "
                 "hospital is empanelled. Reply with your hospital's name so I can check, or verify live at "
-                f"hospitals.pmjay.gov.in or by calling {helpline} / 14555."
+                f"hem.nha.gov.in/search or by calling {helpline} / 14555."
             )
 
     pb["what_to_say_at_desk"] = desk_tpl.format(**ctx)

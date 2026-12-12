@@ -29,7 +29,7 @@
     "handoff_links": {
       "beneficiary_portal": "https://beneficiary.nha.gov.in/",
       "ayushman_sarathi_whatsapp": "+91 72908 23838",
-      "hospitals_directory": "https://hospitals.pmjay.gov.in/",
+      "hospitals_directory": "https://hem.nha.gov.in/search",
       "myscheme_portal": "https://www.myscheme.gov.in/search/category/Health%20&%20Wellness",
       "janaushadhi_portal": "https://pmbi.co.in/",
       "amrit_portal": "https://www.lifecarehll.com/"
@@ -37,6 +37,7 @@
     "trusted_gov_domains": [
       "pmjay.gov.in",
       "beneficiary.nha.gov.in",
+      "hem.nha.gov.in",
       "hospitals.pmjay.gov.in",
       "myscheme.gov.in",
       "pmbi.co.in",

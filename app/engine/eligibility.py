@@ -260,7 +260,7 @@ def verify_hospital_in_kb(
                 f"Matched '{best_hosp['name']}' ({best_hosp['district']}, {best_hosp['state']}) in Raahat's "
                 f"verified directory ({best_hosp.get('facility_type')}; listed for: {schemes_str}). "
                 "Always advise confirming active specialty empanelment at the hospital's Ayushman Mitra desk "
-                "or hospitals.pmjay.gov.in."
+                "or hem.nha.gov.in/search."
             ),
         }
 
@@ -272,7 +272,7 @@ def verify_hospital_in_kb(
             f"'{raw}' is NOT listed in Raahat's curated local directory of 50 major government, RCC, and "
             "charitable hospitals. NEVER claim it is empanelled or non-empanelled — tell the user honestly "
             "that it is not in Raahat's directory yet and explain how to verify live empanelment at "
-            "hospitals.pmjay.gov.in or by calling 14555 / the state helpline."
+            "hem.nha.gov.in/search or by calling 14555 / the state helpline."
         ),
     }
 

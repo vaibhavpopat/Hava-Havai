@@ -261,7 +261,7 @@ def retrieve_conversational_kb_context(
     if named_hospital and not hospital_verification.get("hospital_verified"):
         unverified_gaps.append(
             f"Hospital '{named_hospital}' is NOT in Raahat's curated local hospital directory — "
-            "do NOT confirm or deny empanelment; guide user to verify at hospitals.pmjay.gov.in or call 14555."
+            "do NOT confirm or deny empanelment; guide user to verify at hem.nha.gov.in/search or call 14555."
         )
     if resolved_state and not state_in_focus_kb:
         unverified_gaps.append(

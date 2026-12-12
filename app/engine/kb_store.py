@@ -100,7 +100,7 @@ def _row_to_hospital_dict(row: sqlite3.Row) -> Dict[str, Any]:
         "empanelment_note": (
             ""
             if verified
-            else "Listed in MoHFW National Hospital Directory — confirm active PM-JAY empanelment at hospitals.pmjay.gov.in or 14555."
+            else "Listed in MoHFW National Hospital Directory — confirm active PM-JAY empanelment at hem.nha.gov.in/search or 14555."
         ),
     }
 

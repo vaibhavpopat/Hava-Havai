@@ -25,9 +25,9 @@
     },
     {
       "source_id": "nha_hospitals",
-      "name": "PM-JAY Hospital Empanelment & Directory Portal (HEM)",
-      "base_domain": "hospitals.pmjay.gov.in",
-      "url": "https://hospitals.pmjay.gov.in/",
+      "name": "NHA Hospital Empanelment Module (HEM 2.0) Search",
+      "base_domain": "hem.nha.gov.in",
+      "url": "https://hem.nha.gov.in/search",
       "geography": "National",
       "categories": ["hospitals", "playbooks"],
       "trust_level": "official_central_gov"

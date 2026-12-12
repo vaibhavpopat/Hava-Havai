@@ -38,7 +38,7 @@
       "what_to_say_at_desk_verified": "We saw {hospital_name} listed in the empanelled network for {scheme_name}. Under NHA and state empanelment guidelines, an empanelled hospital cannot refuse eligible beneficiaries by saying scheme quota is full. Please check our card at the Ayushman Mitra / Arogyamitra desk or give us the denial reason in writing with the hospital stamp so we can confirm with helpline {helpline}.",
       "what_to_say_at_desk_unverified": "If this hospital is empanelled under {scheme_name}, please check our card at the Ayushman Mitra / Arogyamitra desk or give us the denial reason in writing with the hospital stamp so we can confirm active empanelment and rules with helpline {helpline}.",
       "steps": [
-        "First confirm active empanelment of your treating hospital at hospitals.pmjay.gov.in or by calling {helpline} / 14555.",
+        "First confirm active empanelment of your treating hospital at hem.nha.gov.in/search or by calling {helpline} / 14555.",
         "Go directly to the hospital's dedicated Ayushman Mitra / Arogyamitra desk (not only the general billing counter) with Aadhaar and scheme card.",
         "Politely ask for a written denial slip stating the exact clinical or empanelment reason if they still refuse admission.",
         "Call the state/national grievance helpline immediately from the hospital desk ({helpline}) and log a Grievance Registration Number (GRN) with the hospital name.",

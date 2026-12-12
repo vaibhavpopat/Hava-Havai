@@ -23,20 +23,27 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 
 VALID_VERIFICATION_STATUSES = {"verified", "needs_confirmation"}
-VALID_HOSPITAL_RESTRICTIONS = {"empanelled_any", "govt_only", "charitable_trust", "pharmacy_only"}
+VALID_HOSPITAL_RESTRICTIONS = {
+    "empanelled_any",
+    "govt_only",
+    "govt_or_empanelled",
+    "govt_coe_only",
+    "charitable_trust",
+    "pharmacy_only",
+}
 VALID_FACILITY_TYPES = {"Government", "Regional Cancer Centre", "Private", "Charitable Trust"}
 VALID_PROC_CATEGORIES = {"inpatient", "diagnostic"}
 
 REQUIRED_SOURCE_DOMAINS = {
     "pmjay.gov.in",
     "beneficiary.nha.gov.in",
-    "hospitals.pmjay.gov.in",
+    "hem.nha.gov.in",
     "myscheme.gov.in",
     "pmbi.co.in",
     "lifecarehll.com",
-    "nppaindia.nic.in",
+    "nppa.gov.in",
     "jeevandayee.gov.in",
-    "arogyakarnataka.gov.in",
+    "sast.karnataka.gov.in",
     "ma.gujarat.gov.in",
     "mohfw.gov.in",
     "pib.gov.in",
@@ -175,7 +182,7 @@ def main() -> int:
             errors.append(f"{ctx}: annual_cap_inr must be positive int or null")
         if sch.get("triggers_above_inr") is not None and (not isinstance(sch["triggers_above_inr"], int) or sch["triggers_above_inr"] <= 0):
             errors.append(f"{ctx}: triggers_above_inr must be positive int or null")
-        _validate_provenance(sch, ctx, valid_source_ids, {30}, errors)
+        _validate_provenance(sch, ctx, valid_source_ids, {30, 60}, errors)
 
     missing_schemes = REQUIRED_SCHEME_IDS - scheme_ids
     if missing_schemes:

@@ -33,6 +33,8 @@ OCCUPATION_TO_SCHEME_ID: Dict[str, str] = {
     "salaried_esic": "esic",
     "govt_defence": "cghs_echs",
     "construction": "bocw_welfare",
+    "capf": "ayushman_capf",
+    "railways": "relhs_railways",
 }
 
 _SCHEMES_BY_ID: Dict[str, Dict[str, Any]] = {s["id"]: s for s in SCHEMES_DB["schemes"]}
@@ -358,9 +360,18 @@ _PINCODE_2DIGIT_STATE_MAP: Dict[str, str] = {
     **{str(p): "Maharashtra" for p in range(40, 45)},
     **{str(p): "Gujarat" for p in range(36, 40)},
     "11": "Delhi",
+    "12": "Haryana",
+    "13": "Haryana",
+    "14": "Punjab",
+    "15": "Punjab",
+    "16": "Chandigarh",
+    "17": "Himachal Pradesh",
+    "18": "Jammu and Kashmir",
+    "19": "Jammu and Kashmir",
     **{str(p): "Uttar Pradesh" for p in range(20, 29)},
     **{str(p): "Rajasthan" for p in range(30, 35)},
     **{str(p): "Madhya Pradesh" for p in range(45, 49)},
+    "49": "Chhattisgarh",
     "50": "Telangana",
     "51": "Andhra Pradesh",
     "52": "Andhra Pradesh",
@@ -368,6 +379,11 @@ _PINCODE_2DIGIT_STATE_MAP: Dict[str, str] = {
     **{str(p): "Tamil Nadu" for p in range(60, 65)},
     **{str(p): "Kerala" for p in range(67, 70)},
     **{str(p): "West Bengal" for p in range(70, 75)},
+    "75": "Odisha",
+    "76": "Odisha",
+    "77": "Odisha",
+    "78": "Assam",
+    **{str(p): "Bihar" for p in range(80, 86)},
 }
 
 NEARBY_HOSPITAL_MAX_LOCAL_KM = 50.0
@@ -966,10 +982,11 @@ def evaluate_eligibility(
         else:
             conditional_tier_c_check = {
                 "scheme_id": "occupational_check",
-                "scheme_name": "ESIC / CGHS-ECHS / BOCW Check",
+                "scheme_name": "ESIC / CGHS-ECHS / CAPF / Railways / BOCW Check",
                 "prompt": (
                     "If the patient or family earner is covered under ESIC (salary ≤₹21k/mo), "
-                    "CGHS/ECHS, or a State BOCW construction card, those provide separate cashless cover."
+                    "CGHS/ECHS, Ayushman CAPF, Indian Railways (RELHS), or a State BOCW construction card, "
+                    "those provide separate cashless cover."
                 ),
             }
 

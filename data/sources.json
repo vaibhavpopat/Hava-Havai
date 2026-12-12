@@ -1,8 +1,11 @@
 {
   "metadata": {
     "description": "Trusted official government, statutory regulator, and institutional allowlist for Raahat healthcare knowledge base.",
-    "last_verified_date": "2026-11-29",
-    "focus_geographies": ["National", "Karnataka", "Maharashtra", "Gujarat"]
+    "last_verified_date": "2026-12-12",
+    "focus_geographies": [
+      "National",
+      "All 36 States and Union Territories"
+    ]
   },
   "sources": [
     {
@@ -11,7 +14,12 @@
       "base_domain": "pmjay.gov.in",
       "url": "https://nha.gov.in/PM-JAY",
       "geography": "National",
-      "categories": ["schemes", "procedures", "playbooks", "eligibility"],
+      "categories": [
+        "schemes",
+        "procedures",
+        "playbooks",
+        "eligibility"
+      ],
       "trust_level": "official_central_gov"
     },
     {
@@ -20,7 +28,11 @@
       "base_domain": "beneficiary.nha.gov.in",
       "url": "https://beneficiary.nha.gov.in/",
       "geography": "National",
-      "categories": ["schemes", "eligibility", "handoff"],
+      "categories": [
+        "schemes",
+        "eligibility",
+        "handoff"
+      ],
       "trust_level": "official_central_gov"
     },
     {
@@ -29,7 +41,10 @@
       "base_domain": "hem.nha.gov.in",
       "url": "https://hem.nha.gov.in/search",
       "geography": "National",
-      "categories": ["hospitals", "playbooks"],
+      "categories": [
+        "hospitals",
+        "playbooks"
+      ],
       "trust_level": "official_central_gov"
     },
     {
@@ -38,7 +53,10 @@
       "base_domain": "myscheme.gov.in",
       "url": "https://www.myscheme.gov.in/search/category/Health%20&%20Wellness",
       "geography": "National",
-      "categories": ["schemes", "eligibility"],
+      "categories": [
+        "schemes",
+        "eligibility"
+      ],
       "trust_level": "official_central_gov"
     },
     {
@@ -47,7 +65,10 @@
       "base_domain": "pmbi.co.in",
       "url": "https://pmbi.co.in/",
       "geography": "National",
-      "categories": ["medicines", "pharmacies"],
+      "categories": [
+        "medicines",
+        "pharmacies"
+      ],
       "trust_level": "official_central_gov"
     },
     {
@@ -56,7 +77,11 @@
       "base_domain": "lifecarehll.com",
       "url": "https://www.lifecarehll.com/",
       "geography": "National",
-      "categories": ["medicines", "implants", "pharmacies"],
+      "categories": [
+        "medicines",
+        "implants",
+        "pharmacies"
+      ],
       "trust_level": "official_psu"
     },
     {
@@ -65,7 +90,11 @@
       "base_domain": "nppa.gov.in",
       "url": "https://nppa.gov.in/",
       "geography": "National",
-      "categories": ["medicines", "implants", "price_caps"],
+      "categories": [
+        "medicines",
+        "implants",
+        "price_caps"
+      ],
       "trust_level": "official_regulator"
     },
     {
@@ -74,7 +103,12 @@
       "base_domain": "jeevandayee.gov.in",
       "url": "https://www.jeevandayee.gov.in/",
       "geography": "Maharashtra",
-      "categories": ["schemes", "hospitals", "playbooks", "procedures"],
+      "categories": [
+        "schemes",
+        "hospitals",
+        "playbooks",
+        "procedures"
+      ],
       "trust_level": "official_state_gov"
     },
     {
@@ -83,7 +117,12 @@
       "base_domain": "sast.karnataka.gov.in",
       "url": "https://sast.karnataka.gov.in/",
       "geography": "Karnataka",
-      "categories": ["schemes", "hospitals", "playbooks", "procedures"],
+      "categories": [
+        "schemes",
+        "hospitals",
+        "playbooks",
+        "procedures"
+      ],
       "trust_level": "official_state_gov"
     },
     {
@@ -92,7 +131,11 @@
       "base_domain": "ma.gujarat.gov.in",
       "url": "https://ma.gujarat.gov.in/",
       "geography": "Gujarat",
-      "categories": ["schemes", "hospitals", "playbooks"],
+      "categories": [
+        "schemes",
+        "hospitals",
+        "playbooks"
+      ],
       "trust_level": "official_state_gov"
     },
     {
@@ -101,7 +144,11 @@
       "base_domain": "mohfw.gov.in",
       "url": "https://mohfw.gov.in/",
       "geography": "National",
-      "categories": ["schemes", "playbooks", "hospitals"],
+      "categories": [
+        "schemes",
+        "playbooks",
+        "hospitals"
+      ],
       "trust_level": "official_central_gov"
     },
     {
@@ -110,7 +157,10 @@
       "base_domain": "pib.gov.in",
       "url": "https://pib.gov.in/",
       "geography": "National",
-      "categories": ["schemes", "policy_updates"],
+      "categories": [
+        "schemes",
+        "policy_updates"
+      ],
       "trust_level": "official_central_gov"
     },
     {
@@ -119,7 +169,12 @@
       "base_domain": "charity.maharashtra.gov.in",
       "url": "https://charity.maharashtra.gov.in/",
       "geography": "Maharashtra",
-      "categories": ["schemes", "playbooks", "hospitals", "patient_rights"],
+      "categories": [
+        "schemes",
+        "playbooks",
+        "hospitals",
+        "patient_rights"
+      ],
       "trust_level": "official_state_regulator"
     },
     {
@@ -128,7 +183,9 @@
       "base_domain": "yeshasvinitrust.in",
       "url": "https://yeshasvinitrust.in/",
       "geography": "Karnataka",
-      "categories": ["schemes"],
+      "categories": [
+        "schemes"
+      ],
       "trust_level": "official_state_gov"
     },
     {
@@ -137,7 +194,9 @@
       "base_domain": "esic.gov.in",
       "url": "https://www.esic.gov.in/",
       "geography": "National",
-      "categories": ["schemes"],
+      "categories": [
+        "schemes"
+      ],
       "trust_level": "official_central_gov"
     },
     {
@@ -146,7 +205,9 @@
       "base_domain": "cmrf.karnataka.gov.in",
       "url": "https://cmrf.karnataka.gov.in/",
       "geography": "Karnataka",
-      "categories": ["schemes"],
+      "categories": [
+        "schemes"
+      ],
       "trust_level": "official_state_gov"
     },
     {
@@ -155,7 +216,9 @@
       "base_domain": "cmrf.maharashtra.gov.in",
       "url": "https://cmrf.maharashtra.gov.in/",
       "geography": "Maharashtra",
-      "categories": ["schemes"],
+      "categories": [
+        "schemes"
+      ],
       "trust_level": "official_state_gov"
     },
     {
@@ -164,7 +227,9 @@
       "base_domain": "cmogujarat.gov.in",
       "url": "https://cmogujarat.gov.in/",
       "geography": "Gujarat",
-      "categories": ["schemes"],
+      "categories": [
+        "schemes"
+      ],
       "trust_level": "official_state_gov"
     },
     {
@@ -173,8 +238,442 @@
       "base_domain": "milaap.org",
       "url": "https://milaap.org/",
       "geography": "National",
-      "categories": ["schemes", "crowdfunding"],
+      "categories": [
+        "schemes",
+        "crowdfunding"
+      ],
       "trust_level": "verified_institutional"
+    },
+    {
+      "source_id": "pmnrf_gov",
+      "name": "Prime Minister's National Relief Fund (PMO India)",
+      "base_domain": "pmnrf.gov.in",
+      "url": "https://pmnrf.gov.in/",
+      "geography": "National",
+      "categories": [
+        "schemes"
+      ],
+      "trust_level": "official_central_gov"
+    },
+    {
+      "source_id": "mohfw_gov",
+      "name": "Ministry of Health & Family Welfare — NHM / JSSK / PMNDP / HMDG / NPRD / RBSK",
+      "base_domain": "mohfw.gov.in",
+      "url": "https://mohfw.gov.in/",
+      "geography": "National",
+      "categories": [
+        "schemes",
+        "eligibility"
+      ],
+      "trust_level": "official_central_gov"
+    },
+    {
+      "source_id": "tn_cmchis",
+      "name": "Tamil Nadu Chief Minister's Comprehensive Health Insurance Scheme (CMCHIS)",
+      "base_domain": "cmchistn.com",
+      "url": "https://www.cmchistn.com/",
+      "geography": "Tamil Nadu",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "rj_maa",
+      "name": "Rajasthan State Health Assurance Agency — Mukhyamantri Ayushman Arogya (MAA) Yojana",
+      "base_domain": "maayojana.rajasthan.gov.in",
+      "url": "https://maayojana.rajasthan.gov.in/",
+      "geography": "Rajasthan",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "ts_aarogyasri",
+      "name": "Aarogyasri Health Care Trust — Telangana Rajiv Aarogyasri",
+      "base_domain": "rajivaarogyasri.telangana.gov.in",
+      "url": "https://rajivaarogyasri.telangana.gov.in/",
+      "geography": "Telangana",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "ap_ntrvaidyaseva",
+      "name": "Dr. NTR Vaidya Seva Trust — Government of Andhra Pradesh",
+      "base_domain": "drntrvaidyaseva.ap.gov.in",
+      "url": "https://drntrvaidyaseva.ap.gov.in/",
+      "geography": "Andhra Pradesh",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "wb_swasthyasathi",
+      "name": "Department of Health & Family Welfare, West Bengal — Swasthya Sathi",
+      "base_domain": "swasthyasathi.gov.in",
+      "url": "https://swasthyasathi.gov.in/",
+      "geography": "West Bengal",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "od_gjay",
+      "name": "State Health Assurance Society, Odisha — Gopabandhu Jan Arogya Yojana (GJAY)",
+      "base_domain": "health.odisha.gov.in",
+      "url": "https://health.odisha.gov.in/",
+      "geography": "Odisha",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "kl_kasp",
+      "name": "State Health Agency Kerala — Karunya Arogya Suraksha Padhathi (KASP)",
+      "base_domain": "sha.kerala.gov.in",
+      "url": "https://sha.kerala.gov.in/",
+      "geography": "Kerala",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "dl_health",
+      "name": "Department of Health & Family Welfare, GNCTD — Delhi AB-PMJAY & DAK",
+      "base_domain": "health.delhi.gov.in",
+      "url": "https://health.delhi.gov.in/",
+      "geography": "Delhi",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "as_aaa",
+      "name": "Atal Amrit Abhiyan Society, Assam — AAA & Mukhya Mantri Ayushman Asom (MMAA)",
+      "base_domain": "atalamritabhiyan.assam.gov.in",
+      "url": "https://atalamritabhiyan.assam.gov.in/",
+      "geography": "Assam",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "hp_himcare",
+      "name": "Himachal Pradesh Swasthya Bima Yojana Society — HIMCARE",
+      "base_domain": "hpsbys.in",
+      "url": "https://www.hpsbys.in/",
+      "geography": "Himachal Pradesh",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "pb_sha",
+      "name": "State Health Agency Punjab — Ayushman Bharat Mukh Mantri Sehat Bima Yojana",
+      "base_domain": "sha.punjab.gov.in",
+      "url": "https://sha.punjab.gov.in/",
+      "geography": "Punjab",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "hr_chirayu",
+      "name": "State Health Authority Haryana — Chirayu Ayushman Bharat",
+      "base_domain": "ayushmanbharat.haryana.gov.in",
+      "url": "https://ayushmanbharat.haryana.gov.in/",
+      "geography": "Haryana",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "ga_ddssy",
+      "name": "Directorate of Health Services, Goa — Deen Dayal Swasthya Seva Yojana (DDSSY)",
+      "base_domain": "ddssy.dhs.goa.gov.in",
+      "url": "https://ddssy.dhs.goa.gov.in/",
+      "geography": "Goa",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "cg_dkbsy",
+      "name": "State Nodal Agency Chhattisgarh — Shaheed Veer Narayan Singh / DKBSY",
+      "base_domain": "cghealth.nic.in",
+      "url": "https://cghealth.nic.in/",
+      "geography": "Chhattisgarh",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "up_sachis",
+      "name": "State Agency for Comprehensive Health & Integrated Services (SACHIS), Uttar Pradesh",
+      "base_domain": "sachis.in",
+      "url": "https://www.sachis.in/",
+      "geography": "Uttar Pradesh",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "br_bsss",
+      "name": "Bihar Swasthya Suraksha Samiti / State Health Society Bihar — MMJAY & PM-JAY",
+      "base_domain": "statehealthsocietybihar.org",
+      "url": "https://statehealthsocietybihar.org/",
+      "geography": "Bihar",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "mp_niramayam",
+      "name": "State Health Agency Madhya Pradesh — Ayushman Bharat Niramayam",
+      "base_domain": "ayushmanbharat.mp.gov.in",
+      "url": "https://ayushmanbharat.mp.gov.in/",
+      "geography": "Madhya Pradesh",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "jh_abua",
+      "name": "Jharkhand State Arogya Society — Mukhyamantri Abua Swasthya Suraksha Yojana",
+      "base_domain": "bis.jharkhand.gov.in",
+      "url": "https://bis.jharkhand.gov.in/",
+      "geography": "Jharkhand",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "uk_aauy",
+      "name": "State Health Authority Uttarakhand — Atal Ayushman Uttarakhand Yojana",
+      "base_domain": "sha.uk.gov.in",
+      "url": "https://sha.uk.gov.in/",
+      "geography": "Uttarakhand",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "ml_mhis",
+      "name": "Meghalaya State Health Authority — Megha Health Insurance Scheme (MHIS)",
+      "base_domain": "mhis.org.in",
+      "url": "https://mhis.org.in/",
+      "geography": "Meghalaya",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "mz_mhcs",
+      "name": "Mizoram State Health Care Society — Mizoram Universal Health Care Scheme (MUHCS/MHCS)",
+      "base_domain": "mshcs.mizoram.gov.in",
+      "url": "https://mshcs.mizoram.gov.in/",
+      "geography": "Mizoram",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "mn_cmht",
+      "name": "State Health Agency Manipur — Chief Minister-gi Hakshelgi Tengbang (CMHT)",
+      "base_domain": "cmhtmanipur.gov.in",
+      "url": "https://cmhtmanipur.gov.in/",
+      "geography": "Manipur",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "nl_cmhis",
+      "name": "Nagaland Health Protection Society — Chief Minister's Health Insurance Scheme (CMHIS)",
+      "base_domain": "cmhis.nagaland.gov.in",
+      "url": "https://cmhis.nagaland.gov.in/",
+      "geography": "Nagaland",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "tr_cmjay",
+      "name": "Department of Health & Family Welfare, Tripura — Chief Minister Jan Arogya Yojana (CM-JAY)",
+      "base_domain": "health.tripura.gov.in",
+      "url": "https://health.tripura.gov.in/",
+      "geography": "Tripura",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "ar_cmaay",
+      "name": "Government of Arunachal Pradesh — Chief Minister Arogya Arunachal Yojana (CMAAY)",
+      "base_domain": "health.arunachal.gov.in",
+      "url": "https://health.arunachal.gov.in/",
+      "geography": "Arunachal Pradesh",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "sk_health",
+      "name": "Health & Family Welfare Department, Government of Sikkim — AB-PMJAY Sikkim",
+      "base_domain": "health.sikkim.gov.in",
+      "url": "https://health.sikkim.gov.in/",
+      "geography": "Sikkim",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "ch_health",
+      "name": "State Health Agency Chandigarh — AB-PMJAY UT Chandigarh",
+      "base_domain": "nrhmchd.gov.in",
+      "url": "https://nrhmchd.gov.in/",
+      "geography": "Chandigarh",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "py_health",
+      "name": "Directorate of Health & Family Welfare Services, Puducherry — AB-PMJAY Puducherry",
+      "base_domain": "health.py.gov.in",
+      "url": "https://health.py.gov.in/",
+      "geography": "Puducherry",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "la_health",
+      "name": "State Health Agency UT Ladakh — AB-PMJAY Ladakh",
+      "base_domain": "ladakh.gov.in",
+      "url": "https://ladakh.gov.in/",
+      "geography": "Ladakh",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "an_health",
+      "name": "Directorate of Health Services, Andaman & Nicobar Islands — ANISHI & AB-PMJAY",
+      "base_domain": "dhs.andaman.gov.in",
+      "url": "https://dhs.andaman.gov.in/",
+      "geography": "Andaman and Nicobar Islands",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "ld_health",
+      "name": "UT Administration of Lakshadweep — AB-PMJAY Lakshadweep",
+      "base_domain": "lakshadweep.gov.in",
+      "url": "https://lakshadweep.gov.in/",
+      "geography": "Lakshadweep",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "dn_health",
+      "name": "UT Administration of Dadra & Nagar Haveli and Daman & Diu — AB-PMJAY",
+      "base_domain": "ddd.gov.in",
+      "url": "https://ddd.gov.in/",
+      "geography": "Dadra and Nagar Haveli and Daman and Diu",
+      "categories": [
+        "schemes",
+        "hospitals"
+      ],
+      "trust_level": "official_state_gov"
+    },
+    {
+      "source_id": "ntep_nikshay",
+      "name": "Central TB Division, MoHFW — National TB Elimination Programme (Ni-kshay Poshan Yojana)",
+      "base_domain": "nikshay.in",
+      "url": "https://www.nikshay.in/",
+      "geography": "National",
+      "categories": [
+        "schemes",
+        "eligibility"
+      ],
+      "trust_level": "official_central_gov"
+    },
+    {
+      "source_id": "railways_relhs",
+      "name": "Ministry of Railways — Retired Employees Liberalised Health Scheme (RELHS) & Railway Medical",
+      "base_domain": "indianrailways.gov.in",
+      "url": "https://indianrailways.gov.in/",
+      "geography": "National",
+      "categories": [
+        "schemes",
+        "eligibility"
+      ],
+      "trust_level": "official_central_gov"
     }
   ]
 }

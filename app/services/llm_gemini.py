@@ -87,7 +87,7 @@ class ParsedRequest(BaseModel):
     hospital_name: Optional[str] = None
     is_opd_only: bool = False
     ration_card_type: Optional[Literal["BPL", "APL", "AAY"]] = None
-    occupation_group: Optional[Literal["cooperative", "salaried_esic", "govt_defence", "construction"]] = None
+    occupation_group: Optional[Literal["cooperative", "salaried_esic", "govt_defence", "construction", "capf", "railways"]] = None
     has_ration_card: Optional[bool] = None
     has_ayushman_card: Optional[bool] = None
     wants_crowdfunding: bool = False
@@ -603,7 +603,7 @@ SLOT EXTRACTION RULES (EXTRACT ONLY FROM CURRENT MESSAGE):
 - hospital_name: Extract ONLY an explicit specific hospital name mentioned by the user (e.g., "Jehangir Hospital", "KEM Hospital", "Ruby Hall Clinic", "Deenanath Mangeshkar Hospital", "GCRI", "Apollo Hospital"). Set null for generic phrases like "a private hospital", "the hospital", "my hospital", or "this hospital"!
 - is_opd_only: true ONLY when the user is asking exclusively about routine monthly prescription pills, OPD tablets/inhalers/medicines, or pharmacy generic prices WITH NO surgery, hospitalization, admission, or inpatient hospital bill; otherwise false.
 - ration_card_type: "BPL", "APL", or "AAY" if explicitly mentioned; otherwise null.
-- occupation_group: "cooperative", "salaried_esic", "govt_defence", or "construction" if explicitly mentioned; otherwise null.
+- occupation_group: "cooperative", "salaried_esic", "govt_defence", "construction", "capf" (CRPF/BSF/CISF/ITBP/SSB/Assam Rifles), or "railways" (Indian Railways / RELHS) if explicitly mentioned; otherwise null.
 - has_ration_card: true/false if explicitly confirmed/denied; otherwise null.
 - has_ayushman_card: true/false if explicitly confirmed/denied; otherwise null.
 - wants_crowdfunding: true ONLY if user explicitly asks for crowdfunding/donations/fundraising/NGO help or expresses inability to afford treatment; otherwise false.
@@ -612,7 +612,7 @@ SLOT EXTRACTION RULES (EXTRACT ONLY FROM CURRENT MESSAGE):
 - case_note_fact: Optional single short English fact (<=140 chars) capturing important non-slot details the user just mentioned so they are remembered across turns (e.g., "Has ₹5L employer corporate insurance with 20% co-pay", "Billing desk asked for ₹50,000 advance cash", "Family wants a general ward"); null if none.
 - has_clinical_question: true whenever the message contains a clinical/diagnosis/treatment/dosage question (both for pure `medical_advice` AND mixed-intent turns); otherwise false.
 - needs_clarification: true ONLY when the user's question is too vague/ambiguous to answer honestly without guessing a missing key detail (e.g., unnamed hospital, unnamed test, unnamed insurance); set `clarifying_question_topic` to that 1 missing detail. Set `needs_clarification=false` once the user names a specific procedure, diagnostic scan (e.g., "MRI brain"), or medicine that can be answered directly from KB!
-- needs_live_gov_search: true ONLY when the user asks a factual Indian government health scheme/policy/rate question outside Raahat's 3-state (Karnataka/Maharashtra/Gujarat) 15-scheme KB (e.g., Delhi, UP, Tamil Nadu, Rajasthan, Bihar, West Bengal, CGHS, ECHS, JSY maternity, Rare Disease policy, new PM-JAY circulars); otherwise false.
+- needs_live_gov_search: true ONLY when the user asks about a niche/newly announced government health scheme, state employee medical scheme (e.g., MEDISEP, RGHS), or recent PM-JAY/NPPA policy circular not already covered by Raahat's 36-state/UT 57-scheme KB; otherwise false.
 - medicines: List of structured objects {{"brand": str|null, "generic_salt": str|null, "dose": str|null}} for medicines/implants mentioned in CURRENT message, normalizing Indian brands to canonical generic salt and exact unit dose (`mg`, `mcg`, `IU`, `ml`).
 - If pending_slot == "age" and user writes "72" or "75 saal", extract patient_age = 72/75 and set intent="doc_followup".
 - If pending_slot == "state" and user writes "Maharashtra" or "Pune", extract state="Maharashtra" (and district="Pune") and set intent="doc_followup".

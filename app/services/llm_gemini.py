@@ -471,37 +471,38 @@ def format_whatsapp_reply(text: str) -> str:
         line = re.sub(r"^(?:[-–—]|\*[ \t]+)[ \t]*", "• ", line)
         # Clean accidental double bullets like '• • '
         line = re.sub(r"^•[ \t]*•[ \t]*", "• ", line)
-        # Bold unbolded short bullet labels like '• Other Options: ...' -> '• *Other Options:* ...'
+        # Bold unbolded short labels like '• Other Options: ...' or 'मदद का दायरा: ...'
         if line.startswith("• ") and not line.startswith("• *"):
             line = re.sub(
                 r"^• ([A-Za-z0-9\u0900-\u097F\u0A80-\u0AFF\u0C80-\u0CFF][^:\n]{1,36}):[ \t]+",
                 r"• *\1:* ",
                 line,
             )
+        elif not line.startswith("• ") and not line.startswith("*") and not line.startswith("http") and not line.startswith("📊"):
+            line = re.sub(
+                r"^([A-Za-z0-9\u0900-\u097F\u0A80-\u0AFF\u0C80-\u0CFF][^:\n]{1,30}):[ \t]+",
+                r"*\1:* ",
+                line,
+            )
         lines.append(line)
 
-    # 7. Ensure a clean blank line between an intro/heading line and the first bullet
+    # 7. Put a clean blank line before EVERY bullet so mobile WhatsApp & web bubbles have crisp visual spacing
     formatted_lines: List[str] = []
-    for idx, line in enumerate(lines):
-        if (
-            line.startswith("• ")
-            and formatted_lines
-            and formatted_lines[-1] != ""
-            and not formatted_lines[-1].startswith("• ")
-        ):
+    for line in lines:
+        if line.startswith("• ") and formatted_lines and formatted_lines[-1] != "":
             formatted_lines.append("")
         formatted_lines.append(line)
 
     out = "\n".join(formatted_lines).strip()
 
-    # 8. Last-resort wall-of-text guard: if >220 chars with 0 newlines and 0 bullets, split sentences into bullets
+    # 8. Last-resort wall-of-text guard: if >220 chars with 0 newlines and 0 bullets, split sentences into spaced bullets
     if len(out) > 220 and "\n" not in out and "•" not in out:
         # Avoid splitting inside URLs or decimal numbers
         parts = re.split(r"(?<=[.।?!])[ \t]+(?=[A-Z\u0900-\u097F\u0A80-\u0AFF\u0C80-\u0CFF*])", out)
         if len(parts) >= 2:
             head = parts[0].strip()
             rest = [f"• {p.strip()}" for p in parts[1:] if p.strip()]
-            out = head + "\n\n" + "\n".join(rest)
+            out = head + "\n\n" + "\n\n".join(rest)
 
     # 9. Collapse 3+ consecutive newlines -> 2
     out = re.sub(r"\n{3,}", "\n\n", out)

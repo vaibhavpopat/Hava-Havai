@@ -132,13 +132,15 @@ def _build_session_memory(
     audit_delivered: bool,
     pending_action: Optional[str],
     case_notes: Optional[List[str]] = None,
+    inactivity_hours: float = 0.0,
+    recent_case_labels: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     compact_slots = {
         k: v
         for k, v in slots.items()
         if v is not None and v != "" and v != [] and k != "pending_action"
     }
-    return {
+    mem: Dict[str, Any] = {
         "known_slots": compact_slots,
         "completed_actions": list(completed_actions),
         "covered_topics": list(covered_topics),
@@ -146,6 +148,11 @@ def _build_session_memory(
         "audit_delivered": bool(audit_delivered),
         "pending_action": pending_action,
     }
+    if inactivity_hours >= 8.0 and compact_slots:
+        mem["long_gap_hours"] = round(inactivity_hours, 1)
+    if recent_case_labels:
+        mem["parked_recent_cases"] = list(recent_case_labels)[:3]
+    return mem
 
 
 def _parse_deterministic_button(button_id: Optional[str]) -> Tuple[Optional[str], Optional[str], Optional[str]]:
@@ -780,7 +787,50 @@ def _run_turn_core(
             else ""
         )
 
-        # Cleanly reset prior case state when the user explicitly switches to a new patient/case mid-chat
+        # Auto-restore a parked case from `recent_cases` if the user returns to an earlier case
+        recent_cases = list(session.get("recent_cases") or [])
+        if recent_cases and raw_query and not image_bytes:
+            q_low = raw_query.lower()
+            explicit_return = any(
+                phrase in q_low
+                for phrase in (
+                    "last case",
+                    "previous case",
+                    "earlier case",
+                    "earlier surgery",
+                    "previous surgery",
+                    "back to the",
+                    "pehle wale",
+                    "pichle",
+                    "purane case",
+                )
+            )
+            matched_idx: Optional[int] = 0 if explicit_return else None
+            if matched_idx is None and not (prior_slots.get("procedure_id") or prior_slots.get("procedure")):
+                for idx, rc in enumerate(recent_cases):
+                    rc_proc = str((rc.get("slots") or {}).get("procedure") or "").strip().lower()
+                    if rc_proc and len(rc_proc) >= 4 and rc_proc in q_low:
+                        matched_idx = idx
+                        break
+            if matched_idx is not None:
+                restored = store.restore_recent_case(phone, index=matched_idx)
+                if restored:
+                    logger.info("Restored parked case #%d (%s) for %s.", matched_idx, recent_cases[matched_idx].get("label"), phone)
+                    session = restored
+                    current_stage = session.get("stage", "AUDITED")
+                    doc_data = session.get("doc")
+                    asked_slots = list(session.get("asked_slots") or [])
+                    pending_slot = session.get("pending_slot")
+                    pending_action = session.get("pending_action")
+                    completed_actions = list(session.get("completed_actions") or [])
+                    covered_topics = list(session.get("covered_topics") or [])
+                    case_notes = list(session.get("case_notes") or [])
+                    has_existing_audit = bool(session.get("audit_result") and session.get("eligibility_result"))
+                    prior_slots = session["slots"]
+                    parsed.is_new_case = False
+
+        # Cleanly park & reset prior case state ONLY on a genuine new inpatient/patient case switch
+        # (NEVER wipe an active surgery case for a quick medicine, lab report, or diagnostic side-question!)
         has_prior_case_facts = bool(
             has_existing_audit
             or doc_data
@@ -790,13 +840,25 @@ def _run_turn_core(
             or prior_slots.get("age") is not None
             or prior_slots.get("hospital_name")
         )
-        if parsed.is_new_case and has_prior_case_facts and response_mode not in NON_NAV_MODES:
-            logger.info("Detected mid-chat new case switch for %s; resetting prior case slots cleanly.", phone)
+        is_non_destructive_side_query = (
+            response_mode == "direct_conversation"
+            and not image_bytes
+            and not parsed.procedure_id
+            and parsed.quoted_amount_inr is None
+        )
+        if (
+            parsed.is_new_case
+            and has_prior_case_facts
+            and response_mode not in NON_NAV_MODES
+            and not is_non_destructive_side_query
+        ):
+            logger.info("Detected mid-chat new case switch for %s; parking prior case & resetting active slots cleanly.", phone)
             session = store.reset_case_state(
                 phone,
                 keep_lang=True,
                 keep_disclaimer=True,
                 keep_history=True,
+                park_current=True,
             )
             current_stage = "INTAKE"
             doc_data = None
@@ -1144,6 +1206,8 @@ def _run_turn_core(
         case_notes=case_notes,
         audit_delivered=has_existing_audit,
         pending_action=pending_action,
+        inactivity_hours=float(session.get("inactivity_hours") or 0.0),
+        recent_case_labels=[str(c.get("label")) for c in (session.get("recent_cases") or []) if c.get("label")],
     )
 
     # 4. ACTION BUTTON TAP OR FULFILLED PENDING ACTION (hospitals / doc_checklist / refusal_playbook / ...)

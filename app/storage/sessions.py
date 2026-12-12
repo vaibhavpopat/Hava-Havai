@@ -94,7 +94,8 @@ def merge_slots_non_destructive(
     return merged
 
 
-DEFAULT_SESSION_TTL_SECONDS = 6 * 3600  # 6 hours of inactivity resets stale case state (preserves language)
+DEFAULT_SESSION_TTL_SECONDS = 14 * 24 * 3600  # 14 days: hospital journeys span quote -> admission -> discharge -> follow-up
+MAX_PARKED_CASES = 3
 MAX_CASE_NOTES = 8
 
 
@@ -196,6 +197,7 @@ class SessionStore:
                 ("case_notes_json", "TEXT NOT NULL DEFAULT '[]'"),
                 ("audit_result_json", "TEXT"),
                 ("eligibility_result_json", "TEXT"),
+                ("recent_cases_json", "TEXT NOT NULL DEFAULT '[]'"),
             ]
             for col_name, col_def in migrations:
                 if col_name not in cols:
@@ -365,6 +367,12 @@ class SessionStore:
                 if "case_notes_json" in row.keys() and row["case_notes_json"]
                 else []
             )
+            recent_cases = (
+                json.loads(row["recent_cases_json"])
+                if "recent_cases_json" in row.keys() and row["recent_cases_json"]
+                else []
+            )
+            inactivity_hours = round(max(0.0, (now - updated_at) / 3600.0), 2) if updated_at else 0.0
             return {
                 "phone": row["phone"],
                 "stage": row["stage"] or "INTAKE",
@@ -378,6 +386,7 @@ class SessionStore:
                 "completed_actions": list(dict.fromkeys(completed_actions)),
                 "covered_topics": list(dict.fromkeys(covered_topics)),
                 "case_notes": case_notes,
+                "recent_cases": recent_cases if isinstance(recent_cases, list) else [],
                 "audit_result": json.loads(row["audit_result_json"]) if row["audit_result_json"] else None,
                 "eligibility_result": (
                     json.loads(row["eligibility_result_json"])
@@ -388,8 +397,46 @@ class SessionStore:
                 "last_card_token": row["last_card_token"],
                 "disclaimer_shown": bool(row["disclaimer_shown"]),
                 "updated_at": updated_at,
+                "inactivity_hours": inactivity_hours,
                 "session_expired": False,
             }
+
+    @staticmethod
+    def _build_case_snapshot(session_dict: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        slots = session_dict.get("slots") or {}
+        has_facts = bool(
+            session_dict.get("audit_result")
+            or session_dict.get("doc")
+            or slots.get("procedure_id")
+            or slots.get("procedure")
+            or slots.get("quote_inr") is not None
+            or slots.get("age") is not None
+            or slots.get("hospital_name")
+        )
+        if not has_facts:
+            return None
+        proc = slots.get("procedure") or slots.get("procedure_id") or "Healthcare case"
+        loc = slots.get("district") or slots.get("state") or ""
+        age = slots.get("age")
+        label_parts = [str(proc)]
+        if loc:
+            label_parts.append(str(loc))
+        if age is not None:
+            label_parts.append(f"Age {age}")
+        return {
+            "label": " · ".join(label_parts)[:100],
+            "stage": session_dict.get("stage") or "INTAKE",
+            "doc": session_dict.get("doc"),
+            "slots": slots,
+            "asked_slots": list(session_dict.get("asked_slots") or []),
+            "completed_actions": list(session_dict.get("completed_actions") or []),
+            "covered_topics": list(session_dict.get("covered_topics") or []),
+            "case_notes": list(session_dict.get("case_notes") or []),
+            "audit_result": session_dict.get("audit_result"),
+            "eligibility_result": session_dict.get("eligibility_result"),
+            "last_card_token": session_dict.get("last_card_token"),
+            "parked_at": time.time(),
+        }
 
     def reset_case_state(
         self,
@@ -398,13 +445,21 @@ class SessionStore:
         keep_lang: bool = True,
         keep_disclaimer: bool = True,
         keep_history: bool = True,
+        park_current: bool = True,
     ) -> Dict[str, Any]:
-        """Resets case-specific slots, document, audit, and action state when the user switches
-        to a brand-new patient or unrelated medical case mid-conversation."""
+        """Parks the current case into `recent_cases` (up to 3 cases) and resets active case slots
+        when the user switches to a brand-new patient or unrelated medical case mid-conversation."""
         current = self.get_session(phone)
         lang_out = current["lang_code"] if keep_lang else "hi-IN"
         disclaimer_out = bool(current["disclaimer_shown"]) if keep_disclaimer else False
         history_out = list(current["history"])[-20:] if keep_history else []
+        recent_cases = list(current.get("recent_cases") or [])
+        if park_current:
+            snap = self._build_case_snapshot(current)
+            if snap:
+                recent_cases = [c for c in recent_cases if c.get("label") != snap["label"]]
+                recent_cases.insert(0, snap)
+                recent_cases = recent_cases[:MAX_PARKED_CASES]
         fresh_slots = merge_slots_non_destructive(None, None)
         now = time.time()
 
@@ -415,7 +470,7 @@ class SessionStore:
                 SET stage = 'INTAKE', lang_code = ?, doc_json = NULL, slots_json = ?,
                     asked_slots_json = '[]', pending_slot = NULL, pending_action = NULL,
                     completed_actions_json = '[]', covered_topics_json = '[]',
-                    case_notes_json = '[]', audit_result_json = NULL,
+                    case_notes_json = '[]', recent_cases_json = ?, audit_result_json = NULL,
                     eligibility_result_json = NULL, history_json = ?,
                     last_card_token = NULL, disclaimer_shown = ?, updated_at = ?
                 WHERE phone = ?
@@ -423,6 +478,7 @@ class SessionStore:
                 (
                     lang_out,
                     json.dumps(fresh_slots, ensure_ascii=False),
+                    json.dumps(recent_cases, ensure_ascii=False),
                     json.dumps(history_out, ensure_ascii=False),
                     1 if disclaimer_out else 0,
                     now,
@@ -442,14 +498,60 @@ class SessionStore:
             "completed_actions": [],
             "covered_topics": [],
             "case_notes": [],
+            "recent_cases": recent_cases,
             "audit_result": None,
             "eligibility_result": None,
             "history": history_out,
             "last_card_token": None,
             "disclaimer_shown": disclaimer_out,
             "updated_at": now,
+            "inactivity_hours": 0.0,
             "session_expired": False,
         }
+
+    def restore_recent_case(self, phone: str, index: int = 0) -> Optional[Dict[str, Any]]:
+        """Restores a parked case from `recent_cases` back into active session state without data loss."""
+        current = self.get_session(phone)
+        recent_cases = list(current.get("recent_cases") or [])
+        if not recent_cases or index < 0 or index >= len(recent_cases):
+            return None
+        target = recent_cases.pop(index)
+        cur_snap = self._build_case_snapshot(current)
+        if cur_snap and cur_snap.get("label") != target.get("label"):
+            recent_cases.insert(0, cur_snap)
+            recent_cases = recent_cases[:MAX_PARKED_CASES]
+
+        restored_slots = merge_slots_non_destructive(target.get("slots"), None)
+        now = time.time()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                UPDATE sessions
+                SET stage = ?, doc_json = ?, slots_json = ?, asked_slots_json = ?,
+                    pending_slot = NULL, pending_action = NULL,
+                    completed_actions_json = ?, covered_topics_json = ?,
+                    case_notes_json = ?, recent_cases_json = ?,
+                    audit_result_json = ?, eligibility_result_json = ?,
+                    last_card_token = ?, updated_at = ?
+                WHERE phone = ?
+                """,
+                (
+                    target.get("stage") or "AUDITED",
+                    json.dumps(target.get("doc"), ensure_ascii=False) if target.get("doc") else None,
+                    json.dumps(restored_slots, ensure_ascii=False),
+                    json.dumps(target.get("asked_slots") or [], ensure_ascii=False),
+                    json.dumps(target.get("completed_actions") or [], ensure_ascii=False),
+                    json.dumps(target.get("covered_topics") or [], ensure_ascii=False),
+                    json.dumps(target.get("case_notes") or [], ensure_ascii=False),
+                    json.dumps(recent_cases, ensure_ascii=False),
+                    json.dumps(target.get("audit_result"), ensure_ascii=False) if target.get("audit_result") else None,
+                    json.dumps(target.get("eligibility_result"), ensure_ascii=False) if target.get("eligibility_result") else None,
+                    target.get("last_card_token"),
+                    now,
+                    phone,
+                ),
+            )
+        return self.get_session(phone)
 
     def save_session(
         self,

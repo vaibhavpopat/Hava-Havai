@@ -439,6 +439,75 @@ def _safe_json_loads(raw_text: str) -> Dict[str, Any]:
     return json.loads(text)
 
 
+def format_whatsapp_reply(text: str) -> str:
+    """Deterministically formats any outgoing WhatsApp / web reply so it NEVER arrives as a flat wall of text."""
+    s = (text or "").strip()
+    if not s:
+        return ""
+
+    # 1. Unescape literal '\n' sequences from LLM JSON outputs
+    s = s.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\r\n", "\n")
+
+    # 2. Convert Markdown **bold** -> WhatsApp single *bold*
+    s = re.sub(r"\*\*([^*\n]+?)\*\*", r"*\1*", s)
+
+    # 3. Break inline ' • ' bullets onto their own lines (e.g. 'Intro: • Point 1 • Point 2')
+    s = re.sub(r"[ \t]*•[ \t]+", "\n• ", s)
+
+    # 4. Break inline '*Bold Label:*' sections that follow sentence-ending punctuation on the same line
+    s = re.sub(r"([.।?!:])[ \t]+(\*[^*\n]{2,42}:\*)", r"\1\n• \2", s)
+
+    # 5. Break inline '📊 Full Cost Audit' footer if glued onto the end of a sentence
+    s = re.sub(r"([^\n])[ \t]*(📊)", r"\1\n\n\2", s)
+
+    # 6. Normalize line-leading '-', '*', or numbered bullets consistently & trim lines
+    lines: List[str] = []
+    for raw_line in s.split("\n"):
+        line = raw_line.strip()
+        if not line:
+            lines.append("")
+            continue
+        # Normalize leading '- ' or '* ' (not '*bold*') to '• '
+        line = re.sub(r"^(?:[-–—]|\*[ \t]+)[ \t]*", "• ", line)
+        # Clean accidental double bullets like '• • '
+        line = re.sub(r"^•[ \t]*•[ \t]*", "• ", line)
+        # Bold unbolded short bullet labels like '• Other Options: ...' -> '• *Other Options:* ...'
+        if line.startswith("• ") and not line.startswith("• *"):
+            line = re.sub(
+                r"^• ([A-Za-z0-9\u0900-\u097F\u0A80-\u0AFF\u0C80-\u0CFF][^:\n]{1,36}):[ \t]+",
+                r"• *\1:* ",
+                line,
+            )
+        lines.append(line)
+
+    # 7. Ensure a clean blank line between an intro/heading line and the first bullet
+    formatted_lines: List[str] = []
+    for idx, line in enumerate(lines):
+        if (
+            line.startswith("• ")
+            and formatted_lines
+            and formatted_lines[-1] != ""
+            and not formatted_lines[-1].startswith("• ")
+        ):
+            formatted_lines.append("")
+        formatted_lines.append(line)
+
+    out = "\n".join(formatted_lines).strip()
+
+    # 8. Last-resort wall-of-text guard: if >220 chars with 0 newlines and 0 bullets, split sentences into bullets
+    if len(out) > 220 and "\n" not in out and "•" not in out:
+        # Avoid splitting inside URLs or decimal numbers
+        parts = re.split(r"(?<=[.।?!])[ \t]+(?=[A-Z\u0900-\u097F\u0A80-\u0AFF\u0C80-\u0CFF*])", out)
+        if len(parts) >= 2:
+            head = parts[0].strip()
+            rest = [f"• {p.strip()}" for p in parts[1:] if p.strip()]
+            out = head + "\n\n" + "\n".join(rest)
+
+    # 9. Collapse 3+ consecutive newlines -> 2
+    out = re.sub(r"\n{3,}", "\n\n", out)
+    return out.strip()
+
+
 def _finalize_dual_reply(resp: Any) -> Dict[str, Any]:
     if getattr(resp, "parsed", None) is not None and isinstance(resp.parsed, DualReply):
         parsed = resp.parsed
@@ -446,7 +515,7 @@ def _finalize_dual_reply(resp: Any) -> Dict[str, Any]:
         parsed = DualReply.model_validate(_safe_json_loads(resp.text))
 
     voice_script = clean_spoken_for_tts(parsed.voice_script, max_chars=345)
-    wa_text = (parsed.whatsapp_text or voice_script).strip()
+    wa_text = format_whatsapp_reply(parsed.whatsapp_text or voice_script)
     if not voice_script:
         voice_script = clean_spoken_for_tts(wa_text, max_chars=345)
     return {
@@ -1212,7 +1281,7 @@ CORE CONVERSATIONAL RULES (HIGHEST PRIORITY):
    - NEVER invent or output `/card/` URLs.
 5. CONCISE FORMAT & SMART BUTTONS:
    - `voice_script`: MAX 310 CHARACTERS natural spoken native script, ZERO markdown/asterisks/bullets/URLs/emojis.
-   - `whatsapp_text`: Crisp 2–4 short lines OR at most 4 short bullet points (`*Bold Labels*`) directly answering ONLY what the user asked.
+   - `whatsapp_text`: ALWAYS put each bullet on its OWN line using real `\n` line breaks (`• *Bold Label:* ...`). NEVER put multiple `• ` bullets on the same line or write a single-paragraph wall of text. Keep it crisp (2–4 short bullets max) using WhatsApp single `*bold*` (never `**bold**`).
    - `attach_action_buttons`: Set `false` when answering a challenge/correction/clarification or asking for a missing detail; set `true` ONLY if post-audit desk buttons naturally fit as the next step.
 
 Recent Conversation History (last 20 messages):
@@ -1294,7 +1363,7 @@ GROUNDED CONTEXT & KB FACTS:
             parsed.whatsapp_text = sanitize_residual_artifacts(parsed.whatsapp_text)
 
     voice_script = clean_spoken_for_tts(parsed.voice_script, max_chars=345)
-    wa_text = (parsed.whatsapp_text or voice_script).strip()
+    wa_text = format_whatsapp_reply(parsed.whatsapp_text or voice_script)
     if not voice_script:
         voice_script = clean_spoken_for_tts(wa_text, max_chars=345)
 

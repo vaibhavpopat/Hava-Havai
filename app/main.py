@@ -18,6 +18,7 @@ from app.config import BASE_DIR, STATIC_DIR, TEMPLATES_DIR, get_settings
 from app.engine.kb_summary import get_kb_summary, run_offline_audit
 from app.engine.ui_copy import get_card_ui, get_fallback_text
 from app.pipeline import build_welcome_turn, run_turn
+from app.services.llm_gemini import format_whatsapp_reply
 from app.services.sarvam import (
     convert_browser_audio_to_16k_mono,
     sarvam_stt,
@@ -342,7 +343,7 @@ async def _send_reply_bundle(
             return
 
         mcq = result.get("interactive_mcq")
-        wa_text = result["whatsapp_text"]
+        wa_text = format_whatsapp_reply(result["whatsapp_text"])
 
         # During INTAKE (no card URL, short question), send a single clean interactive bubble with buttons
         if mcq and mcq.get("buttons") and mcq.get("embed_body") and len(wa_text) <= 950:
@@ -776,7 +777,7 @@ async def web_studio_turn(
                 "detected_lang": final_lang,
                 "stage": result.get("stage"),
                 "response_mode": result.get("response_mode"),
-                "whatsapp_text": result.get("whatsapp_text") or "",
+                "whatsapp_text": format_whatsapp_reply(result.get("whatsapp_text") or ""),
                 "voice_script": voice_script,
                 "interactive_mcq": result.get("interactive_mcq"),
                 "location_request": result.get("location_request"),

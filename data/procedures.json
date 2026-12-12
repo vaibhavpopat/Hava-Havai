@@ -1,7 +1,7 @@
 {
   "metadata": {
     "dataset": "PM-JAY Health Benefit Package (HBP 2022) & Public Diagnostic Reference Benchmarks",
-    "source_url": "https://pmjay.gov.in/",
+    "source_url": "https://nha.gov.in/PM-JAY",
     "last_verified_date": "2026-11-29",
     "note": "Indicative government benchmark ranges under NHA PM-JAY HBP 2022 and public/CGHS diagnostic rates. Actual approved package rates vary by city tier (Tier X/Y/Z), NABH accreditation, and implant add-ons.",
     "default_doctor_questions": [

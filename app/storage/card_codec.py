@@ -58,7 +58,7 @@ def _format_hospital_card(hosp: Dict[str, Any]) -> Dict[str, Any]:
     base["maps_url"] = (
         f"https://www.google.com/maps/search/?api=1&query={quote_plus(maps_query)}"
         if maps_query
-        else "https://hospitals.pmjay.gov.in/"
+        else "https://hem.nha.gov.in/search"
     )
 
     fac_raw = str(base.get("facility_type") or base.get("type") or "Government").strip()

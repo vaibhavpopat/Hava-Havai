@@ -9,7 +9,7 @@
       "source_id": "nha_pmjay",
       "name": "National Health Authority — Ayushman Bharat PM-JAY",
       "base_domain": "pmjay.gov.in",
-      "url": "https://pmjay.gov.in/",
+      "url": "https://nha.gov.in/PM-JAY",
       "geography": "National",
       "categories": ["schemes", "procedures", "playbooks", "eligibility"],
       "trust_level": "official_central_gov"
@@ -62,8 +62,8 @@
     {
       "source_id": "nppa_india",
       "name": "National Pharmaceutical Pricing Authority (NPPA — DPCO Price Ceilings)",
-      "base_domain": "nppaindia.nic.in",
-      "url": "https://www.nppaindia.nic.in/",
+      "base_domain": "nppa.gov.in",
+      "url": "https://nppa.gov.in/",
       "geography": "National",
       "categories": ["medicines", "implants", "price_caps"],
       "trust_level": "official_regulator"
@@ -80,8 +80,8 @@
     {
       "source_id": "ka_abark",
       "name": "Suvarna Arogya Suraksha Trust (SAST) — Ayushman Bharat Arogya Karnataka (AB-ArK)",
-      "base_domain": "arogyakarnataka.gov.in",
-      "url": "https://arogyakarnataka.gov.in/",
+      "base_domain": "sast.karnataka.gov.in",
+      "url": "https://sast.karnataka.gov.in/",
       "geography": "Karnataka",
       "categories": ["schemes", "hospitals", "playbooks", "procedures"],
       "trust_level": "official_state_gov"
@@ -125,8 +125,8 @@
     {
       "source_id": "ka_yeshasvini",
       "name": "Department of Co-operation, Government of Karnataka — Yeshasvini Health Scheme",
-      "base_domain": "sahakara.kar.gov.in",
-      "url": "https://sahakara.kar.gov.in/",
+      "base_domain": "yeshasvinitrust.in",
+      "url": "https://yeshasvinitrust.in/",
       "geography": "Karnataka",
       "categories": ["schemes"],
       "trust_level": "official_state_gov"

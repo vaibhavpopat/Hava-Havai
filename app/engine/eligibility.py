@@ -741,7 +741,7 @@ def evaluate_eligibility(
                 {
                     "channel": "NPPA Scheduled Ceiling Protection",
                     "details": "Statutory DPCO price ceiling applies to one or more prescribed essential medicines.",
-                    "url": "https://www.nppaindia.nic.in/",
+                    "url": "https://nppa.gov.in/",
                 }
             )
         pharmacy_hubs = find_empanelled_hospitals(

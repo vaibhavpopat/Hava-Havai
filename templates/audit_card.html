@@ -497,7 +497,7 @@
       </details>
       {% endif %}
 
-      <!-- 5B. Crowdfunding Kit (Only when >₹5L or wants_crowdfunding) -->
+      <!-- 5B. Crowdfunding 1-Tap Launch Kit (Only when >₹5L or wants_crowdfunding) -->
       {% if sec.show_crowdfunding %}
       {% set cf = card.crowdfunding_kit %}
       <details id="crowdfundingSection" class="card-row card-accordion overflow-hidden">
@@ -509,32 +509,101 @@
           </div>
         </summary>
         <div class="px-4 pb-4 pt-2 border-t border-[#013766]/[0.07] space-y-3">
-          <div class="text-xs font-extrabold text-[#013766]">{{ cf.campaign_title }}</div>
-          <textarea id="cfStory" rows="5" readonly
-            class="w-full text-xs bg-[#F8FAFC] border border-[#DCE7F0] rounded-xl p-3 text-[#012D56] leading-relaxed">{{ cf.english_story }}</textarea>
+          {% if cf.suggested_goal_inr %}
+          <div class="flex items-center justify-between gap-2 bg-[#FEC802]/[0.16] border border-[#FEC802]/40 rounded-xl px-3 py-2">
+            <div>
+              <div class="text-[10px] font-extrabold uppercase tracking-wide text-[#012D56]/65">Suggested Fundraiser Goal</div>
+              <div class="text-sm font-extrabold text-[#013766]">₹{{ "{:,}".format(cf.suggested_goal_inr) }}</div>
+            </div>
+            <button type="button" onclick="copyTextValue('{{ cf.suggested_goal_inr }}', this)"
+              class="no-print bg-white hover:bg-[#F8FAFC] border border-[#013766]/15 text-[#013766] text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition cursor-pointer shrink-0">
+              📋 Copy Goal
+            </button>
+          </div>
+          {% endif %}
+
+          <!-- Campaign Title + 1-Tap Copy -->
+          <div class="flex items-start justify-between gap-2 bg-[#F8FAFC] border border-[#DCE7F0] rounded-xl p-2.5">
+            <div class="min-w-0">
+              <div class="text-[10px] font-bold uppercase tracking-wide text-[#013766]/55">Campaign Title</div>
+              <div id="cfTitle" class="text-xs font-extrabold text-[#013766] leading-snug mt-0.5">{{ cf.campaign_title }}</div>
+            </div>
+            <button type="button" onclick="copyElementText('cfTitle', this)"
+              class="no-print bg-white hover:bg-[#F1F5F9] border border-[#013766]/15 text-[#013766] text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition cursor-pointer shrink-0">
+              📋 Copy Title
+            </button>
+          </div>
+
+          <!-- Campaign Story -->
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wide text-[#013766]/55 mb-1">Ready-to-Paste Story</div>
+            <textarea id="cfStory" rows="5" readonly
+              class="w-full text-xs bg-[#F8FAFC] border border-[#DCE7F0] rounded-xl p-3 text-[#012D56] leading-relaxed">{{ cf.english_story }}</textarea>
+          </div>
+
+          <!-- 1-Tap Copy & WhatsApp Appeal Actions -->
           <div class="no-print flex flex-wrap gap-2">
             <button type="button" onclick="copyFundraiserDraft(this)"
               class="bg-[#013766] hover:bg-[#012D56] text-white text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
               📋 {{ ui.btn_copy_draft }}
             </button>
-            <a href="https://milaap.org/" target="_blank" rel="noopener"
-              class="bg-[#00ACA9]/12 hover:bg-[#00ACA9]/20 text-[#007370] text-xs font-bold px-3 py-2 rounded-xl transition">
-              {{ ui.btn_milaap_short }}
+            {% if cf.whatsapp_appeal_url %}
+            <a href="{{ cf.whatsapp_appeal_url }}" target="_blank" rel="noopener"
+              class="bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#126B34] text-xs font-bold px-3 py-2 rounded-xl transition">
+              💬 Share Appeal on WhatsApp
             </a>
-            <a href="https://www.ketto.org/" target="_blank" rel="noopener"
-              class="bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#013766] text-xs font-bold px-3 py-2 rounded-xl transition">
-              {{ ui.btn_ketto_short }}
-            </a>
+            {% endif %}
           </div>
-          {% if cf.verification_checklist %}
-          <div class="text-xs text-[#012D56]/80">
-            <strong class="text-[#013766]">{{ ui.label_cf_docs }}</strong>
-            <ul class="list-disc pl-4 mt-1 space-y-0.5">
-              {% for doc in cf.verification_checklist %}
-              <li>{{ doc }}</li>
+
+          <!-- Direct Platform Launch Buttons (Milaap / Ketto / ImpactGuru) -->
+          <div class="no-print space-y-1.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-[#013766]/55">Start Your Fundraiser (Paste Title &amp; Story)</div>
+            <div class="flex flex-wrap gap-2">
+              {% for plat in cf.recommended_platforms %}
+              <a href="{{ plat.url }}" target="_blank" rel="noopener"
+                class="{% if loop.first %}bg-[#00ACA9]/15 hover:bg-[#00ACA9]/25 text-[#007370]{% else %}bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#013766]{% endif %} text-xs font-bold px-3 py-2 rounded-xl transition">
+                🚀 Start on {{ plat.short_name or plat.name }} ↗
+              </a>
+              {% else %}
+              <a href="https://milaap.org/" target="_blank" rel="noopener"
+                class="bg-[#00ACA9]/15 hover:bg-[#00ACA9]/25 text-[#007370] text-xs font-bold px-3 py-2 rounded-xl transition">
+                🚀 {{ ui.btn_milaap_short }} ↗
+              </a>
+              <a href="https://www.ketto.org/" target="_blank" rel="noopener"
+                class="bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#013766] text-xs font-bold px-3 py-2 rounded-xl transition">
+                🚀 {{ ui.btn_ketto_short }} ↗
+              </a>
+              <a href="https://www.impactguru.com/" target="_blank" rel="noopener"
+                class="bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#013766] text-xs font-bold px-3 py-2 rounded-xl transition">
+                🚀 Start on ImpactGuru ↗
+              </a>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Interactive Document Readiness Checklist -->
+          {% if cf.checklist_items %}
+          <div class="rounded-xl bg-[#F8FAFC] border border-[#013766]/[0.08] p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-xs text-[#013766]">{{ ui.label_cf_docs }}</strong>
+              <span id="cfChecklistProgress" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#00ACA9]/12 text-[#007370]"></span>
+            </div>
+            <ul class="space-y-1.5 text-xs text-[#012D56]/85">
+              {% for item in cf.checklist_items %}
+              <li class="flex items-start gap-2">
+                <input type="checkbox" class="cf-doc-check mt-0.5 accent-[#00ACA9] cursor-pointer"
+                  {% if item.ready %}checked{% endif %} onchange="updateCfChecklistProgress()" />
+                <span class="leading-snug">{{ item.label }}</span>
+              </li>
               {% endfor %}
             </ul>
           </div>
+          {% endif %}
+
+          {% if cf.platform_criteria %}
+          <p class="text-[11px] text-[#012D56]/65 leading-snug">
+            ℹ️ {{ cf.platform_criteria }}
+          </p>
           {% endif %}
         </div>
       </details>
@@ -725,15 +794,34 @@
       syncToggleLabel();
     });
 
-    function copyFundraiserDraft(btn) {
-      const el = document.getElementById('cfStory');
-      if (!el) return;
+    function copyTextValue(val, btn) {
+      if (!val) return;
       const orig = btn.innerText;
-      navigator.clipboard.writeText(el.value).then(() => {
+      navigator.clipboard.writeText(String(val)).then(() => {
         btn.innerText = UI_COPIED_TEXT;
         setTimeout(() => { btn.innerText = orig; }, 2200);
       });
     }
+
+    function copyElementText(elId, btn) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      const val = ('value' in el && el.value !== undefined) ? el.value : el.innerText;
+      copyTextValue(val, btn);
+    }
+
+    function copyFundraiserDraft(btn) {
+      copyElementText('cfStory', btn);
+    }
+
+    function updateCfChecklistProgress() {
+      const checks = Array.from(document.querySelectorAll('.cf-doc-check'));
+      const badge = document.getElementById('cfChecklistProgress');
+      if (!badge || !checks.length) return;
+      const done = checks.filter(c => c.checked).length;
+      badge.textContent = `${done}/${checks.length} ready`;
+    }
+    updateCfChecklistProgress();
 
     async function submitFeedbackForm(e) {
       e.preventDefault();

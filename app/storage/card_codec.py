@@ -25,6 +25,7 @@ from app.engine.eligibility import (
     SCHEMES_DB,
     format_hospital_for_display,
     get_crowdfunding_platform_names,
+    get_crowdfunding_platforms,
     get_default_fallback_scheme,
     get_handoff_links,
 )
@@ -395,7 +396,7 @@ def enrich_card_for_display(card: Dict[str, Any]) -> Dict[str, Any]:
     )
     elig["funding_waterfall"] = wf
 
-    # Sanitize crowdfunding kit ONLY when >₹5L or explicitly requested
+    # Sanitize & enrich crowdfunding launch kit ONLY when >₹5L or explicitly requested
     cf = out.get("crowdfunding_kit") if allow_high_cost else None
     if isinstance(cf, dict):
         cf = {
@@ -403,18 +404,72 @@ def enrich_card_for_display(card: Dict[str, Any]) -> Dict[str, Any]:
             "campaign_title": sanitize_crowdfunding_text(str(cf.get("campaign_title") or "")),
             "english_story": sanitize_crowdfunding_text(str(cf.get("english_story") or "")),
         }
-        out["crowdfunding_kit"] = cf
     elif allow_high_cost and wf is not None:
-        fallback_cf = build_crowdfunding_fallback_draft(
+        cf = build_crowdfunding_fallback_draft(
             doc,
             {"state": state, "procedure": doc.get("diagnosis_or_procedure")},
             audit,
         )
-        out["crowdfunding_kit"] = fallback_cf
-        cf = fallback_cf
+    else:
+        cf = None
+
+    if isinstance(cf, dict):
+        # 1. Auto-calculate suggested goal from funding waterfall gap (respecting ₹10,000 platform floor)
+        suggested_goal: Optional[int] = None
+        for cand in (
+            (wf or {}).get("crowdfunding_gap_inr"),
+            (wf or {}).get("remaining_gap_inr"),
+            quoted_inr,
+        ):
+            try:
+                val = int(round(float(cand))) if cand is not None else 0
+            except (TypeError, ValueError):
+                val = 0
+            if val >= 10000:
+                suggested_goal = val
+                break
+
+        # 2. Ensure recommended platforms (Milaap, Ketto, ImpactGuru) are always hydrated
+        platforms_list = cf.get("recommended_platforms") or get_crowdfunding_platforms()
+
+        # 3. Build 1-tap WhatsApp appeal share URL
+        wa_appeal = sanitize_crowdfunding_text(
+            str(cf.get("whatsapp_share_text") or "")
+        ).strip()
+        if not wa_appeal:
+            goal_part = f" (Goal: ₹{suggested_goal:,})" if suggested_goal else ""
+            wa_appeal = (
+                f"{cf.get('campaign_title') or 'Urgent Medical Fundraiser'}{goal_part}\n\n"
+                f"{cf.get('english_story') or ''}"
+            ).strip()
+        wa_appeal_url = f"https://wa.me/?text={quote(wa_appeal[:1800])}" if wa_appeal else None
+
+        # 4. Interactive Document Readiness Checklist (auto-mark estimate if quote/doc already present)
+        raw_docs = list(cf.get("verification_checklist") or [])
+        has_estimate = bool(quoted_inr is not None or doc.get("raw_summary_en"))
+        checklist_items = [
+            {
+                "label": str(item),
+                "ready": bool(has_estimate and ("estimate" in str(item).lower() or idx == 0)),
+            }
+            for idx, item in enumerate(raw_docs)
+        ]
+
+        cf = {
+            **cf,
+            "suggested_goal_inr": suggested_goal,
+            "recommended_platforms": platforms_list,
+            "whatsapp_share_text": wa_appeal,
+            "whatsapp_appeal_url": wa_appeal_url,
+            "checklist_items": checklist_items,
+            "platform_criteria": (
+                "Min goal ₹10,000+ · 0% platform fee (~2–3% payment gateway) · "
+                "Direct hospital bank transfer preferred · Verified in 4–24 hrs"
+            ),
+        }
+        out["crowdfunding_kit"] = cf
     else:
         out["crowdfunding_kit"] = None
-        cf = None
 
     # Hydrate concise hospital-refusal desk playbook(s) for inpatient cards
     refusal_playbooks: List[Dict[str, Any]] = []

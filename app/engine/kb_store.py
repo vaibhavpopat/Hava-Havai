@@ -233,7 +233,7 @@ def find_directory_hospitals_kb(
     verified_clause = "" if include_unverified else "AND empanelment_verified = 1"
 
     # 1. Expanding GPS bounding-box index lookup (~60 km -> ~165 km -> ~330 km for remote NE/Himalayan areas)
-    def _gps_search(q_lat: float, q_lng: float) -> List[Dict[str, Any]]:
+    def _gps_search(q_lat: float, q_lng: float, *, include_distance_label: bool = True) -> List[Dict[str, Any]]:
         rows = []
         for delta in (0.55, 1.5, 3.0):
             rows = conn.execute(
@@ -261,17 +261,19 @@ def find_directory_hospitals_kb(
             gov_pen = 0 if r["facility_type"] in {"Government", "Regional Cancer Centre"} else 1
             spec_pen = 0 if (not spec_l or spec_l in str(r["specialties_text"] or "").lower()) else 1
             h = _row_to_hospital_dict(r)
-            h["distance_km"] = d_km
-            h["distance_display"] = f"~{d_km:.1f} km"
-            h["beyond_50km"] = d_km > 50.0
+            if include_distance_label:
+                # Only expose ~km when user shared real live GPS coordinates (never from approximate PIN centroids).
+                h["distance_km"] = d_km
+                h["distance_display"] = f"~{d_km:.1f} km"
+                h["beyond_50km"] = d_km > 50.0
             scored.append(((ver_pen, is_disp, spec_pen, round(d_km / 5.0), gov_pen, d_km), h))
         scored.sort(key=lambda x: x[0])
         return [h for _, h in scored[:limit]]
 
     if lat is not None and lng is not None:
-        return _gps_search(float(lat), float(lng))
+        return _gps_search(float(lat), float(lng), include_distance_label=True)
 
-    # 2. Exact 6-digit PIN code index lookup (if 0 hospitals inside that rural PIN, use its GPS coords!)
+    # 2. Exact 6-digit PIN code index lookup
     _HOSP_RANK_SQL = """
         empanelment_verified DESC,
         CASE
@@ -283,6 +285,8 @@ def find_directory_hospitals_kb(
         name ASC
     """
     pin_clean = re.sub(r"\D+", "", str(pincode or ""))
+    pin_lat: Optional[float] = None
+    pin_lng: Optional[float] = None
     if len(pin_clean) == 6:
         rows = conn.execute(
             f"""
@@ -295,14 +299,13 @@ def find_directory_hospitals_kb(
         ).fetchall()
         if rows:
             return [_row_to_hospital_dict(r) for r in rows[:limit]]
-        # Rural/village PIN with 0 hospitals inside the PIN -> find physically nearest hospitals by PIN lat/lng!
-        _, _, pin_lat, pin_lng = resolve_pincode_coords_kb(pin_clean)
-        if pin_lat is not None and pin_lng is not None:
-            near = _gps_search(pin_lat, pin_lng)
-            if near:
-                return near
+        p_st, p_dist, pin_lat, pin_lng = resolve_pincode_coords_kb(pin_clean)
+        if p_st and not state:
+            state = p_st
+        if p_dist and not district:
+            district = p_dist
 
-    # 3. Indexed (state_norm, district_norm) lookup
+    # 3. Indexed (state_norm, district_norm) lookup — ALWAYS prefer same district before cross-border GPS
     st_n = re.sub(r"\s+", " ", (state or "").strip().lower())
     dist_n = re.sub(r"\s+", " ", (district or "").strip().lower())
     rows = []
@@ -317,6 +320,14 @@ def find_directory_hospitals_kb(
             """,
             (st_n, dist_n, f"%{dist_n}%", limit * 4),
         ).fetchall()
+
+    # 4. If 0 hospitals in that district (e.g. newly split/remote district like Karimganj or Leh),
+    #    fall back to nearest hospitals via PIN centroid GPS (without showing misleading ~km numbers).
+    if not rows and pin_lat is not None and pin_lng is not None:
+        near = _gps_search(pin_lat, pin_lng, include_distance_label=False)
+        if near:
+            return near
+
     if not rows and st_n:
         rows = conn.execute(
             f"""

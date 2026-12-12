@@ -660,7 +660,55 @@ def build_pincode_lookup(conn: sqlite3.Connection, geonames_path: Optional[Path]
         """
     )
 
-    # 4. Backfill missing hospital (lat, lng) from geocoded pincode_lookup
+    # 4. Sanitize corrupted MoHFW CSV coordinates:
+    #    (a) If a MoHFW hospital's CSV (lat, lng) is > ~100 km (~1.0 deg) away from its own PIN's
+    #        GeoNames (lat, lng), replace it with the clean PIN coordinate.
+    #    (b) If a MoHFW hospital's CSV (lat, lng) falls outside its own state's geographic bounding
+    #        box (from pincode_lookup +/- 0.6 deg), null it out so it can never pollute another state.
+    cur_fix_pin = conn.execute(
+        """
+        UPDATE hospitals
+        SET
+            lat = (SELECT p.lat FROM pincode_lookup p WHERE p.pincode = hospitals.pincode AND p.lat IS NOT NULL),
+            lng = (SELECT p.lng FROM pincode_lookup p WHERE p.pincode = hospitals.pincode AND p.lng IS NOT NULL)
+        WHERE empanelment_verified = 0
+          AND lat IS NOT NULL AND lng IS NOT NULL
+          AND length(pincode) = 6
+          AND EXISTS (
+              SELECT 1 FROM pincode_lookup p
+              WHERE p.pincode = hospitals.pincode
+                AND p.lat IS NOT NULL AND p.lng IS NOT NULL
+                AND (abs(hospitals.lat - p.lat) > 0.9 OR abs(hospitals.lng - p.lng) > 0.9)
+          )
+        """
+    )
+    sanitized_pin = int(cur_fix_pin.rowcount or 0)
+
+    cur_fix_state = conn.execute(
+        """
+        UPDATE hospitals
+        SET lat = NULL, lng = NULL
+        WHERE empanelment_verified = 0
+          AND lat IS NOT NULL AND lng IS NOT NULL
+          AND EXISTS (
+              SELECT 1
+              FROM (
+                  SELECT lower(state) AS st_l,
+                         MIN(lat) - 0.6 AS min_lat, MAX(lat) + 0.6 AS max_lat,
+                         MIN(lng) - 0.6 AS min_lng, MAX(lng) + 0.6 AS max_lng
+                  FROM pincode_lookup
+                  WHERE lat IS NOT NULL AND lng IS NOT NULL
+                  GROUP BY lower(state)
+              ) b
+              WHERE b.st_l = hospitals.state_norm
+                AND (hospitals.lat < b.min_lat OR hospitals.lat > b.max_lat
+                     OR hospitals.lng < b.min_lng OR hospitals.lng > b.max_lng)
+          )
+        """
+    )
+    sanitized_state = int(cur_fix_state.rowcount or 0)
+
+    # 5. Backfill missing hospital (lat, lng) from geocoded pincode_lookup
     cur = conn.execute(
         """
         UPDATE hospitals
@@ -674,6 +722,7 @@ def build_pincode_lookup(conn: sqlite3.Connection, geonames_path: Optional[Path]
     )
     backfilled = int(cur.rowcount or 0)
     total_pins = int(conn.execute("SELECT COUNT(*) FROM pincode_lookup").fetchone()[0])
+    print(f"  Sanitized corrupted MoHFW GPS: {sanitized_pin} replaced via PIN + {sanitized_state} out-of-state nulled")
     return total_pins, backfilled
 
 

@@ -186,15 +186,11 @@ def _action_mcq(
     exclude_action: Optional[str] = None,
     completed_actions: Optional[List[str]] = None,
 ) -> Optional[Dict[str, Any]]:
-    prompt, buttons = get_action_buttons(
-        lang_code,
-        is_opd_only=is_opd_only,
-        exclude_action=exclude_action,
-        completed_actions=completed_actions,
-    )
-    if not buttons:
-        return None
-    return {"prompt": prompt, "buttons": buttons, "embed_body": False}
+    """Voice-first UX policy: suppress post-audit / post-reply suggestion buttons
+    (Nearby Hospitals, Docs Needed, Hospital Refused?, Doctor Questions, Find Store).
+    Interactive buttons are reserved for Welcome onboarding starters and direct
+    closed questions (e.g., Age <70 / 70+); follow-ups are invited naturally via voice."""
+    return None
 
 
 def build_welcome_turn(

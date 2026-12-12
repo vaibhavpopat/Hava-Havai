@@ -1,8 +1,27 @@
 {
   "metadata": {
-    "last_verified_date": "2026-11-29",
+    "last_verified_date": "2026-12-12",
     "standard_cap_inr": 500000,
-    "focus_states": ["Karnataka", "Maharashtra", "Gujarat"],
+    "focus_states": [
+      "Andhra Pradesh",
+      "Assam",
+      "Chhattisgarh",
+      "Delhi",
+      "Goa",
+      "Gujarat",
+      "Haryana",
+      "Himachal Pradesh",
+      "Jammu and Kashmir",
+      "Karnataka",
+      "Kerala",
+      "Maharashtra",
+      "Odisha",
+      "Punjab",
+      "Rajasthan",
+      "Tamil Nadu",
+      "Telangana",
+      "West Bengal"
+    ],
     "default_national_fallback_id": "pmjay",
     "ayushman_sarathi_whatsapp": "+91 72908 23838",
     "beneficiary_portal": "https://beneficiary.nha.gov.in/",
@@ -29,7 +48,24 @@
       "pib.gov.in",
       "charity.maharashtra.gov.in",
       "gov.in",
-      "nic.in"
+      "nic.in",
+      "pmnrf.gov.in",
+      "nhm.gov.in",
+      "pmndp.mohfw.gov.in",
+      "cmchistn.com",
+      "maa.rajasthan.gov.in",
+      "aarogyasri.telangana.gov.in",
+      "drntrvaidyaseva.ap.gov.in",
+      "swasthyasathi.gov.in",
+      "health.odisha.gov.in",
+      "sha.kerala.gov.in",
+      "health.delhi.gov.in",
+      "aaa.assam.gov.in",
+      "hpsbys.in",
+      "sha.punjab.gov.in",
+      "chirayuayushmanbharat.haryana.gov.in",
+      "ddssy.goa.gov.in",
+      "dkbssy.cg.nic.in"
     ],
     "live_search_disclaimer": "Pulled from a recent official government web search (not yet in our pre-verified local DB)."
   },
@@ -42,7 +78,9 @@
       "tier": "Tier A - Central",
       "name": "Ayushman Bharat (PM-JAY)",
       "scope": "Central",
-      "states": ["ALL"],
+      "states": [
+        "ALL"
+      ],
       "annual_cap_inr": 500000,
       "min_age": 0,
       "requires_bpl_or_ration": true,
@@ -81,13 +119,19 @@
       "tier": "Tier A - Central",
       "name": "Ayushman Vay Vandana Card (Universal 70+ Seniors)",
       "scope": "Central",
-      "states": ["ALL"],
+      "states": [
+        "ALL"
+      ],
       "annual_cap_inr": 500000,
       "min_age": 70,
       "requires_bpl_or_ration": false,
       "opd_covered": false,
       "hospital_restriction": "empanelled_any",
-      "stackable_with": ["pmjay", "private_insurance", "esic"],
+      "stackable_with": [
+        "pmjay",
+        "private_insurance",
+        "esic"
+      ],
       "exclusivity_note": "CGHS, ECHS, and Ayushman CAPF beneficiaries aged 70+ must make a one-time choice between their existing scheme and Ayushman Vay Vandana.",
       "triggers_above_inr": null,
       "required_docs": [
@@ -113,13 +157,19 @@
       "tier": "Tier B - State Integrated",
       "name": "Gujarat PMJAY-MA (Mukhyamantri Amrutam Yojana)",
       "scope": "State",
-      "states": ["Gujarat"],
+      "states": [
+        "Gujarat"
+      ],
       "annual_cap_inr": 1000000,
       "min_age": 0,
       "requires_bpl_or_ration": true,
       "opd_covered": false,
       "hospital_restriction": "empanelled_any",
-      "stackable_with": ["ayushman_vay_vandana", "ran_central", "cmrf_gujarat"],
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "ran_central",
+        "cmrf_gujarat"
+      ],
       "triggers_above_inr": null,
       "required_docs": [
         "Aadhaar Card",
@@ -146,13 +196,20 @@
       "tier": "Tier B - State Integrated",
       "name": "Maharashtra Integrated MJPJAY + PM-JAY",
       "scope": "State",
-      "states": ["Maharashtra"],
+      "states": [
+        "Maharashtra"
+      ],
       "annual_cap_inr": 500000,
       "min_age": 0,
       "requires_bpl_or_ration": false,
       "opd_covered": false,
       "hospital_restriction": "empanelled_any",
-      "stackable_with": ["ayushman_vay_vandana", "ran_central", "cmrf_maharashtra", "mh_section_41aa"],
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "ran_central",
+        "cmrf_maharashtra",
+        "mh_section_41aa"
+      ],
       "triggers_above_inr": null,
       "required_docs": [
         "Aadhaar Card",
@@ -178,13 +235,19 @@
       "tier": "Tier B - State Integrated",
       "name": "Karnataka AB-ArK (Ayushman Bharat - Arogya Karnataka)",
       "scope": "State",
-      "states": ["Karnataka"],
+      "states": [
+        "Karnataka"
+      ],
       "annual_cap_inr": 500000,
       "min_age": 0,
       "requires_bpl_or_ration": false,
       "opd_covered": false,
       "hospital_restriction": "empanelled_any",
-      "stackable_with": ["ayushman_vay_vandana", "ran_central", "cmrf_karnataka"],
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "ran_central",
+        "cmrf_karnataka"
+      ],
       "triggers_above_inr": null,
       "required_docs": [
         "Aadhaar Card",
@@ -211,13 +274,17 @@
       "tier": "Tier C - State/Occupational",
       "name": "Karnataka Yeshasvini Co-operative Health Scheme",
       "scope": "State",
-      "states": ["Karnataka"],
+      "states": [
+        "Karnataka"
+      ],
       "annual_cap_inr": 500000,
       "min_age": 0,
       "requires_bpl_or_ration": false,
       "opd_covered": false,
       "hospital_restriction": "empanelled_any",
-      "stackable_with": ["private_insurance"],
+      "stackable_with": [
+        "private_insurance"
+      ],
       "triggers_above_inr": null,
       "required_docs": [
         "Yeshasvini Member Card",
@@ -244,13 +311,18 @@
       "tier": "Tier C - State/Occupational",
       "name": "ESIC (Employees' State Insurance Medical Benefit)",
       "scope": "Central",
-      "states": ["ALL"],
+      "states": [
+        "ALL"
+      ],
       "annual_cap_inr": null,
       "min_age": 0,
       "requires_bpl_or_ration": false,
       "opd_covered": true,
       "hospital_restriction": "empanelled_any",
-      "stackable_with": ["ayushman_vay_vandana", "private_insurance"],
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "private_insurance"
+      ],
       "triggers_above_inr": null,
       "required_docs": [
         "ESIC e-Pehchan Card / Insurance Number",
@@ -277,13 +349,17 @@
       "tier": "Tier C - State/Occupational",
       "name": "CGHS / ECHS (Central Government & Defence Pensioners)",
       "scope": "Central",
-      "states": ["ALL"],
+      "states": [
+        "ALL"
+      ],
       "annual_cap_inr": null,
       "min_age": 0,
       "requires_bpl_or_ration": false,
       "opd_covered": true,
       "hospital_restriction": "empanelled_any",
-      "stackable_with": ["private_insurance"],
+      "stackable_with": [
+        "private_insurance"
+      ],
       "exclusivity_note": "Seniors 70+ under CGHS/ECHS must make a one-time choice if opting into Ayushman Vay Vandana.",
       "triggers_above_inr": null,
       "required_docs": [
@@ -310,13 +386,20 @@
       "tier": "Tier C - State/Occupational",
       "name": "State BOCW Construction Workers Medical Assistance",
       "scope": "State",
-      "states": ["ALL"],
+      "states": [
+        "ALL"
+      ],
       "annual_cap_inr": 500000,
       "min_age": 18,
       "requires_bpl_or_ration": false,
       "opd_covered": false,
       "hospital_restriction": "empanelled_any",
-      "stackable_with": ["ran_central", "cmrf_karnataka", "cmrf_maharashtra", "cmrf_gujarat"],
+      "stackable_with": [
+        "ran_central",
+        "cmrf_karnataka",
+        "cmrf_maharashtra",
+        "cmrf_gujarat"
+      ],
       "triggers_above_inr": null,
       "required_docs": [
         "Active State BOCW Worker Registration Card",
@@ -343,13 +426,23 @@
       "tier": "Tier D - Catastrophic / Gap Funding",
       "name": "Rashtriya Arogya Nidhi (RAN) & HMCPF Cancer Fund",
       "scope": "Central",
-      "states": ["ALL"],
+      "states": [
+        "ALL"
+      ],
       "annual_cap_inr": 1500000,
       "min_age": 0,
       "requires_bpl_or_ration": true,
       "opd_covered": false,
       "hospital_restriction": "govt_only",
-      "stackable_with": ["pmjay", "pmjay_ma_gujarat", "mjpjay_maharashtra", "ab_ark_karnataka", "cmrf_karnataka", "cmrf_maharashtra", "cmrf_gujarat"],
+      "stackable_with": [
+        "pmjay",
+        "pmjay_ma_gujarat",
+        "mjpjay_maharashtra",
+        "ab_ark_karnataka",
+        "cmrf_karnataka",
+        "cmrf_maharashtra",
+        "cmrf_gujarat"
+      ],
       "triggers_above_inr": 400000,
       "required_docs": [
         "BPL / NFSA Ration Card or Income Certificate",
@@ -376,13 +469,20 @@
       "tier": "Tier D - Catastrophic / Gap Funding",
       "name": "Karnataka Chief Minister's Relief Fund (CMRF)",
       "scope": "State",
-      "states": ["Karnataka"],
+      "states": [
+        "Karnataka"
+      ],
       "annual_cap_inr": 200000,
       "min_age": 0,
       "requires_bpl_or_ration": true,
       "opd_covered": false,
       "hospital_restriction": "empanelled_any",
-      "stackable_with": ["pmjay", "ab_ark_karnataka", "ayushman_vay_vandana", "ran_central"],
+      "stackable_with": [
+        "pmjay",
+        "ab_ark_karnataka",
+        "ayushman_vay_vandana",
+        "ran_central"
+      ],
       "triggers_above_inr": 400000,
       "required_docs": [
         "Aadhaar & Karnataka BPL/Income Certificate",
@@ -409,13 +509,21 @@
       "tier": "Tier D - Catastrophic / Gap Funding",
       "name": "Maharashtra Chief Minister's Relief Fund (CMRF)",
       "scope": "State",
-      "states": ["Maharashtra"],
+      "states": [
+        "Maharashtra"
+      ],
       "annual_cap_inr": 200000,
       "min_age": 0,
       "requires_bpl_or_ration": true,
       "opd_covered": false,
       "hospital_restriction": "empanelled_any",
-      "stackable_with": ["pmjay", "mjpjay_maharashtra", "ayushman_vay_vandana", "ran_central", "mh_section_41aa"],
+      "stackable_with": [
+        "pmjay",
+        "mjpjay_maharashtra",
+        "ayushman_vay_vandana",
+        "ran_central",
+        "mh_section_41aa"
+      ],
       "triggers_above_inr": 400000,
       "required_docs": [
         "Maharashtra Income Certificate (typically up to ₹1.60L/yr)",
@@ -442,13 +550,20 @@
       "tier": "Tier D - Catastrophic / Gap Funding",
       "name": "Gujarat Chief Minister's Relief Fund (CMRF)",
       "scope": "State",
-      "states": ["Gujarat"],
+      "states": [
+        "Gujarat"
+      ],
       "annual_cap_inr": 300000,
       "min_age": 0,
       "requires_bpl_or_ration": true,
       "opd_covered": false,
       "hospital_restriction": "empanelled_any",
-      "stackable_with": ["pmjay", "pmjay_ma_gujarat", "ayushman_vay_vandana", "ran_central"],
+      "stackable_with": [
+        "pmjay",
+        "pmjay_ma_gujarat",
+        "ayushman_vay_vandana",
+        "ran_central"
+      ],
       "triggers_above_inr": 400000,
       "required_docs": [
         "Gujarat Income Certificate & Aadhaar Card",
@@ -475,13 +590,19 @@
       "tier": "Tier E - Legal Free Beds & Crowdfunding",
       "name": "Maharashtra Charitable Hospital Free/Concessional Beds (Section 41AA)",
       "scope": "State",
-      "states": ["Maharashtra"],
+      "states": [
+        "Maharashtra"
+      ],
       "annual_cap_inr": null,
       "min_age": 0,
       "requires_bpl_or_ration": true,
       "opd_covered": false,
       "hospital_restriction": "charitable_trust",
-      "stackable_with": ["mjpjay_maharashtra", "ayushman_vay_vandana", "cmrf_maharashtra"],
+      "stackable_with": [
+        "mjpjay_maharashtra",
+        "ayushman_vay_vandana",
+        "cmrf_maharashtra"
+      ],
       "triggers_above_inr": null,
       "required_docs": [
         "Income Certificate (Indigent: up to ₹1.80 lakh/yr; Weaker Section: up to ₹3.60 lakh/yr) or Yellow/Orange Ration Card",
@@ -508,7 +629,9 @@
       "tier": "Tier E - Legal Free Beds & Crowdfunding",
       "name": "Verified Medical Crowdfunding (Milaap / Ketto / ImpactGuru)",
       "scope": "NGO / Platform",
-      "states": ["ALL"],
+      "states": [
+        "ALL"
+      ],
       "annual_cap_inr": 5000000,
       "min_age": 0,
       "requires_bpl_or_ration": false,
@@ -567,6 +690,737 @@
       "ttl_days": 30,
       "verification_status": "verified",
       "supporting_quote": "Verified Indian medical crowdfunding platforms (Milaap 0% platform fee, Ketto, ImpactGuru) help families bridge hospital costs exceeding government scheme limits."
+    },
+    {
+      "id": "pmnrf_central",
+      "short_code": "PMNRF",
+      "role": "high_cost_relief",
+      "tier": "Tier D - High-Cost / Gap Relief",
+      "name": "Prime Minister's National Relief Fund (PMNRF)",
+      "scope": "Central",
+      "states": [
+        "ALL"
+      ],
+      "annual_cap_inr": 300000,
+      "min_age": 0,
+      "requires_bpl_or_ration": true,
+      "opd_covered": false,
+      "hospital_restriction": "govt_or_empanelled",
+      "stackable_with": [
+        "pmjay",
+        "ran_central"
+      ],
+      "triggers_above_inr": 400000,
+      "required_docs": [
+        "PMNRF Application Form signed by Treating Doctor & Hospital",
+        "Original Cost Estimate from Empanelled / Government Hospital",
+        "Income Certificate & Aadhaar Card",
+        "Copy of Medical Reports & Diagnosis"
+      ],
+      "helpline": "011-23013683",
+      "official_url": "https://pmnrf.gov.in/",
+      "match_reason_template": "For major surgeries (heart, kidney, cancer, acid attack) where family cannot afford treatment, PMNRF provides partial grant assistance directly to the treating hospital.",
+      "eligibility_summary": "Economically weak Indian citizens undergoing major life-saving surgeries (heart, kidney transplant, cancer, acid attack) at government or PMNRF-empanelled hospitals.",
+      "exclusions_or_conditions": "Discretionary partial grant; reimbursed directly to the hospital, not the patient's bank account. Routine OPD and minor procedures excluded.",
+      "benefit_summary": "Discretionary financial grant (commonly up to ₹1–3 lakh depending on disease & hospital estimate) sent directly to the treating hospital.",
+      "how_to_apply": "Submit the PMNRF application with hospital cost estimate & income certificate online at pmnrf.gov.in or via an MP/District Collector recommendation.",
+      "source_id": "pmnrf_gov",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "PMNRF extends financial assistance to indigent patients for major surgeries at government and empanelled hospitals."
+    },
+    {
+      "id": "hmdg_central",
+      "short_code": "HMDG",
+      "role": "high_cost_relief",
+      "tier": "Tier D - High-Cost / Gap Relief",
+      "name": "Health Minister's Discretionary Grant (HMDG)",
+      "scope": "Central",
+      "states": [
+        "ALL"
+      ],
+      "annual_cap_inr": 125000,
+      "min_age": 0,
+      "requires_bpl_or_ration": true,
+      "opd_covered": false,
+      "hospital_restriction": "govt_only",
+      "stackable_with": [
+        "pmjay"
+      ],
+      "triggers_above_inr": 400000,
+      "required_docs": [
+        "HMDG Application certified by Treating Govt Doctor & Medical Superintendent",
+        "Family Income Certificate (annual income <= ₹1,25,000)",
+        "Aadhaar Card & Ration Card"
+      ],
+      "helpline": "14555",
+      "official_url": "https://mohfw.gov.in/",
+      "match_reason_template": "Low-income families (annual income <= ₹1.25L) treated at government hospitals can apply for HMDG financial assistance up to ₹1.25 lakh.",
+      "eligibility_summary": "Poor patients with annual family income up to ₹1,25,000 undergoing treatment for life-threatening diseases at government hospitals (not covered by CGHS/govt reimbursement).",
+      "exclusions_or_conditions": "Government hospitals only; discretionary grant up to ₹75,000 (for estimates up to ₹1.25L) or ₹1,25,000 (for estimates above ₹1.75L).",
+      "benefit_summary": "Up to ₹1,25,000 financial assistance released directly to the Medical Superintendent of the treating government hospital.",
+      "how_to_apply": "Apply through the Medical Social Worker (MSW) desk at the treating government hospital to MoHFW.",
+      "source_id": "mohfw_gov",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "HMDG provides up to ₹1.25 lakh for indigent patients (annual income <= ₹1.25L) treated at government hospitals."
+    },
+    {
+      "id": "jssk_maternity",
+      "short_code": "JSSK",
+      "role": "condition_specific",
+      "condition_keywords": [
+        "delivery",
+        "c-section",
+        "cesarean",
+        "caesarean",
+        "maternity",
+        "pregnant",
+        "pregnancy",
+        "obstetric",
+        "newborn",
+        "neonatal"
+      ],
+      "tier": "Tier A - Central",
+      "name": "Janani Shishu Suraksha Karyakram (JSSK)",
+      "scope": "Central",
+      "states": [
+        "ALL"
+      ],
+      "annual_cap_inr": 0,
+      "min_age": 0,
+      "requires_bpl_or_ration": false,
+      "opd_covered": true,
+      "hospital_restriction": "govt_only",
+      "stackable_with": [
+        "pmjay"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "MCP (Mother & Child Protection) Card / Antenatal Card",
+        "Aadhaar Card (no BPL/income proof needed)"
+      ],
+      "helpline": "104 / 108",
+      "official_url": "https://nhm.gov.in/",
+      "match_reason_template": "ALL pregnant women across India are entitled to 100% FREE normal & C-section delivery, medicines, diagnostics, blood, diet, and ambulance transport at government health facilities under JSSK.",
+      "eligibility_summary": "UNIVERSAL entitlement for ALL pregnant women and sick infants (up to 1 year) delivering or treated at public/government health institutions across India — regardless of income or ration card.",
+      "exclusions_or_conditions": "Applicable strictly at government health facilities (PHC, CHC, Sub-District, District Hospitals, and Government Medical Colleges).",
+      "benefit_summary": "100% zero-expense normal & C-section delivery, essential drugs, diagnostics, blood transfusion, diet during stay, and free home-to-hospital-to-home transport.",
+      "how_to_apply": "Walk into any government hospital/CHC/District Hospital or contact your local ASHA worker / dial 108 for free maternity ambulance.",
+      "source_id": "mohfw_gov",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "JSSK entitles all pregnant women delivering in public health institutions to absolutely free and no-expense delivery including caesarean section."
+    },
+    {
+      "id": "pmndp_dialysis",
+      "short_code": "PMNDP",
+      "role": "condition_specific",
+      "condition_keywords": [
+        "dialysis",
+        "hemodialysis",
+        "haemodialysis",
+        "renal",
+        "kidney failure",
+        "ckd",
+        "esrd"
+      ],
+      "tier": "Tier A - Central",
+      "name": "Pradhan Mantri National Dialysis Programme (PMNDP)",
+      "scope": "Central",
+      "states": [
+        "ALL"
+      ],
+      "annual_cap_inr": 0,
+      "min_age": 0,
+      "requires_bpl_or_ration": true,
+      "opd_covered": true,
+      "hospital_restriction": "govt_only",
+      "stackable_with": [
+        "pmjay"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "Aadhaar Card",
+        "BPL / Ration Card (free for BPL; subsidized/free in many states for APL)",
+        "Nephrologist / Doctor Dialysis Prescription"
+      ],
+      "helpline": "104 / 14555",
+      "official_url": "https://pmndp.mohfw.gov.in/",
+      "match_reason_template": "Under PMNDP, free hemodialysis is available at District Government Hospitals across India (even for recurring outpatient dialysis sessions).",
+      "eligibility_summary": "BPL families receive 100% free hemodialysis at PMNDP centres in District Government Hospitals nationwide (several states also extend free/low-cost dialysis to APL residents).",
+      "exclusions_or_conditions": "Available at PMNDP-empanelled District Government Hospital dialysis units; check local slot availability at the district hospital.",
+      "benefit_summary": "Free recurring hemodialysis sessions (including dialyser/consumables) at District Government Hospitals — huge savings vs. ₹1,500–₹3,500/session privately.",
+      "how_to_apply": "Register at the PMNDP Dialysis Unit of your nearest District Government Hospital with Aadhaar, Ration Card, and doctor's dialysis advice.",
+      "source_id": "mohfw_gov",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "PMNDP provides free dialysis services to BPL patients at District Hospitals across Indian states and UTs."
+    },
+    {
+      "id": "cmchis_tamil_nadu",
+      "short_code": "CMCHIS",
+      "role": "state_converged",
+      "tier": "Tier B - State Integrated",
+      "name": "Tamil Nadu CMCHIS (Chief Minister's Comprehensive Health Insurance Scheme)",
+      "scope": "State",
+      "states": [
+        "Tamil Nadu"
+      ],
+      "annual_cap_inr": 500000,
+      "min_age": 0,
+      "requires_bpl_or_ration": true,
+      "opd_covered": false,
+      "hospital_restriction": "empanelled_any",
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "ran_central"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "Tamil Nadu Family Smart Ration Card",
+        "Income Certificate (annual income <= ₹1,20,000)",
+        "Aadhaar Card"
+      ],
+      "helpline": "1800-425-3993 / 104",
+      "official_url": "https://www.cmchistn.com/",
+      "match_reason_template": "Tamil Nadu resident — check CMCHIS (converged with PM-JAY) for up to ₹5 lakh/family/year cashless hospital cover.",
+      "eligibility_summary": "Tamil Nadu families whose annual family income is up to ₹1,20,000 (verified via Family Ration Card & VAO/Tahsildar income certificate), plus all PM-JAY SECC families.",
+      "exclusions_or_conditions": "Converged with PM-JAY as ONE ₹5L/family/year cap (does NOT stack to ₹10L). Inpatient surgical/medical packages at empanelled govt & private hospitals.",
+      "benefit_summary": "Up to ₹5 lakh/family/year cashless cover across 1,500+ procedures (including follow-up & high-end tertiary care) at empanelled hospitals in Tamil Nadu.",
+      "how_to_apply": "Enroll at the District Collectorate CMCHIS Kiosk with Family Card & Income Certificate, or check status at cmchistn.com.",
+      "source_id": "tn_cmchis",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "CMCHIS provides ₹5 lakh/family/year cashless hospitalisation for Tamil Nadu families with annual income up to ₹1.20 lakh."
+    },
+    {
+      "id": "maa_rajasthan",
+      "short_code": "MAA Yojana",
+      "role": "state_converged",
+      "tier": "Tier B - State Integrated",
+      "name": "Rajasthan Mukhyamantri Ayushman Arogya (MAA) Yojana",
+      "scope": "State",
+      "states": [
+        "Rajasthan"
+      ],
+      "annual_cap_inr": 2500000,
+      "min_age": 0,
+      "requires_bpl_or_ration": false,
+      "opd_covered": false,
+      "hospital_restriction": "empanelled_any",
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "ran_central"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "Jan Aadhaar Card",
+        "Aadhaar Card",
+        "NFSA / SECC proof (or ₹850/yr policy receipt for non-NFSA families)"
+      ],
+      "helpline": "181 / 14555",
+      "official_url": "https://maa.rajasthan.gov.in/",
+      "match_reason_template": "Rajasthan resident — MAA Yojana provides up to ₹25 lakh/family/year cashless hospital cover (free for NFSA/SECC/small farmers; ₹850/yr for other families).",
+      "eligibility_summary": "Free for Rajasthan NFSA, SECC, small & marginal farmers, and contractual worker families via Jan Aadhaar; ALL other Rajasthan families can enroll for ₹850/year.",
+      "exclusions_or_conditions": "Converged with PM-JAY as ONE combined ₹25L/family/year cap; requires active Jan Aadhaar registration.",
+      "benefit_summary": "Up to ₹25 lakh/family/year cashless inpatient treatment (including organ transplants, cardiac, oncology) at empanelled public & private hospitals in Rajasthan.",
+      "how_to_apply": "Check eligibility or register via Jan Aadhaar at maa.rajasthan.gov.in, e-Mitra kiosk, or the hospital Ayushman desk.",
+      "source_id": "rj_maa",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "Rajasthan MAA Yojana provides up to ₹25 lakh/family/year cashless hospitalisation via Jan Aadhaar."
+    },
+    {
+      "id": "aarogyasri_telangana",
+      "short_code": "Rajiv Aarogyasri",
+      "role": "state_converged",
+      "tier": "Tier B - State Integrated",
+      "name": "Telangana Rajiv Aarogyasri Health Care Scheme",
+      "scope": "State",
+      "states": [
+        "Telangana"
+      ],
+      "annual_cap_inr": 1000000,
+      "min_age": 0,
+      "requires_bpl_or_ration": true,
+      "opd_covered": false,
+      "hospital_restriction": "empanelled_any",
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "ran_central"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "Telangana White Ration Card (Food Security Card)",
+        "Aadhaar Card"
+      ],
+      "helpline": "104 / 14555",
+      "official_url": "https://aarogyasri.telangana.gov.in/",
+      "match_reason_template": "Telangana resident — Rajiv Aarogyasri (converged with PM-JAY) provides up to ₹10 lakh/family/year cashless cover for White Ration Card / BPL families.",
+      "eligibility_summary": "Telangana BPL families holding a White Ration Card / Food Security Card (or PM-JAY SECC eligibility).",
+      "exclusions_or_conditions": "Converged with PM-JAY as ONE ₹10L/family/year cap (does NOT stack separately). Inpatient treatment at network hospitals only.",
+      "benefit_summary": "Up to ₹10 lakh/family/year cashless secondary and tertiary care across 1,600+ packages at empanelled govt & private hospitals in Telangana.",
+      "how_to_apply": "Present White Ration Card & Aadhaar at the Aarogyamitra desk of any empanelled hospital or check aarogyasri.telangana.gov.in.",
+      "source_id": "ts_aarogyasri",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "Rajiv Aarogyasri covers eligible Telangana White Ration Card families up to ₹10 lakh/family/year."
+    },
+    {
+      "id": "ntr_vaidya_seva_ap",
+      "short_code": "Dr. NTR Vaidya Seva",
+      "role": "state_converged",
+      "tier": "Tier B - State Integrated",
+      "name": "Andhra Pradesh Dr. NTR Vaidya Seva Scheme",
+      "scope": "State",
+      "states": [
+        "Andhra Pradesh"
+      ],
+      "annual_cap_inr": 2500000,
+      "min_age": 0,
+      "requires_bpl_or_ration": true,
+      "opd_covered": false,
+      "hospital_restriction": "empanelled_any",
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "ran_central"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "Andhra Pradesh Rice Card / YSR/NTR Vaidya Seva Health Card",
+        "Aadhaar Card",
+        "Income Certificate (annual income <= ₹5,00,000 if no Rice Card)"
+      ],
+      "helpline": "104 / 14555",
+      "official_url": "https://drntrvaidyaseva.ap.gov.in/",
+      "match_reason_template": "Andhra Pradesh resident — Dr. NTR Vaidya Seva provides up to ₹25 lakh/family/year cashless cover for Rice Card / families with annual income up to ₹5 lakh.",
+      "eligibility_summary": "Andhra Pradesh families holding a Rice Card or with annual family income up to ₹5,00,000 (plus PM-JAY eligible families).",
+      "exclusions_or_conditions": "Converged with PM-JAY as ONE combined ₹25L/family/year cap; inpatient procedures at network hospitals.",
+      "benefit_summary": "Up to ₹25 lakh/family/year cashless treatment across 3,200+ medical & surgical packages at empanelled hospitals in Andhra Pradesh and neighbouring hubs.",
+      "how_to_apply": "Visit the Vaidya Mitra helpdesk at any empanelled hospital with Rice Card & Aadhaar or check drntrvaidyaseva.ap.gov.in.",
+      "source_id": "ap_ntrvaidyaseva",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "Dr. NTR Vaidya Seva provides up to ₹25 lakh/family/year cashless treatment for eligible Andhra Pradesh families (income <= ₹5L)."
+    },
+    {
+      "id": "swasthya_sathi_wb",
+      "short_code": "Swasthya Sathi",
+      "role": "state_converged",
+      "tier": "Tier B - State Integrated",
+      "name": "West Bengal Swasthya Sathi Scheme",
+      "scope": "State",
+      "states": [
+        "West Bengal"
+      ],
+      "annual_cap_inr": 500000,
+      "min_age": 0,
+      "requires_bpl_or_ration": false,
+      "opd_covered": false,
+      "hospital_restriction": "empanelled_any",
+      "stackable_with": [
+        "ran_central"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "Swasthya Sathi Smart Card (issued in female head of family's name)",
+        "Aadhaar Card / Khadya Sathi Ration Card"
+      ],
+      "helpline": "1800-345-5384",
+      "official_url": "https://swasthyasathi.gov.in/",
+      "match_reason_template": "West Bengal resident — West Bengal implements Swasthya Sathi (NOT PM-JAY), providing universal ₹5 lakh/family/year cashless cover to resident families without govt health cover.",
+      "eligibility_summary": "ALL resident families of West Bengal who do not receive health insurance/reimbursement from government service (universal — no BPL or income cap).",
+      "exclusions_or_conditions": "West Bengal does NOT implement Central PM-JAY; Swasthya Sathi is the state's standalone ₹5L/family/year cashless scheme. Inpatient care only.",
+      "benefit_summary": "₹5 lakh/family/year paperless, cashless secondary & tertiary hospitalisation at empanelled public & private hospitals in West Bengal (plus select out-of-state referral centres).",
+      "how_to_apply": "Check card status & empanelled hospitals at swasthyasathi.gov.in or call 1800-345-5384; apply at Duare Sarkar camps / BDO office.",
+      "source_id": "wb_swasthyasathi",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "Swasthya Sathi provides ₹5 lakh/family/year cashless health cover to all resident families of West Bengal."
+    },
+    {
+      "id": "gjay_odisha",
+      "short_code": "GJAY",
+      "role": "state_converged",
+      "tier": "Tier B - State Integrated",
+      "name": "Odisha Gopabandhu Jan Arogya Yojana (GJAY) + AB-PMJAY",
+      "scope": "State",
+      "states": [
+        "Odisha"
+      ],
+      "annual_cap_inr": 1000000,
+      "min_age": 0,
+      "requires_bpl_or_ration": true,
+      "opd_covered": false,
+      "hospital_restriction": "empanelled_any",
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "ran_central"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "Odisha NFSA / SFSS Ration Card or GJAY/Ayushman Card",
+        "Aadhaar Card"
+      ],
+      "helpline": "104 / 14555",
+      "official_url": "https://health.odisha.gov.in/",
+      "match_reason_template": "Odisha resident — GJAY converged with PM-JAY provides ₹5 lakh/family/year (plus ₹5 lakh extra specifically for women members, up to ₹10 lakh).",
+      "eligibility_summary": "Odisha NFSA / SFSS Ration Card families and PM-JAY eligible beneficiaries.",
+      "exclusions_or_conditions": "Base cap is ₹5L/family/year + ₹5L additional exclusively for female members of the family (converged with PM-JAY — does not stack separately).",
+      "benefit_summary": "Cashless treatment up to ₹5 lakh/family/year (and ₹10 lakh for women members) across empanelled hospitals in Odisha and pan-India PM-JAY network.",
+      "how_to_apply": "Verify card at beneficiary.nha.gov.in or at the Swasthya Mitra / Ayushman Mitra desk of any empanelled hospital.",
+      "source_id": "od_gjay",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "Odisha GJAY converged with PM-JAY provides ₹5L/family/year plus ₹5L additional cover for women."
+    },
+    {
+      "id": "kasp_kerala",
+      "short_code": "KASP",
+      "role": "state_converged",
+      "tier": "Tier B - State Integrated",
+      "name": "Kerala KASP (Karunya Arogya Suraksha Padhathi)",
+      "scope": "State",
+      "states": [
+        "Kerala"
+      ],
+      "annual_cap_inr": 500000,
+      "min_age": 0,
+      "requires_bpl_or_ration": true,
+      "opd_covered": false,
+      "hospital_restriction": "empanelled_any",
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "ran_central"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "Kerala Yellow (AAY) / Pink (Priority) Ration Card or KASP Card",
+        "Aadhaar Card"
+      ],
+      "helpline": "1056 / 14555",
+      "official_url": "https://sha.kerala.gov.in/",
+      "match_reason_template": "Kerala resident — KASP (converged with PM-JAY) provides ₹5 lakh/family/year cashless hospital cover (plus Karunya Benevolent Fund for non-KASP low-income families).",
+      "eligibility_summary": "Over 42 lakh poor & vulnerable Kerala families (Yellow AAY / Pink Priority ration cards & SECC beneficiaries); non-KASP families with income <= ₹3L can also check Karunya Benevolent Fund (KBF).",
+      "exclusions_or_conditions": "Converged with PM-JAY as ONE ₹5L/family/year cap (does not stack to ₹10L). Inpatient treatment at empanelled hospitals.",
+      "benefit_summary": "₹5 lakh/family/year cashless secondary & tertiary care at empanelled govt & private hospitals in Kerala.",
+      "how_to_apply": "Verify KASP status at sha.kerala.gov.in or at the hospital KASP / Ayushman kiosk with Ration Card & Aadhaar.",
+      "source_id": "kl_kasp",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "KASP provides ₹5 lakh/family/year cashless inpatient coverage to eligible Kerala families."
+    },
+    {
+      "id": "pmjay_dak_delhi",
+      "short_code": "PM-JAY Delhi / DAK",
+      "role": "state_converged",
+      "tier": "Tier B - State Integrated",
+      "name": "Delhi AB-PMJAY (₹10L Combined) & Delhi Arogya Kosh (DAK)",
+      "scope": "State",
+      "states": [
+        "Delhi"
+      ],
+      "annual_cap_inr": 1000000,
+      "min_age": 0,
+      "requires_bpl_or_ration": true,
+      "opd_covered": false,
+      "hospital_restriction": "empanelled_any",
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "ran_central"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "Delhi Ration Card (AAY/Priority) or 3-year Delhi Residence Proof",
+        "Income Certificate (<= ₹3,00,000/yr for DAK)",
+        "Aadhaar Card"
+      ],
+      "helpline": "14555",
+      "official_url": "https://health.delhi.gov.in/",
+      "match_reason_template": "Delhi resident — eligible families receive up to ₹10 lakh/year combined cover (₹5L PM-JAY + ₹5L Delhi state top-up), and Delhi residents with income <= ₹3L can also check Delhi Arogya Kosh (DAK).",
+      "eligibility_summary": "Eligible AAY/Priority Ration Card & PM-JAY families in Delhi (₹10L combined cover); plus Delhi Arogya Kosh (DAK) up to ₹5L for bonafide Delhi residents (3+ yrs) with annual income <= ₹3 lakh treated at Delhi govt hospitals.",
+      "exclusions_or_conditions": "PM-JAY + Delhi state top-up is ONE ₹10L combined cap; DAK requires treatment at Delhi government hospitals (or govt-referred private centres).",
+      "benefit_summary": "Up to ₹10 lakh/family/year cashless inpatient cover for eligible Delhi beneficiaries + DAK financial aid at Delhi govt hospitals.",
+      "how_to_apply": "Check eligibility at beneficiary.nha.gov.in or apply for DAK through the Medical Superintendent of any Delhi Government Hospital.",
+      "source_id": "dl_health",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "Delhi provides ₹10L combined AB-PMJAY + state top-up for eligible families and Delhi Arogya Kosh assistance for low-income residents."
+    },
+    {
+      "id": "atal_amrit_assam",
+      "short_code": "Atal Amrit Abhiyan",
+      "role": "state_converged",
+      "tier": "Tier B - State Integrated",
+      "name": "Assam Atal Amrit Abhiyan (AAA) + Mukhya Mantri Ayushman Asom (MMAA)",
+      "scope": "State",
+      "states": [
+        "Assam"
+      ],
+      "annual_cap_inr": 500000,
+      "min_age": 0,
+      "requires_bpl_or_ration": true,
+      "opd_covered": false,
+      "hospital_restriction": "empanelled_any",
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "ran_central"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "Assam NFSA Ration Card / Atal Amrit Card",
+        "Income Certificate (<= ₹5,00,000/yr for AAA)",
+        "Aadhaar Card"
+      ],
+      "helpline": "1800-102-7480 / 14555",
+      "official_url": "https://aaa.assam.gov.in/",
+      "match_reason_template": "Assam resident — Mukhya Mantri Ayushman Asom (MMAA) / PM-JAY covers up to ₹5 lakh/family/year, and Atal Amrit Abhiyan covers critical illnesses (cardiac, cancer, kidney, neuro, burns) for families with income <= ₹5 lakh.",
+      "eligibility_summary": "Assam NFSA Ration Card & PM-JAY families (₹5L/family/year under MMAA/PM-JAY); Atal Amrit Abhiyan covers Assam BPL & low-income families (annual income <= ₹5L) for 6 critical illness groups.",
+      "exclusions_or_conditions": "MMAA & PM-JAY share ONE ₹5L/family/year cap; Atal Amrit focuses on 6 tertiary disease groups (cardiovascular, cancer, kidney, neurological, burns, neonatal).",
+      "benefit_summary": "Up to ₹5 lakh/family/year cashless hospitalisation under MMAA/PM-JAY across empanelled hospitals in Assam and pan-India.",
+      "how_to_apply": "Verify NFSA/Ayushman eligibility at beneficiary.nha.gov.in or aaa.assam.gov.in, or at the Ayushman Mitra desk.",
+      "source_id": "as_aaa",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "Assam MMAA/PM-JAY provides ₹5L/family/year cashless cover alongside Atal Amrit Abhiyan critical illness protection."
+    },
+    {
+      "id": "sehat_jk",
+      "short_code": "AB-PMJAY SEHAT",
+      "role": "state_converged",
+      "tier": "Tier B - State Integrated",
+      "name": "Jammu & Kashmir AB-PMJAY SEHAT (Universal Cover)",
+      "scope": "State",
+      "states": [
+        "Jammu and Kashmir"
+      ],
+      "annual_cap_inr": 500000,
+      "min_age": 0,
+      "requires_bpl_or_ration": false,
+      "opd_covered": false,
+      "hospital_restriction": "empanelled_any",
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "ran_central"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "J&K Domicile Certificate / Ration Card",
+        "Aadhaar Card"
+      ],
+      "helpline": "14555 / 104",
+      "official_url": "https://beneficiary.nha.gov.in/",
+      "match_reason_template": "Jammu & Kashmir resident — AB-PMJAY SEHAT provides UNIVERSAL ₹5 lakh/family/year cashless hospital cover to ALL J&K domicile families regardless of income or BPL status.",
+      "eligibility_summary": "UNIVERSAL for ALL Jammu & Kashmir domicile families (regardless of income, ration card type, or BPL/APL status).",
+      "exclusions_or_conditions": "Converged with PM-JAY as ONE ₹5L/family/year cap. Inpatient care at empanelled govt & private hospitals across India.",
+      "benefit_summary": "Universal ₹5 lakh/family/year cashless inpatient secondary & tertiary care across pan-India PM-JAY empanelled hospitals.",
+      "how_to_apply": "Generate Golden Card via Aadhaar & J&K Domicile at CSC centre, beneficiary.nha.gov.in, or hospital Ayushman Mitra desk.",
+      "source_id": "nha_pmjay",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "AB-PMJAY SEHAT extends universal ₹5 lakh/family/year cashless health insurance to all residents of Jammu & Kashmir."
+    },
+    {
+      "id": "himcare_hp",
+      "short_code": "HIMCARE",
+      "role": "state_converged",
+      "tier": "Tier B - State Integrated",
+      "name": "Himachal Pradesh HIMCARE (Mukhya Mantri Himachal Health Care Scheme)",
+      "scope": "State",
+      "states": [
+        "Himachal Pradesh"
+      ],
+      "annual_cap_inr": 500000,
+      "min_age": 0,
+      "requires_bpl_or_ration": false,
+      "opd_covered": false,
+      "hospital_restriction": "empanelled_any",
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "ran_central"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "Himachal Ration Card",
+        "Aadhaar Card",
+        "Category proof (BPL / Single Woman / 40%+ Disability / Senior 70+ / Anganwadi for zero-premium)"
+      ],
+      "helpline": "104 / 14555",
+      "official_url": "https://hpsbys.in/",
+      "match_reason_template": "Himachal Pradesh resident — HIMCARE provides ₹5 lakh/family/year cashless cover for HP families not already covered under PM-JAY.",
+      "eligibility_summary": "Himachal Pradesh resident families not covered under PM-JAY or govt medical reimbursement (zero premium for BPL/single women/70+/disabled; nominal ₹365–₹1,000/yr for others).",
+      "exclusions_or_conditions": "Does not stack on top of PM-JAY (either PM-JAY or HIMCARE applies, ₹5L/family/year). Primarily empanelled govt & select referral hospitals.",
+      "benefit_summary": "Up to ₹5 lakh/family/year cashless inpatient treatment across empanelled hospitals in HP and referral centres like PGIMER Chandigarh.",
+      "how_to_apply": "Enroll or renew online at hpsbys.in or at any Lok Mitra Kendra / hospital HIMCARE desk.",
+      "source_id": "hp_himcare",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "HIMCARE provides ₹5 lakh/family/year cashless treatment for Himachal Pradesh families outside PM-JAY."
+    },
+    {
+      "id": "ssby_punjab",
+      "short_code": "AB-MMSBY",
+      "role": "state_converged",
+      "tier": "Tier B - State Integrated",
+      "name": "Punjab Ayushman Bharat - Mukh Mantri Sehat Bima Yojana (Sarbat Sehat)",
+      "scope": "State",
+      "states": [
+        "Punjab"
+      ],
+      "annual_cap_inr": 500000,
+      "min_age": 0,
+      "requires_bpl_or_ration": true,
+      "opd_covered": false,
+      "hospital_restriction": "empanelled_any",
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "ran_central"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "Punjab Smart Ration Card / J-Form (Farmers) / BOCW Card / Small Trader GST",
+        "Aadhaar Card"
+      ],
+      "helpline": "104 / 14555",
+      "official_url": "https://sha.punjab.gov.in/",
+      "match_reason_template": "Punjab resident — AB-MMSBY (converged with PM-JAY) provides ₹5 lakh/family/year cashless cover for Smart Ration Card, J-Form farmer, BOCW, and small trader families.",
+      "eligibility_summary": "Punjab SECC/PM-JAY families, Smart Ration Card holders, J-Form farmers, registered construction workers (BOCW), small traders, and accredited journalists.",
+      "exclusions_or_conditions": "Converged with PM-JAY as ONE ₹5L/family/year cap (does not stack). Inpatient care at empanelled hospitals.",
+      "benefit_summary": "₹5 lakh/family/year cashless secondary & tertiary care across empanelled govt & private hospitals in Punjab and Chandigarh.",
+      "how_to_apply": "Check eligibility at sha.punjab.gov.in or Sewa Kendra / hospital Arogya Mitra desk.",
+      "source_id": "pb_sha",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "Punjab AB-MMSBY covers eligible Smart Ration Card, farmer, and worker families up to ₹5 lakh/family/year."
+    },
+    {
+      "id": "chirayu_haryana",
+      "short_code": "Chirayu Haryana",
+      "role": "state_converged",
+      "tier": "Tier B - State Integrated",
+      "name": "Haryana Chirayu Ayushman Bharat Yojana",
+      "scope": "State",
+      "states": [
+        "Haryana"
+      ],
+      "annual_cap_inr": 500000,
+      "min_age": 0,
+      "requires_bpl_or_ration": true,
+      "opd_covered": false,
+      "hospital_restriction": "empanelled_any",
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "ran_central"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "Haryana Parivar Pehchan Patra (PPP / Family ID)",
+        "Aadhaar Card"
+      ],
+      "helpline": "14555 / 1800-180-2021",
+      "official_url": "https://chirayuayushmanbharat.haryana.gov.in/",
+      "match_reason_template": "Haryana resident — Chirayu Ayushman Bharat (converged with PM-JAY) provides ₹5 lakh/family/year free cover for PPP families with verified income <= ₹1.80 lakh (and subsidized for ₹1.80L–₹3L).",
+      "eligibility_summary": "Haryana Parivar Pehchan Patra (PPP) families with verified annual income up to ₹1,80,000 (100% free); families with income ₹1.80L–₹3L can enroll with a ₹1,500/year contribution.",
+      "exclusions_or_conditions": "Converged with PM-JAY as ONE ₹5L/family/year cap; requires verified Haryana PPP Family ID.",
+      "benefit_summary": "₹5 lakh/family/year cashless inpatient treatment across empanelled hospitals in Haryana and pan-India PM-JAY network.",
+      "how_to_apply": "Check PPP eligibility at chirayuayushmanbharat.haryana.gov.in or at any Atal Seva Kendra / hospital Ayushman Mitra desk.",
+      "source_id": "hr_chirayu",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "Chirayu Haryana extends ₹5 lakh/family/year PM-JAY cashless cover to PPP families with annual income up to ₹1.80 lakh."
+    },
+    {
+      "id": "ddssy_goa",
+      "short_code": "DDSSY",
+      "role": "state_converged",
+      "tier": "Tier B - State Integrated",
+      "name": "Goa Deen Dayal Swasthya Seva Yojana (DDSSY)",
+      "scope": "State",
+      "states": [
+        "Goa"
+      ],
+      "annual_cap_inr": 400000,
+      "min_age": 0,
+      "requires_bpl_or_ration": false,
+      "opd_covered": false,
+      "hospital_restriction": "empanelled_any",
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "ran_central"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "Goa Residence Proof (5+ years)",
+        "DDSSY Card / Aadhaar Card",
+        "Ration Card"
+      ],
+      "helpline": "1800-233-5950 / 104",
+      "official_url": "https://ddssy.goa.gov.in/",
+      "match_reason_template": "Goa resident — DDSSY provides cashless inpatient cover up to ₹2.5 lakh (families of <=3) or ₹4 lakh (families of 4+) for Goa residents of 5+ years.",
+      "eligibility_summary": "All residents of Goa living in the state for 5+ years (except state/central govt employees with medical reimbursement).",
+      "exclusions_or_conditions": "Cap is ₹2.5L/year for families of 3 or fewer members and ₹4L/year for families of 4+ members. Inpatient procedures at DDSSY empanelled hospitals.",
+      "benefit_summary": "Up to ₹4 lakh/family/year cashless inpatient care across 440+ procedures at empanelled hospitals in Goa and neighbouring hubs.",
+      "how_to_apply": "Apply or renew DDSSY card at ddssy.goa.gov.in or at Goa Medical College / District Hospital DDSSY desks.",
+      "source_id": "ga_ddssy",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "DDSSY provides ₹2.5L–₹4L/family/year cashless health insurance for Goa residents of 5+ years."
+    },
+    {
+      "id": "dkbsy_chhattisgarh",
+      "short_code": "SVNS / DKBSY",
+      "role": "state_converged",
+      "tier": "Tier B - State Integrated",
+      "name": "Chhattisgarh Shaheed Veer Narayan Singh / Dr. Khoobchand Baghel Swasthya Sahayata Yojana",
+      "scope": "State",
+      "states": [
+        "Chhattisgarh"
+      ],
+      "annual_cap_inr": 500000,
+      "min_age": 0,
+      "requires_bpl_or_ration": true,
+      "opd_covered": false,
+      "hospital_restriction": "empanelled_any",
+      "stackable_with": [
+        "ayushman_vay_vandana",
+        "ran_central"
+      ],
+      "triggers_above_inr": null,
+      "required_docs": [
+        "Chhattisgarh Antyodaya / Priority / APL Ration Card",
+        "Aadhaar Card"
+      ],
+      "helpline": "104 / 14555",
+      "official_url": "https://dkbssy.cg.nic.in/",
+      "match_reason_template": "Chhattisgarh resident — eligible Antyodaya/Priority ration card families get ₹5 lakh/family/year cashless cover (and APL ration card families get ₹50,000/year).",
+      "eligibility_summary": "Chhattisgarh Antyodaya & Priority Ration Card families (up to ₹5 lakh/family/year); APL Ration Card families receive up to ₹50,000/family/year.",
+      "exclusions_or_conditions": "Converged with PM-JAY as ONE ₹5L/family/year cap for Priority/Antyodaya cards; APL capped at ₹50,000/year.",
+      "benefit_summary": "Up to ₹5 lakh/family/year cashless hospitalisation for Antyodaya/Priority families (₹50,000 for APL) at empanelled hospitals.",
+      "how_to_apply": "Check eligibility at dkbssy.cg.nic.in or beneficiary.nha.gov.in with Ration Card & Aadhaar.",
+      "source_id": "cg_dkbsy",
+      "verified_date": "2026-12-12",
+      "ttl_days": 60,
+      "verification_status": "verified",
+      "supporting_quote": "Chhattisgarh state health scheme provides ₹5L/year for Priority/Antyodaya ration cards and ₹50,000/year for APL cards."
     }
   ]
 }

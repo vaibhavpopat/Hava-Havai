@@ -211,6 +211,24 @@ def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     return 2.0 * r * math.asin(min(1.0, math.sqrt(a)))
 
 
+def _dedup_hospitals(hospitals: List[Dict[str, Any]], limit: int) -> List[Dict[str, Any]]:
+    """Removes near-duplicate MoHFW entries like 'Silchar Medical College' vs 'Silchar Medical College (SMCH)'."""
+    out: List[Dict[str, Any]] = []
+    seen_keys: List[str] = []
+    for h in hospitals:
+        base = re.sub(r"\([^)]*\)", "", str(h.get("name") or "")).lower()
+        key = re.sub(r"[^a-z0-9]+", "", base)
+        if not key:
+            continue
+        if any(key == prev or (len(key) >= 12 and (key in prev or prev in key)) for prev in seen_keys):
+            continue
+        seen_keys.append(key)
+        out.append(h)
+        if len(out) >= limit:
+            break
+    return out
+
+
 def find_directory_hospitals_kb(
     *,
     state: Optional[str] = None,
@@ -268,7 +286,7 @@ def find_directory_hospitals_kb(
                 h["beyond_50km"] = d_km > 50.0
             scored.append(((ver_pen, is_disp, spec_pen, round(d_km / 5.0), gov_pen, d_km), h))
         scored.sort(key=lambda x: x[0])
-        return [h for _, h in scored[:limit]]
+        return _dedup_hospitals([h for _, h in scored], limit)
 
     if lat is not None and lng is not None:
         return _gps_search(float(lat), float(lng), include_distance_label=True)
@@ -298,7 +316,7 @@ def find_directory_hospitals_kb(
             (pin_clean, limit * 3),
         ).fetchall()
         if rows:
-            return [_row_to_hospital_dict(r) for r in rows[:limit]]
+            return _dedup_hospitals([_row_to_hospital_dict(r) for r in rows], limit)
         p_st, p_dist, pin_lat, pin_lng = resolve_pincode_coords_kb(pin_clean)
         if p_st and not state:
             state = p_st
@@ -352,7 +370,7 @@ def find_directory_hospitals_kb(
                 0 if r["facility_type"] in {"Government", "Regional Cancer Centre"} else 1,
             ),
         )
-    return [_row_to_hospital_dict(r) for r in rows[:limit]]
+    return _dedup_hospitals([_row_to_hospital_dict(r) for r in rows], limit)
 
 
 def lookup_hospital_in_directory_kb(

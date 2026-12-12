@@ -799,13 +799,14 @@ def evaluate_eligibility(
     role_order = {
         "universal_senior": 1,
         "state_converged": 2,
-        "national_default": 3,
-        "state_occupational": 4,
-        "occupational": 5,
-        "legal_charity_beds": 6,
-        "high_cost_relief": 7,
-        "state_cmrf": 8,
-        "crowdfunding": 9,
+        "condition_specific": 3,
+        "national_default": 4,
+        "state_occupational": 5,
+        "occupational": 6,
+        "legal_charity_beds": 7,
+        "high_cost_relief": 8,
+        "state_cmrf": 9,
+        "crowdfunding": 10,
     }
     ordered_schemes = sorted(
         SCHEMES_DB["schemes"],
@@ -851,7 +852,28 @@ def evaluate_eligibility(
                     status = "LIKELY_ELIGIBLE"
                 eligible_schemes.append(_enrich_scheme(scheme, status, reason))
 
+        elif role == "condition_specific":
+            # Surface condition-specific universal national entitlements (e.g., JSSK maternity, PMNDP dialysis)
+            # ONLY when the patient's procedure/diagnosis matches the scheme's condition keywords.
+            proc_blob = " ".join(
+                str(x or "")
+                for x in [
+                    slots.get("procedure_id"),
+                    slots.get("procedure"),
+                    (audit_result.get("matched_procedure") or {}).get("canonical_name"),
+                    (audit_result.get("matched_procedure") or {}).get("category"),
+                    doc.get("diagnosis_or_procedure"),
+                ]
+            ).lower()
+            cond_kws = [str(k).lower() for k in (scheme.get("condition_keywords") or []) if k]
+            if proc_blob and any(kw in proc_blob for kw in cond_kws):
+                reason = str(scheme.get("match_reason_template", ""))
+                eligible_schemes.append(_enrich_scheme(scheme, "ELIGIBLE_UNIVERSAL", reason))
+
         elif role == "national_default":
+            # West Bengal implements Swasthya Sathi (NOT Central PM-JAY) — don't falsely pitch PM-JAY there.
+            if state_norm == "west bengal":
+                continue
             # If user explicitly confirmed APL (non-BPL) and is under 70 without Ayushman card, don't falsely claim BPL PM-JAY eligibility
             if ration_card_type == "APL" and not has_ayushman and not is_senior_70:
                 continue

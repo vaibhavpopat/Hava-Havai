@@ -1065,13 +1065,18 @@ def evaluate_eligibility(
 
     funding_waterfall = None
     if exceeds_5l and quoted_amount is not None:
-        funding_waterfall = _build_funding_waterfall(
+        _wf = _build_funding_waterfall(
             quoted_amount=int(quoted_amount),
             state=state,
             is_senior_70=is_senior_70,
             eligible_schemes=eligible_schemes,
             nearby_hospitals=nearby_hospitals,
         )
+        # Only expose RAN / CMRF / crowdfunding gap relief when a real uncovered gap remains
+        # above the matched primary state/central scheme cover (e.g. ₹6.5L in Gujarat is covered by ₹10L PMJAY-MA -> gap=0 -> None!)
+        if int(_wf.get("remaining_gap_inr") or 0) > 0:
+            funding_waterfall = _wf
+    crowdfunding_recommended = bool(funding_waterfall is not None)
 
     missing_slots: List[str] = []
     if age is None:

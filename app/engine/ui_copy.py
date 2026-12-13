@@ -15,9 +15,9 @@ def get_glossary_text(lang_code: str) -> str:
 
 
 def get_slot_buttons(slot_name: str, lang_code: str) -> List[Dict[str, str]]:
-    if slot_name != "age":
+    if slot_name not in {"age", "ration_card"}:
         return []
-    group = UI_COPY["buttons"].get("age") or {}
+    group = UI_COPY["buttons"].get(slot_name) or {}
     return list(group.get(lang_code) or group.get("en-IN") or [])
 
 

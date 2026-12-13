@@ -18,12 +18,10 @@ def should_generate_crowdfunding_kit(
     audit_result: Optional[Dict[str, Any]] = None,
     eligibility_result: Optional[Dict[str, Any]] = None,
 ) -> bool:
-    """Triggers crowdfunding kit via Gemini's structured wants_crowdfunding flag or deterministic >₹5L cap."""
-    if wants_crowdfunding:
-        return True
-    if (audit_result or {}).get("exceeds_5l_cap"):
-        return True
-    return False
+    """Opt-in crowdfunding kit: ONLY generate the full Milaap/Ketto draft & NGO checklist
+    when the user explicitly requests crowdfunding or says 'yes' after being offered it.
+    Prevents long unsolicited crowdfunding walls when primary state/central cover is enough."""
+    return bool(wants_crowdfunding)
 
 
 def sanitize_crowdfunding_text(

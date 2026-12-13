@@ -894,7 +894,7 @@ def generate_intake_reply(
     lang_code: str,
     previous_lang: Optional[str],
     known_slots: Dict[str, Any],
-    next_slot_to_ask: Literal["state", "age"],
+    next_slot_to_ask: Literal["state", "age", "ration_card"],
     disclaimer_shown: bool,
     settings: Settings,
     has_clinical_question: bool = False,
@@ -906,11 +906,18 @@ def generate_intake_reply(
     )
     scheme_names = _format_scheme_names()
 
-    slot_question_hint = (
-        "Ask ONLY which Indian state the patient lives in (so we can check the exact right state & central schemes and nearby hospitals)."
-        if next_slot_to_ask == "state"
-        else "Ask ONLY the patient's age (e.g. under 70 or 70+ — do NOT name any specific scheme yet!)."
-    )
+    if next_slot_to_ask == "state":
+        slot_question_hint = (
+            "Ask ONLY which Indian state the patient lives in (so we can check the exact right state & central schemes and nearby hospitals)."
+        )
+    elif next_slot_to_ask == "age":
+        slot_question_hint = (
+            "Ask ONLY the patient's age (e.g. under 70 or 70+ — do NOT name any specific scheme yet!)."
+        )
+    else:
+        slot_question_hint = (
+            "Ask ONLY about the patient's ration/eligibility card status (BPL / Ayushman card, APL / state ration card, or no ration card — or if they have an ESIC/CGHS/Railway employee card). Do NOT dump scheme details or documents yet!"
+        )
 
     if has_clinical_question:
         disclaimer_rule = (
@@ -935,11 +942,12 @@ def generate_intake_reply(
         "Return ONLY valid DualReply JSON (voice_script max 280 chars plain spoken text, whatsapp_text 2-3 short lines)."
     )
 
-    reply_invite_hint = (
-        "Ask ONLY that single question and invite them to reply by voice or text (NEVER say 'tap a button below' — there are NO buttons for state)."
-        if next_slot_to_ask == "state"
-        else "Ask ONLY that single question and invite them to reply by voice or tap an age option below."
-    )
+    if next_slot_to_ask == "state":
+        reply_invite_hint = "Ask ONLY that single question and invite them to reply by voice or text (NEVER say 'tap a button below' — there are NO buttons for state)."
+    elif next_slot_to_ask == "age":
+        reply_invite_hint = "Ask ONLY that single question and invite them to reply by voice or tap an age option below."
+    else:
+        reply_invite_hint = "Ask ONLY that single question and invite them to tap a card option below or reply by voice."
 
     user_prompt = f"""Target Language Code: {lang_code}
 Target Script Rule: {lang_instruction}
@@ -1101,7 +1109,7 @@ def generate_audit_reply(
 1. "voice_script": MAX 310 CHARACTERS (plain natural speech in native script, ZERO markdown, ZERO bullets, ZERO emojis, ZERO URLs). Summarize the cost verdict + top 1-2 eligible schemes (or hospital verification status if a hospital was just named, or funding waterfall if >₹5L) from VERIFIED_FACTS warmly.
 2. "whatsapp_text": Clean WhatsApp format using STRICTLY AT MOST 5 SHORT BULLET POINTS (or 6 if MIXED-INTENT opening bullet is included; each bullet 1-2 short lines max, starting with a *Bold Label:*). Write the sentences in `{lang_code}` (never full English sentences for hi-IN/mr-IN/kn-IN/gu-IN), while keeping official scheme/regulator acronyms (`PM-JAY`, `MJPJAY`, `AB-ArK`, `PMJAY-MA`, `NPPA`, `AMRIT`) verbatim in English — NEVER invent or guess different scheme names!{hospital_honesty_rule}{mixed_clinical_bullet_rule}
    - Bullet 1 (*Rate Check:* / localized): Quoted cost vs indicative government package range from VERIFIED_FACTS (mention NPPA implant caps or govt-reserved/double-billing protection if present in VERIFIED_FACTS; fold hospital verification honesty here if a hospital was named so total stays <=5 bullets).
-   - Bullet 2 (*Best Free Cover:* / localized): Name top matched schemes from VERIFIED_FACTS.matched_scheme_criteria — explicitly naming BOTH the universal 70+ scheme (if matched) AND the exact matched state scheme code (`MJPJAY` / `AB-ArK` / `PMJAY-MA`, APL co-pay/referral rules if APL, Section 41AA charity beds if Maharashtra). If `funding_waterfall` is present, show the 3-step waterfall (Primary Cover -> RAN/CMRF at Govt/RCC -> Remaining Gap). If `conditional_tier_c_check` is present, include that single brief check.
+   - Bullet 2 (*Best Free Cover:* / localized): Name top matched schemes from VERIFIED_FACTS.matched_scheme_criteria — explicitly naming BOTH the universal 70+ scheme (if matched) AND the exact matched state scheme code (`MJPJAY` / `AB-ArK` / `PMJAY-MA`, APL co-pay/referral rules if APL, Section 41AA charity beds if Maharashtra). If `funding_waterfall` is `null` (meaning primary cover already covers the quote), DO NOT mention RAN, CMRF, NGO medical trusts, or crowdfunding at all! ONLY if `funding_waterfall` is present (quote exceeds primary cover cap), mention the remaining gap briefly and in 1 short closing line ask: *"Would you like me to draft a crowdfunding campaign & NGO grant checklist for the remaining gap?"* (do NOT write a full fundraiser story unless `crowdfunding_kit_generated` is true). If `conditional_tier_c_check` is present, include that single brief check.
      CRITICAL STACKING ACCURACY: Follow `stackable_with` and `exclusions_or_conditions` strictly — NEVER claim or imply that `PM-JAY` stacks on top of converged state schemes (`MJPJAY`, `AB-ArK`, `PMJAY-MA`) to make ₹10L or ₹15L! (`PM-JAY` + `MJPJAY` or `AB-ArK` is ONE integrated ₹5L/family/year cap; `PMJAY-MA` is already ONE combined ₹10L cap; only `Ayushman Vay Vandana` 70+ is a separate ₹5L senior top-up, and `RAN`/`CMRF` are gap relief).
    - Bullet 3 ({elig_label}): Concisely state WHO qualifies and key conditions using the EXACT concrete thresholds from VERIFIED_FACTS.matched_scheme_criteria (`eligibility_summary`, `exclusions_or_conditions`, `hospital_restriction` — e.g. Yellow/Orange/White ration card, Gujarat ₹4L general / ₹6L senior income limits, Section 41AA ₹1.80L/₹3.60L income limits, age 70+, APL 30% co-pay + mandatory govt hospital referral, or govt-hospital-only for RAN — never write vague phrases like "income within rules"). NEVER state the user is already verified eligible—frame carefully as who qualifies / needs verification (except age 70+ universal criterion).
    - Bullet 4 (*Documents:* / localized): Exact short doc list taken from matched schemes' `required_docs`.

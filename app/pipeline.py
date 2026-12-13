@@ -724,7 +724,13 @@ def _run_turn_core(
         )
 
     elif btn_kind == "slot" and btn_key and btn_val:
-        direct_slot_updates[btn_key] = btn_val
+        if btn_key == "ration_card":
+            direct_slot_updates["ration_card_type"] = btn_val
+            direct_slot_updates["has_ration_card"] = btn_val != "NONE"
+            if btn_val == "BPL":
+                direct_slot_updates["has_ayushman_card"] = None
+        else:
+            direct_slot_updates[btn_key] = btn_val
         if btn_key not in asked_slots:
             asked_slots.append(btn_key)
         pending_slot = None
@@ -1436,6 +1442,32 @@ def _run_turn_core(
         s for s in CORE_INTAKE_SLOTS
         if slots.get(s) is None and s not in asked_slots
     ]
+    # For under-70 patients whose card/income/occupation eligibility is still unknown,
+    # ask 1 quick eligibility-card question BEFORE dumping scheme details!
+    _age_val = slots.get("age")
+    _is_under_70 = False
+    if _age_val is not None:
+        _age_str = str(_age_val).strip().lower()
+        if _age_str in {"under_70", "under_60", "60_69"}:
+            _is_under_70 = True
+        else:
+            try:
+                _is_under_70 = int(float(_age_str)) < 70
+            except (TypeError, ValueError):
+                _is_under_70 = False
+    _has_elig_card_info = bool(
+        slots.get("ration_card_type")
+        or slots.get("has_ration_card") is not None
+        or slots.get("has_ayushman_card") is not None
+        or slots.get("occupation_group")
+    )
+    if (
+        not missing_core
+        and _is_under_70
+        and not _has_elig_card_info
+        and "ration_card" not in asked_slots
+    ):
+        missing_core.append("ration_card")
     answering_clarification = bool(
         pending_action == "clarification"
         and not image_bytes
@@ -1461,13 +1493,13 @@ def _run_turn_core(
     if image_bytes:
         effective_mode = (
             "collect_missing_context"
-            if (not is_opd_only and missing_core and len(asked_slots) < 2 and not has_existing_audit)
+            if (not is_opd_only and missing_core and len(asked_slots) < 3 and not has_existing_audit)
             else "run_or_update_audit"
         )
     elif btn_kind == "slot":
         effective_mode = (
             "collect_missing_context"
-            if (not is_opd_only and missing_core and len(asked_slots) < 2)
+            if (not is_opd_only and missing_core and len(asked_slots) < 3)
             else "run_or_update_audit"
         )
     elif profile_only_without_topic:
@@ -1483,12 +1515,12 @@ def _run_turn_core(
     elif response_mode == "collect_missing_context":
         effective_mode = (
             "collect_missing_context"
-            if (not is_opd_only and missing_core and len(asked_slots) < 2)
+            if (not is_opd_only and missing_core and len(asked_slots) < 3)
             else "run_or_update_audit"
         )
     else:
         # response_mode == "run_or_update_audit"
-        if not has_existing_audit and not is_opd_only and missing_core and len(asked_slots) < 2:
+        if not has_existing_audit and not is_opd_only and missing_core and len(asked_slots) < 3:
             effective_mode = "collect_missing_context"
         else:
             effective_mode = "run_or_update_audit"

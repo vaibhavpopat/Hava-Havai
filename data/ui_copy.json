@@ -62,6 +62,78 @@
         }
       ]
     },
+    "ration_card": {
+      "en-IN": [
+        {
+          "id": "slot:ration_card:BPL",
+          "title": "BPL / Ayushman Card"
+        },
+        {
+          "id": "slot:ration_card:APL",
+          "title": "APL / State Ration"
+        },
+        {
+          "id": "slot:ration_card:NONE",
+          "title": "No Ration Card"
+        }
+      ],
+      "hi-IN": [
+        {
+          "id": "slot:ration_card:BPL",
+          "title": "BPL / आयुष्मान कार्ड"
+        },
+        {
+          "id": "slot:ration_card:APL",
+          "title": "APL / राशन कार्ड"
+        },
+        {
+          "id": "slot:ration_card:NONE",
+          "title": "राशन कार्ड नहीं है"
+        }
+      ],
+      "mr-IN": [
+        {
+          "id": "slot:ration_card:BPL",
+          "title": "BPL / आयुष्मान कार्ड"
+        },
+        {
+          "id": "slot:ration_card:APL",
+          "title": "APL / रेशन कार्ड"
+        },
+        {
+          "id": "slot:ration_card:NONE",
+          "title": "रेशन कार्ड नाही"
+        }
+      ],
+      "kn-IN": [
+        {
+          "id": "slot:ration_card:BPL",
+          "title": "BPL / ಆಯುಷ್ಮಾನ್"
+        },
+        {
+          "id": "slot:ration_card:APL",
+          "title": "APL / ರೇಷನ್ ಕಾರ್ಡ್"
+        },
+        {
+          "id": "slot:ration_card:NONE",
+          "title": "ರೇಷನ್ ಕಾರ್ಡ್ ಇಲ್ಲ"
+        }
+      ],
+      "gu-IN": [
+        {
+          "id": "slot:ration_card:BPL",
+          "title": "BPL / આયુષ્માન કાર્ડ"
+        },
+        {
+          "id": "slot:ration_card:APL",
+          "title": "APL / રેશન કાર્ડ"
+        },
+        {
+          "id": "slot:ration_card:NONE",
+          "title": "રેશન કાર્ડ નથી"
+        }
+      ]
+    },
     "action_inpatient": {
       "hi-IN": {
         "prompt": "आगे क्या देखना चाहते हैं? नीचे चुनें:",

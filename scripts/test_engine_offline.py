@@ -126,7 +126,8 @@ def run_tests() -> None:
     elig2_ids = [s["id"] for s in elig2["eligible_schemes"]]
     assert "pmjay_ma_gujarat" in elig2_ids and "ran_central" in elig2_ids and "cmrf_gujarat" in elig2_ids, elig2_ids
     assert any("GCRI" in h["name"] and h["facility_type"] == "Regional Cancer Centre" for h in elig2["nearby_hospitals"])
-    assert should_generate_crowdfunding_kit(wants_crowdfunding=False, audit_result=audit2, eligibility_result=elig2)
+    assert not should_generate_crowdfunding_kit(wants_crowdfunding=False, audit_result=audit2, eligibility_result=elig2)
+    assert should_generate_crowdfunding_kit(wants_crowdfunding=True, audit_result=audit2, eligibility_result=elig2)
     assert should_generate_crowdfunding_kit(wants_crowdfunding=True, audit_result=audit1, eligibility_result=elig1)
     assert not should_generate_crowdfunding_kit(wants_crowdfunding=False, audit_result=audit1, eligibility_result=elig1)
     cf2 = build_crowdfunding_fallback_draft(doc2, slots2, audit2)

@@ -1273,6 +1273,33 @@ def _run_turn_core(
     )
 
     # 4. ACTION BUTTON TAP OR FULFILLED PENDING ACTION (hospitals / doc_checklist / refusal_playbook / ...)
+    # Also catch spoken/typed "nearby hospitals" requests routed to direct_conversation when PIN/district/GPS are missing!
+    if (
+        not fulfill_action_now
+        and not _has_specific_location(slots, doc_data)
+        and not slots.get("hospital_name")
+        and effective_query
+    ):
+        _q_hosp = effective_query.lower()
+        _asks_nearby_hosp = (
+            action_type == "hospitals"
+            or (
+                any(w in _q_hosp for w in ("hospital", "hospitals", "अस्पताल", "रुग्णालय", "હોસ્પિટલ", "ಆಸ್ಪತ್ರೆ"))
+                and any(
+                    w in _q_hosp
+                    for w in (
+                        "nearby", "near me", "near my", "nearest", "closest", "where can i go",
+                        "where to go", "which hospital", "list", "empanelled", "empaneled",
+                        "नज़दीकी", "नजदीकी", "पास के", "पास में", "जवळची", "जवळचे",
+                        "નજીકની", "નજીકના", "પાસેની", "ಹತ್ತಿರದ",
+                    )
+                )
+            )
+        )
+        if _asks_nearby_hosp:
+            action_type = "hospitals"
+            fulfill_action_now = True
+
     if fulfill_action_now and action_type:
         # 4A. Ask-once Location Gate for Nearby Hospitals when district, pincode, and GPS are ALL missing
         if action_type == "hospitals" and not _has_specific_location(slots, doc_data):

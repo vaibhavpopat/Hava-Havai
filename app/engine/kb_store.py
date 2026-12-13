@@ -466,11 +466,19 @@ def search_welfare_schemes_kb(
         fts_queries.append(" OR ".join(f'"{t}"*' for t in kept[:6]))
 
     st_n = re.sub(r"\s+", " ", (state or "").strip().lower())
+    wants_defence = bool(
+        re.search(
+            r"\b(army|defence|defense|veteran|ex-?servicem[ae]n|military|navy|air\s*force|armed\s*forces|sainik|affdf)\b",
+            query,
+            re.IGNORECASE,
+        )
+    )
     rows: List[sqlite3.Row] = []
     seen_slugs: set[str] = set()
+    fetch_cap = max(limit * 4, 12)
 
     for fts_q in fts_queries:
-        if len(rows) >= limit:
+        if len(rows) >= fetch_cap:
             break
         try:
             if st_n:
@@ -485,7 +493,7 @@ def search_welfare_schemes_kb(
                       (rank - CASE WHEN w.states_norm LIKE ? THEN 1.5 ELSE 0.0 END) ASC
                     LIMIT ?
                     """,
-                    (fts_q, f"%{st_n}%", f"%{st_n}%", limit * 2),
+                    (fts_q, f"%{st_n}%", f"%{st_n}%", fetch_cap),
                 )
             else:
                 cur = conn.execute(
@@ -497,7 +505,7 @@ def search_welfare_schemes_kb(
                     ORDER BY rank ASC
                     LIMIT ?
                     """,
-                    (fts_q, limit * 2),
+                    (fts_q, fetch_cap),
                 )
             for row in cur.fetchall():
                 slug = str(row["slug"])
@@ -505,10 +513,24 @@ def search_welfare_schemes_kb(
                     continue
                 seen_slugs.add(slug)
                 rows.append(row)
-                if len(rows) >= limit:
+                if len(rows) >= fetch_cap:
                     break
         except sqlite3.Error:
             continue
+
+    if not wants_defence and rows:
+        def _civilian_priority(r: sqlite3.Row) -> Tuple[int, float]:
+            blob = (
+                f"{r['slug']} {r['name']} {r['short_title'] or ''} "
+                f"{r['ministry'] or ''} {r['target_groups_text'] or ''}"
+            ).lower()
+            is_def = 1 if any(
+                k in blob
+                for k in ("ex-servicemen", "ex servicemen", "affdf", "armed forces", "kendriya sainik", "ministry of defence")
+            ) else 0
+            return (is_def, float(r["rank"] or 0.0))
+
+        rows.sort(key=_civilian_priority)
 
     results: List[Dict[str, Any]] = []
     for row in rows[:limit]:

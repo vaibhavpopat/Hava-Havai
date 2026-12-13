@@ -38,7 +38,7 @@ _HOSPITAL_QUERY_RE = re.compile(
 
 # On-demand trigger for Tier-2 myScheme.gov.in Health & Wellness FTS5 lookup (zero bloat on normal hospital quotes)
 _SPECIALIZED_WELFARE_RE = re.compile(
-    r"\b(maternity|pregnant|pregnancy|delivery|mother|woman|women|girl|widow|child|infant|newborn|"
+    r"\b(maternity|pregnant|pregnancy|delivery|widow|infant|newborn|"
     r"disab\w*|divyang|handicap\w*|wheelchair|hearing\s+aid|prosthetic|cochlear|spectacle|blind|deaf|"
     r"caste|sc\b|st\b|obc|tribal|adivasi|dalit|minority|"
     r"fisherm\w*|weaver|artisan|beedi|labour|labor|worker|construction|farmer|journalist|auto\s*driver|rickshaw|handloom|sanitation|"

@@ -4,7 +4,7 @@
 > **Live WhatsApp Companion :** [Chat on WhatsApp](https://wa.me/919730641996?text=Namaste%20Raahat%2C%20%E0%A4%A4%E0%A5%81%E0%A4%AE%20%E0%A4%AE%E0%A5%87%E0%A4%B0%E0%A5%80%20%E0%A4%95%E0%A5%88%E0%A4%B8%E0%A5%87%20%E0%A4%AE%E0%A4%A6%E0%A4%A6%20%E0%A4%95%E0%A4%B0%20%E0%A4%B8%E0%A4%95%E0%A4%A4%E0%A5%87%20%E0%A4%B9%E0%A5%8B%3F) · [Scannable QR Poster](https://raahat-healthcare-companion.up.railway.app/qr) · [Offline Cost & Hospital Auditor](https://raahat-healthcare-companion.up.railway.app/offline)  
 > *(Full live Sarvam Indic Voice + Gemini Vision OCR + WhatsApp + Zero-Key Auditor running in production)*
 
-Built for the **Scaler × Wispr Flow ("India Runs on Voice")** hackathon, **Raahat** helps Tier 2, Tier 3, and rural Indian families audit hospital estimates, check government health scheme eligibility (including universal 70+ **Ayushman Vay Vandana**), find nearby empanelled hospitals via GPS or 6-digit PIN code, switch to cheaper **Jan Aushadhi / AMRIT / NPPA** generic medicines, and handle cashless refusal at hospital billing desks—in **Hindi, Marathi, Kannada, Gujarati, and English**, with a strict **zero medical advice** guardrail.
+Built for the **Scaler × Wispr Flow ("India Runs on Voice")** hackathon, **Raahat** is a voice-first WhatsApp & web companion in **23 Indian languages** (23 voice-in, 11 native voice-out) that helps Indian families audit hospital bills/quotes, navigate **413 government health & welfare schemes** across all **36 States & UTs** (including universal 70+ **Ayushman Vay Vandana**, Railways, ESIC, CGHS/ECHS, CAPF, maternity, disability, child surgery, TB/rare diseases & worker boards), find **live real-time empanelled hospitals** via NHA HEM 2.0 (with phone numbers & Google Maps), access **>₹5L relief** (RAN/CMRF, 4 verified NGO/Medical Trusts & 1-tap Milaap/Ketto crowdfunding drafts), and switch to **50–85% cheaper Jan Aushadhi / AMRIT** generic medicines — with a strict **zero medical advice** guardrail.
 
 ---
 
@@ -29,7 +29,7 @@ No `.env` file or API keys are required to boot, run deterministic cost/scheme/h
 | Feature | Zero-Key Mode (`docker compose up`, no `.env`) | Full Live Mode (`GEMINI_API_KEY` + `SARVAM_API_KEY` + optional WhatsApp) |
 |---|---|---|
 | **Adaptive Home (`GET /`), Live Portal (`GET /live`), Offline Auditor (`GET /offline`) & Health (`GET /health`)** | `GET /` serves Offline Auditor (`200 OK`, `Deterministic KB: Ready`); `/live` & `/offline` both `200 OK` | `GET /` serves Voice-First Live Portal (`live.html`); `/offline` & `/live` both `200 OK` |
-| **Instant Cost & Hospital Check (`POST /api/offline-audit`)** | **100% Active** — 4 one-click presets + full custom form across all 57 PM-JAY procedures, 15 schemes, 93 medicines/implants, 50 hospitals, funding waterfall & refusal scripts | **100% Active** |
+| **Instant Cost & Hospital Check (`POST /api/offline-audit`)** | **100% Active** — 4 one-click presets + full custom form across all 57 PM-JAY procedures, 57 Tier-1 + 356 Tier-2 schemes, 2,567 medicines/implants, 30,475 hospitals, funding waterfall (incl. 4 NGO/Medical Trusts) & refusal scripts | **100% Active** |
 | **1-Screen Collapsible Mobile Action Cards (`GET /card/{token}`)** | **100% Active** — compact 1-screen mobile card with closed accordions, 3-field scheme summaries (Name, Cover Cap, Required Docs), tap-to-call helplines, printable A4 PDF & WhatsApp family share in all 5 languages | **100% Active** |
 | **Sources & Data Verification (`GET /api/kb-summary`)** | **100% Active** — live counts, `verified_date` & `ttl_days` across all 6 `data/*.json` files | **100% Active** |
 | **WhatsApp Scannable QR Page (`GET /qr`)** | **100% Active** — serves committed `static/raahat_qr.png` for `+91 97306 41996` (pre-filled Hindi greeting) with zero Meta API calls | **100% Active** |
@@ -44,10 +44,11 @@ To activate live AI & voice locally, copy `.env.example` to `.env`, replace the 
 
 | Layer | Engine / Model | Responsibility |
 |---|---|---|
-| **Deterministic Engine** | Pure Python + `data/*.json` (`audit.py`, `eligibility.py`, `playbooks.py`, `freshness.py`) | Ground-truth PM-JAY HBP 2022 cost benchmarks, non-stacking central/state scheme eligibility, `>₹5L` RAN/CMRF funding waterfall, Haversine GPS & PIN hospital ranking, 3-channel medicine savings, zero-bracket refusal playbooks |
-| **Indic Voice (STT & TTS)** | Sarvam AI `saaras:v4` (`codemix`, dynamic KB keyterms) + `bulbul:v4-flash` (`16 kHz` Opus + SHA-256 disk cache + HTTP 402 fallback) | Native-script speech recognition & natural regional voice replies in `hi-IN`, `mr-IN`, `kn-IN`, `gu-IN`, `en-IN` |
-| **Reasoning & Vision OCR** | Google Gemini (`gemini-3.5-flash-lite` parser + `gemini-4-hydrogen` vision/replies with automatic fallback) | Structured intent/slot routing, hospital bill & prescription OCR, grounded native-script replies with once-per-session disclaimer and strict zero-medical-advice guardrails |
-| **State & Action Cards** | SQLite (`app/storage/sessions.py`) + stateless zlib URL codec (`card_codec.py`) | Per-sender serialized webhook locks, persistent `wamid` dedupe, 20-message session memory, non-repeating follow-up buttons, and shareable `/card/{token}` pages |
+| **Deterministic Engine** | Pure Python + `data/kb.sqlite` + `data/*.json` (`audit.py`, `eligibility.py`, `crowdfunding.py`, `verifier.py`) | Ground-truth PM-JAY HBP 2022 cost benchmarks, non-stacking 36-state + occupation scheme eligibility (Railways/ESIC/CGHS/CAPF), `>₹5L` 4-tier waterfall (Cover → RAN/CMRF → 4 Medical Trusts/NGOs → Crowdfunding), 3-channel medicine savings, `<1 ms` 4-stage Claim Verifier |
+| **Live Real-Time NHA HEM 2.0** | `app/services/nha_hem.py` (`apisprod.nha.gov.in`, 1,581 official NHA district codes) | Real-time active Govt (`G`) + Private (`P`) PM-JAY empanelled hospitals by PIN, district, town, or hospital name with verified phone numbers & compact Maps links (15-min cache, 3.5s timeout → silent SQLite fallback) |
+| **Indic Voice (23 Languages)** | Sarvam AI `saaras:v4` (23-lang Voice-In + Gemini Audio fallback) + `bulbul:v4-flash` / `bulbul:v3` (11 native Voice-Out + SHA-256 disk cache + graceful text fallback) | Audio-first delivery on WhatsApp & `/live` (collapsed text drawer on `/live`) across all 22 Scheduled Indian Languages + English |
+| **Reasoning & Vision OCR** | Google Gemini (`gemini-3.5-flash-lite` parser + `gemini-4-hydrogen` vision/replies with automatic fallback chain) | Structured intent/slot routing, hospital bill & prescription OCR, grounded native-script replies with strict zero-medical-advice guardrails |
+| **State & Action Cards** | SQLite (`app/storage/sessions.py`) + stateless zlib URL codec (`card_codec.py`) | Per-sender serialized webhook locks, persistent `wamid` dedupe, **14-day multi-case session memory** (up to 3 parked cases/phone), and zero-PII shareable `/card/{token}` pages |
 
 ---
 
@@ -59,13 +60,14 @@ Raahat uses a **15.7 MB 2-layer hybrid deterministic KB** (`<2.5 ms` indexed que
 
 | Store / File | Records | Coverage |
 |---|---|---|
-| `data/kb.sqlite` (SQLite + FTS5) | **30,321 hospitals · 19,352 PINs · 2,567 medicines** | Read-only memory-mapped all-India index across all **36 States & UTs** (50 curated verified empanelled + 30,271 MoHFW National Hospital Directory w/ sanitized GPS & `empanelment_verified` honesty guard), 19,352 geocoded India Post PINs, and 2,474 PMBI Jan Aushadhi generic SKUs |
-| `data/schemes.json` | **35** | **12 Central/National** (`PM-JAY`, universal 70+ `Ayushman Vay Vandana`, `NPRD Rare Diseases`, `JSSK`, `PMNDP`, `RAN`, `PMNRF`, `HMDG`, `ESIC`, `CGHS/ECHS`, `BOCW`, `Crowdfunding`) + **23 State schemes across 18 states** (MH, KA, GJ, TN, RJ, TS, AP, WB, OD, KL, DL, AS, J&K, HP, PB, HR, GA, CG) |
+| Live `NHA HEM 2.0` API + `data/nha_districts.json` | **1,581 official NHA district codes (37 States/UTs)** | Real-time active Govt & Private PM-JAY empanelled hospitals by PIN, district, town, or hospital name — with verified contact phone & Maps link (15-min cache, 3.5s timeout → SQLite fallback) |
+| `data/kb.sqlite` (SQLite + FTS5) | **30,475 hospitals · 356 Tier-2 schemes · 19,352 PINs · 2,567 medicines** | Read-only memory-mapped all-India index (`<2.5 ms`): 30,271 MoHFW hospitals (867 bad GPS fixed) + **154 Special-Network hospitals** (65 Railways, 47 ESIC, 29 CGHS/ECHS, 13 WB Swasthya Sathi) + **356 `myScheme.gov.in` health/welfare schemes** + 19,352 geocoded India Post PINs + 2,474 PMBI Jan Aushadhi SKUs |
+| `data/schemes.json` | **57** | **100% of all 36 States & UTs** + Central/Occupation schemes (`PM-JAY`, universal 70+ `Ayushman Vay Vandana`, `RELHS Railways`, `ESIC`, `CGHS/ECHS`, `Ayushman CAPF`, `RBSK`, `NTEP Ni-kshay`, `NPRD Rare Diseases`, `JSSK`, `PMNDP`, `RAN`, `PMNRF`, `HMDG`, `BOCW`, **4 Verified NGO/Medical Trusts** + `Crowdfunding`) |
 | `data/procedures.json` | **57** | PM-JAY HBP 2022 package ranges (45 inpatient + 12 diagnostics) across Cardiology, Oncology, Orthopaedics, Nephrology, Neurology, Ophthalmology, OB-GYN & General Surgery + package inclusions & double-billing rules |
 | `data/medicines.json` | **93** | Curated essential chronic/acute generics with brand aliases, Jan Aushadhi MRP, AMRIT Pharmacy eligibility & 5 NPPA-capped implants (stents/knee implants) |
-| `data/hospitals.json` | **50** | Geo-tagged (`lat`/`lng`) verified Govt, Regional Cancer Centre & Charitable Trust hospitals across KA/MH/GJ hubs with AMRIT & Jan Aushadhi counter flags |
+| `data/hospitals.json` | **50** | Geo-tagged (`lat`/`lng`) verified Govt, Regional Cancer Centre & Charitable Trust hubs with AMRIT & Jan Aushadhi counter flags |
 | `data/playbooks.json` | **4** | Hospital desk counter-scripts, written denial rights, and state SHA / Charity Commissioner escalation helplines |
-| `data/sources.json` | **19** | Official `.gov.in` / `.nic.in` regulator & scheme domain allowlist powering staleness & live verification guardrails |
+| `data/sources.json` | **55** | Official `.gov.in` / `.nic.in` regulator & scheme domain allowlist powering staleness & live verification guardrails |
 
 ---
 

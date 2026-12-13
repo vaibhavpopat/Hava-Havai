@@ -177,7 +177,7 @@ _EXCLUDED_TITLE_RE = re.compile(
     r"\b(soil\s+health|pregnant\s+animal|livestock|cattle|poultry|veterinary|fodder|crop|"
     r"medical\s+and\s+engineering|medical,?\s*engineering|mbbs|medical\s+graduate|"
     r"medical\s+post\s+graduate|coaching|scholarship|hostel|educational\s+instrument|"
-    r"education\s+loan|adarsh\s+gram)\b",
+    r"education\s+loan|adarsh\s+gram|maternity\s+loan|cooperative\s+banks?)\b",
     re.IGNORECASE,
 )
 
@@ -185,7 +185,8 @@ _EXCLUDED_TITLE_RE = re.compile(
 def is_genuine_human_health_scheme(rec: Dict[str, Any]) -> bool:
     cats_low = rec["categories_text"].lower()
     name_low = rec["name"].lower()
-    if _EXCLUDED_TITLE_RE.search(name_low):
+    slug_low = str(rec.get("slug") or "").lower()
+    if slug_low == "dccbfml" or _EXCLUDED_TITLE_RE.search(name_low):
         return False
     # 1. Always keep official myScheme "Health & Wellness" schemes
     if "health & wellness" in cats_low:

@@ -51,6 +51,7 @@ from app.services.llm_gemini import (
     generate_intake_reply,
     generate_non_navigation_reply,
     is_gemini_rate_limit_error,
+    is_gemini_transient_error,
     parse_request,
     search_live_gov_policy_gemini,
     translate_welcome_kit_gemini,
@@ -470,9 +471,10 @@ def run_turn(
             lng=lng,
         )
     except Exception as exc:
-        if is_gemini_rate_limit_error(exc):
+        if is_gemini_rate_limit_error(exc) or is_gemini_transient_error(exc):
             logger.warning(
-                "Gemini 429 rate limit reached for %s; serving verified deterministic KB fallback.",
+                "Gemini transient/rate-limit error (%s) for %s; serving verified deterministic KB fallback.",
+                type(exc).__name__,
                 phone,
             )
             return _build_deterministic_rate_limit_fallback(
@@ -1948,24 +1950,97 @@ _FALLBACK_CITY_STATE_HINTS: Tuple[Tuple[str, str, Optional[str]], ...] = (
     ("मुंबई", "Maharashtra", "Mumbai"),
     ("nagpur", "Maharashtra", "Nagpur"),
     ("नागपुर", "Maharashtra", "Nagpur"),
-    ("maharashtra", "Maharashtra", None),
+    ("nashik", "Maharashtra", "Nashik"),
+    ("thane", "Maharashtra", "Thane"),
     ("महाराष्ट्र", "Maharashtra", None),
     ("ahmedabad", "Gujarat", "Ahmedabad"),
     ("अहमदाबाद", "Gujarat", "Ahmedabad"),
     ("અમદાવાદ", "Gujarat", "Ahmedabad"),
     ("surat", "Gujarat", "Surat"),
+    ("vadodara", "Gujarat", "Vadodara"),
     ("rajkot", "Gujarat", "Rajkot"),
-    ("gujarat", "Gujarat", None),
     ("ગુજરાત", "Gujarat", None),
     ("bengaluru", "Karnataka", "Bengaluru"),
     ("bangalore", "Karnataka", "Bengaluru"),
     ("ಬೆಂಗಳೂರಿ", "Karnataka", "Bengaluru"),
     ("mysuru", "Karnataka", "Mysuru"),
-    ("karnataka", "Karnataka", None),
+    ("mysore", "Karnataka", "Mysuru"),
+    ("hubli", "Karnataka", "Hubli-Dharwad"),
+    ("mangaluru", "Karnataka", "Mangaluru"),
     ("ಕರ್ನಾಟಕ", "Karnataka", None),
-    ("uttar pradesh", "Uttar Pradesh", None),
+    ("jaipur", "Rajasthan", "Jaipur"),
+    ("जयपुर", "Rajasthan", "Jaipur"),
+    ("jodhpur", "Rajasthan", "Jodhpur"),
+    ("udaipur", "Rajasthan", "Udaipur"),
+    ("kota", "Rajasthan", "Kota"),
+    ("indore", "Madhya Pradesh", "Indore"),
+    ("इंदौर", "Madhya Pradesh", "Indore"),
+    ("bhopal", "Madhya Pradesh", "Bhopal"),
+    ("भोपाल", "Madhya Pradesh", "Bhopal"),
+    ("gwalior", "Madhya Pradesh", "Gwalior"),
+    ("jabalpur", "Madhya Pradesh", "Jabalpur"),
+    ("patna", "Bihar", "Patna"),
+    ("पटना", "Bihar", "Patna"),
+    ("gaya", "Bihar", "Gaya"),
+    ("muzaffarpur", "Bihar", "Muzaffarpur"),
     ("lucknow", "Uttar Pradesh", "Lucknow"),
+    ("लखनऊ", "Uttar Pradesh", "Lucknow"),
+    ("varanasi", "Uttar Pradesh", "Varanasi"),
+    ("kanpur", "Uttar Pradesh", "Kanpur"),
+    ("agra", "Uttar Pradesh", "Agra"),
+    ("prayagraj", "Uttar Pradesh", "Prayagraj"),
+    ("noida", "Uttar Pradesh", "Gautam Buddha Nagar"),
+    ("ranchi", "Jharkhand", "Ranchi"),
+    ("रांची", "Jharkhand", "Ranchi"),
+    ("jamshedpur", "Jharkhand", "East Singhbhum"),
+    ("dhanbad", "Jharkhand", "Dhanbad"),
+    ("kolkata", "West Bengal", "Kolkata"),
+    ("कोलकाता", "West Bengal", "Kolkata"),
+    ("howrah", "West Bengal", "Howrah"),
+    ("siliguri", "West Bengal", "Darjeeling"),
+    ("chennai", "Tamil Nadu", "Chennai"),
+    ("coimbatore", "Tamil Nadu", "Coimbatore"),
+    ("madurai", "Tamil Nadu", "Madurai"),
+    ("hyderabad", "Telangana", "Hyderabad"),
+    ("warangal", "Telangana", "Warangal"),
+    ("visakhapatnam", "Andhra Pradesh", "Visakhapatnam"),
+    ("vijayawada", "Andhra Pradesh", "Krishna"),
+    ("tirupati", "Andhra Pradesh", "Tirupati"),
+    ("bhubaneswar", "Odisha", "Khordha"),
+    ("cuttack", "Odisha", "Cuttack"),
+    ("guwahati", "Assam", "Kamrup Metropolitan"),
+    ("thiruvananthapuram", "Kerala", "Thiruvananthapuram"),
+    ("kochi", "Kerala", "Ernakulam"),
+    ("kozhikode", "Kerala", "Kozhikode"),
+    ("ludhiana", "Punjab", "Ludhiana"),
+    ("amritsar", "Punjab", "Amritsar"),
+    ("jalandhar", "Punjab", "Jalandhar"),
+    ("gurugram", "Haryana", "Gurugram"),
+    ("gurgaon", "Haryana", "Gurugram"),
+    ("faridabad", "Haryana", "Faridabad"),
+    ("rohtak", "Haryana", "Rohtak"),
+    ("raipur", "Chhattisgarh", "Raipur"),
+    ("bilaspur", "Chhattisgarh", "Bilaspur"),
+    ("dehradun", "Uttarakhand", "Dehradun"),
+    ("haldwani", "Uttarakhand", "Nainital"),
+    ("shimla", "Himachal Pradesh", "Shimla"),
+    ("srinagar", "Jammu and Kashmir", "Srinagar"),
+    ("jammu", "Jammu and Kashmir", "Jammu"),
+    ("leh", "Ladakh", "Leh"),
+    ("panaji", "Goa", "North Goa"),
+    ("chandigarh", "Chandigarh", "Chandigarh"),
+    ("new delhi", "Delhi", "New Delhi"),
     ("delhi", "Delhi", "New Delhi"),
+    ("imphal", "Manipur", "Imphal West"),
+    ("shillong", "Meghalaya", "East Khasi Hills"),
+    ("agartala", "Tripura", "West Tripura"),
+    ("aizawl", "Mizoram", "Aizawl"),
+    ("kohima", "Nagaland", "Kohima"),
+    ("itanagar", "Arunachal Pradesh", "Papum Pare"),
+    ("gangtok", "Sikkim", "East Sikkim"),
+    ("puducherry", "Puducherry", "Puducherry"),
+    ("pondicherry", "Puducherry", "Puducherry"),
+    ("port blair", "Andaman and Nicobar Islands", "South Andaman"),
 )
 
 _FALLBACK_PROC_HINTS: Tuple[Tuple[str, str], ...] = (
@@ -2183,10 +2258,17 @@ def _build_deterministic_rate_limit_fallback(
 
     for kw, st, dist in _FALLBACK_CITY_STATE_HINTS:
         if kw in q_low or kw in raw_query:
-            slots.setdefault("state", st)
-            if dist and not slots.get("district"):
+            slots["state"] = st
+            if dist:
                 slots["district"] = dist
             break
+
+    if not slots.get("state"):
+        for st in sorted(FOCUS_STATES, key=len, reverse=True):
+            st_low = st.lower()
+            if re.search(rf"\b{re.escape(st_low)}\b", q_low):
+                slots["state"] = st
+                break
 
     hinted_proc_id: Optional[str] = None
     for kw, pid in _FALLBACK_PROC_HINTS:

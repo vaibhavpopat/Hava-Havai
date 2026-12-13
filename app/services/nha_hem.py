@@ -237,15 +237,52 @@ def _normalize_hem_record(
     }
 
 
-def _rank_hem_hospital(h: Dict[str, Any], *, town_tokens: Optional[List[str]] = None) -> Tuple[int, int, int, str]:
+_NARROW_SPECIALTY_PENALTIES: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
+    (("psychiatr", "mental"), ("psych", "mental", "behav")),
+    (("dental", "dentist"), ("dent", "oral")),
+    (("eye", "netralaya", "ophthalm"), ("ophth", "eye", "cataract", "retina")),
+    (("maternity",), ("matern", "obstet", "gynae", "gynec", "deliver", "cesarean", "c-section")),
+    (("ayush", "homeopath", "unani", "ayurved"), ("ayush", "homeopath", "unani", "ayurved")),
+    (("tb sanit", "tuberculosis"), ("tb", "tubercul", "pulmon")),
+)
+
+
+def _rank_hem_hospital(
+    h: Dict[str, Any],
+    *,
+    town_tokens: Optional[List[str]] = None,
+    specialty: Optional[str] = None,
+) -> Tuple[int, int, int, str]:
     name_l = str(h.get("name") or "").lower()
     addr_l = str(h.get("address") or "").lower()
+    spec_l = (specialty or "").strip().lower()
     blob = f"{name_l} {addr_l}"
     town_pen = 0 if (town_tokens and any(t in blob for t in town_tokens)) else (1 if town_tokens else 0)
-    is_major = 0 if any(
+
+    is_narrow_mismatch = False
+    for fac_kws, allowed_spec_kws in _NARROW_SPECIALTY_PENALTIES:
+        if any(k in name_l for k in fac_kws):
+            if not (spec_l and any(sk in spec_l for sk in allowed_spec_kws)):
+                is_narrow_mismatch = True
+                break
+
+    if is_narrow_mismatch:
+        is_major = 4
+    elif "chc " in name_l or name_l.startswith("chc") or "community health" in name_l:
+        is_major = 3
+    elif "phc " in name_l or name_l.startswith("phc") or "uphc" in name_l or "primary health" in name_l:
+        is_major = 2
+    elif any(
         k in name_l
-        for k in ("gmc", "medical college", "aiims", "district hospital", "sub district", "civil hospital", "cancer", "multi", "heart")
-    ) else (2 if ("phc " in name_l or name_l.startswith("phc") or "uphc" in name_l) else 1)
+        for k in (
+            "gmc", "medical college", "aiims", "district hospital", "sub district",
+            "civil hospital", "cancer", "multi", "heart", "sadar hospital",
+            "general hospital", "super special", "rims", "igims", "pmch",
+        )
+    ):
+        is_major = 0
+    else:
+        is_major = 1
     is_gov = 0 if h.get("facility_type") == "Government" else 1
     return (town_pen, is_major, is_gov, name_l)
 
@@ -255,6 +292,7 @@ def search_hem_by_pincode(
     *,
     state_hint: Optional[str] = None,
     district_hint: Optional[str] = None,
+    specialty: Optional[str] = None,
     limit: int = 4,
 ) -> List[Dict[str, Any]]:
     """Live NHA HEM 2.0 search for active PM-JAY empanelled Govt + Private hospitals by 6-digit PIN."""
@@ -265,7 +303,9 @@ def search_hem_by_pincode(
     cache_key = f"pin:{pin}"
     cached = _cache_get(cache_key)
     if cached is not None:
-        return list(cached)[:limit]
+        active = list(cached)
+        active.sort(key=lambda h: _rank_hem_hospital(h, specialty=specialty))
+        return active[:limit]
 
     base_payload = {"facilityName": "", "pageNo": 1, "size": 10, "card": "hosp_type_code", "pincode": pin}
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -285,8 +325,8 @@ def search_hem_by_pincode(
         seen.add(key)
         active.append(norm)
 
-    active.sort(key=_rank_hem_hospital)
     _cache_set(cache_key, active)
+    active.sort(key=lambda h: _rank_hem_hospital(h, specialty=specialty))
     return active[:limit]
 
 
@@ -295,6 +335,7 @@ def search_hem_by_state_district(
     district: Optional[str],
     *,
     town_hint: Optional[str] = None,
+    specialty: Optional[str] = None,
     limit: int = 4,
 ) -> List[Dict[str, Any]]:
     """Live NHA HEM 2.0 search for active PM-JAY empanelled Govt + Private hospitals by State & District.
@@ -367,7 +408,10 @@ def search_hem_by_state_district(
             if t not in skip
         ][:4]
 
-    ranked = sorted(active, key=lambda h: _rank_hem_hospital(h, town_tokens=town_tokens or None))
+    ranked = sorted(
+        active,
+        key=lambda h: _rank_hem_hospital(h, town_tokens=town_tokens or None, specialty=specialty),
+    )
     return ranked[:limit]
 
 

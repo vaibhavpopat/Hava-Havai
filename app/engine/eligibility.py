@@ -604,12 +604,19 @@ def find_empanelled_hospitals(
                 pincode,
                 state_hint=state,
                 district_hint=district,
+                specialty=specialty,
                 limit=limit,
             )
             if live_hem_hits:
                 return live_hem_hits
         if state and district:
-            live_dist_hits = search_hem_by_state_district(state, district, town_hint=town_hint, limit=limit)
+            live_dist_hits = search_hem_by_state_district(
+                state,
+                district,
+                town_hint=town_hint,
+                specialty=specialty,
+                limit=limit,
+            )
             if live_dist_hits:
                 return live_dist_hits
 
@@ -902,7 +909,16 @@ def evaluate_eligibility(
             min_age = int(scheme.get("min_age", SENIOR_UNIVERSAL_AGE_MIN))
             if _is_age_70_plus(age, min_age=min_age):
                 reason = str(scheme.get("match_reason_template", "")).format(age=age)
-                enriched = _enrich_scheme(scheme, "ELIGIBLE_UNIVERSAL", reason)
+                if state_norm == "west bengal":
+                    status = "CHECK_ELIGIBILITY"
+                    reason = (
+                        f"{reason} Note: West Bengal has not implemented Central PM-JAY/Vay Vandana at hospitals "
+                        "inside West Bengal — use Swasthya Sathi inside WB; Vay Vandana is usable at empanelled "
+                        "hospitals in other states."
+                    ).strip()
+                else:
+                    status = "ELIGIBLE_UNIVERSAL"
+                enriched = _enrich_scheme(scheme, status, reason)
                 enriched["stacking_note"] = (
                     f"Stackable with: {', '.join(scheme.get('stackable_with', []))}. "
                     f"{scheme.get('exclusivity_note', '')}"
@@ -924,6 +940,17 @@ def evaluate_eligibility(
                         "at empanelled public & SAST network hospitals."
                     )
                     status = "LIKELY_ELIGIBLE"
+                elif (
+                    ration_card_type == "APL"
+                    and scheme.get("requires_bpl_or_ration") is True
+                    and sid != "ab_ark_karnataka"
+                    and not has_ayushman
+                ):
+                    reason = (
+                        f"{scheme['name']} primarily covers BPL/AAY/eligible ration categories (not general APL). "
+                        "Verify family eligibility on beneficiary.nha.gov.in or check 70+ Vay Vandana / state criteria."
+                    )
+                    status = "CHECK_ELIGIBILITY"
                 else:
                     reason = str(scheme.get("match_reason_template", "")).format(state=state)
                     status = "LIKELY_ELIGIBLE"

@@ -211,7 +211,12 @@ class GeminiAudioTranscript(BaseModel):
             "PM-JAY, MJPJAY, AB-ArK, PMJAY-MA, Jan Aushadhi verbatim). Empty string if silent/unintelligible."
         ),
     )
-    language_code: Literal["hi-IN", "kn-IN", "gu-IN", "mr-IN", "en-IN"] = Field(
+    language_code: Literal[
+        "en-IN", "hi-IN", "mr-IN", "kn-IN", "gu-IN",
+        "ta-IN", "te-IN", "bn-IN", "ml-IN", "pa-IN", "od-IN",
+        "as-IN", "ur-IN", "ne-IN", "kok-IN", "ks-IN", "sd-IN",
+        "sa-IN", "sat-IN", "mni-IN", "brx-IN", "mai-IN", "doi-IN",
+    ] = Field(
         default="hi-IN",
         description="Dominant spoken language of the audio clip.",
     )
@@ -291,12 +296,32 @@ def is_gemini_rate_limit_error(exc: Exception) -> bool:
     return "429" in msg or "RESOURCE_EXHAUSTED" in msg
 
 
-def _is_transient_gemini_error(exc: Exception) -> bool:
+def is_gemini_transient_error(exc: Exception) -> bool:
     msg = f"{type(exc).__name__} {exc}".upper()
     return any(
         code in msg
-        for code in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "TIMEOUT", "TIMED OUT")
+        for code in (
+            "429",
+            "500",
+            "502",
+            "503",
+            "504",
+            "RESOURCE_EXHAUSTED",
+            "UNAVAILABLE",
+            "DEADLINE_EXCEEDED",
+            "SERVERERROR",
+            "TIMEOUTERROR",
+            "CONNECTERROR",
+            "TIMEOUT",
+            "TIMED OUT",
+            "BAD_GATEWAY",
+            "GATEWAY_TIMEOUT",
+        )
     )
+
+
+def _is_transient_gemini_error(exc: Exception) -> bool:
+    return is_gemini_transient_error(exc)
 
 
 def _generate_with_model_fallback(
@@ -1200,7 +1225,12 @@ def _has_foreign_indic_script(text: str, lang_code: str) -> bool:
         ("\u0C00", "\u0C7F"), ("\u0C80", "\u0CFF"), ("\u0D00", "\u0D7F"),
     ]
     allowed = allowed_ranges.get(lang_code)
+    # Pan-Indic Danda (।) and Double Danda (॥) reside in the Devanagari Unicode block (\u0964, \u0965)
+    # but are standard sentence punctuation in Bengali, Assamese, Punjabi, Odia, and Manipuri.
+    pan_indic_danda_langs = {"bn-IN", "as-IN", "pa-IN", "od-IN", "mni-IN"}
     for ch in text:
+        if ch in ("\u0964", "\u0965") and lang_code in pan_indic_danda_langs:
+            continue
         for lo, hi in indic_ranges:
             if lo <= ch <= hi and (allowed is None or (lo, hi) != allowed):
                 return True

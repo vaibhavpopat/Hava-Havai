@@ -935,6 +935,12 @@ def generate_intake_reply(
         "Return ONLY valid DualReply JSON (voice_script max 280 chars plain spoken text, whatsapp_text 2-3 short lines)."
     )
 
+    reply_invite_hint = (
+        "Ask ONLY that single question and invite them to reply by voice or text (NEVER say 'tap a button below' — there are NO buttons for state)."
+        if next_slot_to_ask == "state"
+        else "Ask ONLY that single question and invite them to reply by voice or tap an age option below."
+    )
+
     user_prompt = f"""Target Language Code: {lang_code}
 Target Script Rule: {lang_instruction}
 
@@ -953,7 +959,7 @@ User's Latest Input:
 TASK (INTAKE STAGE — STRICT):
 1. Briefly acknowledge what the user just shared in 1 warm sentence (e.g., their father's procedure/quote or the state they just picked).
 2. {slot_question_hint}
-3. Ask ONLY that single question and invite them to tap a button below or reply by voice.
+3. {reply_invite_hint}
 4. NEVER mention any specific government health scheme names, coverage amounts, or list schemes yet!
 5. Keep voice_script under 280 characters (no markdown, no emojis, no URLs).
 6. Keep whatsapp_text ultra-clean (2-3 short lines, bold key phrase, no walls of text).

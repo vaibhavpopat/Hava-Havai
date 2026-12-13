@@ -1,88 +1,165 @@
-# Raahat — Voice-first Healthcare Cost, Scheme and Medicine Navigator
+<p align="center">
+  <img src="static/raahat_full_logo_blue_green.jpg" alt="Raahat Logo" width="260" />
+</p>
 
-> **Live Hosted App (Railway):** [https://raahat-healthcare-companion.up.railway.app/](https://raahat-healthcare-companion.up.railway.app/)  
-> **Live WhatsApp Companion :** [Chat on WhatsApp](https://wa.me/919730641996?text=Namaste%20Raahat%2C%20%E0%A4%A4%E0%A5%81%E0%A4%AE%20%E0%A4%AE%E0%A5%87%E0%A4%B0%E0%A5%80%20%E0%A4%95%E0%A5%88%E0%A4%B8%E0%A5%87%20%E0%A4%AE%E0%A4%A6%E0%A4%A6%20%E0%A4%95%E0%A4%B0%20%E0%A4%B8%E0%A4%95%E0%A4%A4%E0%A5%87%20%E0%A4%B9%E0%A5%8B%3F) · [Scannable QR Poster](https://raahat-healthcare-companion.up.railway.app/qr) · [Offline Cost & Hospital Auditor](https://raahat-healthcare-companion.up.railway.app/offline)  
-> *(Full live Sarvam Indic Voice + Gemini Vision OCR + WhatsApp + Zero-Key Auditor running in production)*
+<h1 align="center">Raahat — Care Shouldn't Cost a Family Its Savings</h1>
 
-Built for the **Scaler × Wispr Flow ("India Runs on Voice")** hackathon, **Raahat** is a voice-first WhatsApp & web companion in **23 Indian languages** (23 voice-in, 11 native voice-out) that helps Indian families audit hospital bills/quotes, navigate **413 government health & welfare schemes** across all **36 States & UTs** (including universal 70+ **Ayushman Vay Vandana**, Railways, ESIC, CGHS/ECHS, CAPF, maternity, disability, child surgery, TB/rare diseases & worker boards), find **live real-time empanelled hospitals** via NHA HEM 2.0 (with phone numbers & Google Maps), access **>₹5L relief** (RAN/CMRF, 4 verified NGO/Medical Trusts & 1-tap Milaap/Ketto crowdfunding drafts), and switch to **50–85% cheaper Jan Aushadhi / AMRIT** generic medicines — with a strict **zero medical advice** guardrail.
+<p align="center">
+  <strong>A voice-first WhatsApp &amp; web healthcare companion across 23 Indian languages.</strong><br/>
+  Built for the <strong>Scaler × Wispr Flow ("India Runs on Voice")</strong> Finale by <em>Team Hava Havai (Happy &amp; Vaibhav)</em>.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Languages-23%20Indian%20Languages-00ACA9?style=for-the-badge" alt="23 Indian Languages" />
+  <img src="https://img.shields.io/badge/Schemes-413%20(All%2036%20States%2FUTs)-013766?style=for-the-badge" alt="413 Schemes" />
+  <img src="https://img.shields.io/badge/Hospitals-30%2C475%20%2B%20Live%20NHA%20HEM%202.0-32A826?style=for-the-badge" alt="Live NHA HEM 2.0" />
+  <img src="https://img.shields.io/badge/Safety-Zero%20Medical%20Advice-D97706?style=for-the-badge" alt="Zero Medical Advice" />
+</p>
+
+<p align="center">
+  <a href="https://raahat-healthcare-companion.up.railway.app/"><strong>🌐 Try Live Voice Web App</strong></a> &nbsp;·&nbsp;
+  <a href="https://wa.me/919730641996?text=Namaste%20Raahat%2C%20%E0%A4%A4%E0%A5%81%E0%A4%AE%20%E0%A4%AE%E0%A5%87%E0%A4%B0%E0%A5%80%20%E0%A4%95%E0%A5%88%E0%A4%B8%E0%A5%87%20%E0%A4%AE%E0%A4%A6%E0%A4%A6%20%E0%A4%95%E0%A4%B0%20%E0%A4%B8%E0%A4%95%E0%A4%A4%E0%A5%87%20%E0%A4%B9%E0%A5%8B%3F"><strong>💬 Chat on WhatsApp</strong></a> &nbsp;·&nbsp;
+  <a href="https://raahat-healthcare-companion.up.railway.app/qr"><strong>📱 WhatsApp QR</strong></a> &nbsp;·&nbsp;
+  <a href="https://raahat-healthcare-companion.up.railway.app/offline"><strong>🧮 Zero-Key Offline Auditor</strong></a>
+</p>
 
 ---
 
-## 1-Command Docker Quick Start (Zero `.env` / Zero API Keys Required)
+## Why We Built Raahat
+
+Imagine standing outside a Tier-2 hospital billing desk holding a **₹3.5 lakh surgery estimate** for your father. You have 20 minutes before admission. You don't know if the bill is inflated, whether your state scheme or senior 70+ cover applies, which nearby hospital actually accepts Ayushman Bharat, or that the prescribed medicines cost **50–90% less** at a Jan Aushadhi store down the road.
+
+- **40 Crore+ Indians (30%+)** have **zero health insurance** *(NITI Aayog)*.
+- **₹4.06 Lakh Crore/year (42.7%)** of India's health spend is paid **straight from family pockets** *(MoHFW National Health Accounts 2023–24)*.
+- Only **10–12% of India speaks English**, while **50+ Crore (500M+) Indians already use WhatsApp** *(Meta)* and **98% of Indian internet users** use regional languages *(IAMAI-Kantar)*.
+
+Families don't need another English web portal or app download during a medical crisis. They need a **calm, honest voice companion right inside WhatsApp**.
+
+---
+
+## Try Raahat Right Now (Scan & Speak!)
+
+<table>
+  <tr>
+    <td width="220" align="center">
+      <img src="static/raahat_qr.png" alt="Scan to Chat with Raahat on WhatsApp" width="185" /><br/>
+      <strong>Scan to Chat on WhatsApp</strong><br/>
+      <code>+91 97306 41996</code>
+    </td>
+    <td>
+      <strong>Just send a voice note, text, or bill/prescription photo in any of 23 Indian languages:</strong>
+      <ul>
+        <li>🏥 <strong>Hospital Bills, Cover &amp; Live Hospitals:</strong> Audit quotes vs. PM-JAY/CGHS rates, check all <strong>36 State/UT schemes</strong> + Railways, ESIC, CGHS/ECHS &amp; CAPF, and find <strong>live NHA HEM 2.0</strong> Govt &amp; Private hospitals with real phone numbers &amp; Google Maps.</li>
+        <li>🤝 <strong>High-Bill Relief, NGOs &amp; Crowdfunding:</strong> Smart cover-aware gap check (never spams crowdfunding when your state scheme covers the bill!), RAN/CMRF, <strong>4 verified Medical Trusts</strong> (Tata Trusts, ICS, CanKids, Sri Sathya Sai) &amp; opt-in Milaap/Ketto drafts.</li>
+        <li>🤱 <strong>400+ Special Health &amp; Welfare Schemes:</strong> Maternity, disability &amp; assistive aids, universal 70+ seniors (Ayushman Vay Vandana), child surgery (RBSK), TB (₹1,000/mo Ni-kshay), rare diseases &amp; worker boards.</li>
+        <li>💊 <strong>Cheaper Medicines:</strong> Snap a prescription photo or speak medicine names to find <strong>50–85% cheaper</strong> Jan Aushadhi &amp; AMRIT Pharmacy generics.</li>
+      </ul>
+      <em>Every audit includes a clean <strong>Audio-First</strong> voice reply + a native tappable <strong>Open Action Card</strong> button (zero long URLs, zero PII!).</em>
+    </td>
+  </tr>
+</table>
+
+> [!IMPORTANT]
+> **Strict Safety Boundary:** Raahat helps with healthcare **costs, schemes, hospitals, and generic medicine prices** — it **never** provides medical diagnosis, prescriptions, or clinical treatment advice.
+
+---
+
+## End-to-End Voice-First Architecture
+
+<p align="center">
+  <img src="static/raahat_kb_architecture.jpg" alt="Raahat End-to-End Voice-First Healthcare Architecture" width="100%" />
+</p>
+
+**Why Raahat isn't an LLM wrapper:**
+- **Real-Time Govt API + Local Hybrid KB:** Queries live **NHA HEM 2.0** (`1,581` official NHA district codes) for active Govt & Private hospitals with verified contact phones & Maps — with a `3.5s` timeout fallback to our `<2.5 ms`, `₹0/query` local **SQLite + FTS5** database (`30,475` hospitals · `19,352` PINs · `2,567` medicines · `413` schemes).
+- **Deterministic Rules + `<1 ms` 4-Stage Claim Verifier:** Pricing benchmarks, non-stacking state/central scheme caps, under-70 ration-card intake, and cover-aware funding waterfalls run in pure Python — and our **Claim Verifier** inspects every reply *before* delivery to block unverified `₹` figures, fake helplines, untrusted URLs, or false empanelment claims.
+- **Audio-First Across 23 Indian Languages:** Sarvam `saaras:v4` (23 languages voice-in + Gemini Audio fallback) & `bulbul:v4-flash` / `bulbul:v3` (11 native voice-out languages + SHA-256 disk cache + graceful text fallback), delivering **Voice Note first** on WhatsApp & `/live` (with a collapsed text drawer on `/live`).
+
+---
+
+## Explore Under the Hood (Click to Expand)
+
+<details>
+<summary><strong>📊 Inside the Hybrid Knowledge Base (413 Schemes · 30,475 Hospitals · 2,567 Medicines · 55 Verified Sources)</strong></summary>
+
+<br/>
+
+Raahat runs a fast, memory-mapped **2-layer hybrid deterministic KB** (`<2.5 ms` indexed queries, `₹0` DB hosting). Every curated record carries `source_id`, `verified_date`, and `ttl_days`:
+
+| Store / Source | Records | What It Covers |
+|---|---|---|
+| **Live `NHA HEM 2.0` API** + `data/nha_districts.json` | **1,581 official NHA district codes (37 States/UTs)** | Real-time active Govt & Private PM-JAY empanelled hospitals by PIN, district, town, or hospital name — with verified phone & Maps (15-min cache, 3.5s timeout → SQLite fallback) |
+| **`data/kb.sqlite` (SQLite + FTS5)** | **30,475 hospitals · 356 Tier-2 schemes · 19,352 PINs · 2,567 medicines** | 30,271 MoHFW hospitals (867 corrupted GPS rows cleaned) + **154 Special-Network hospitals** (65 Railways, 47 ESIC, 29 CGHS/ECHS, 13 WB Swasthya Sathi) + **356 `myScheme.gov.in` welfare schemes** + 19,352 geocoded India Post PINs + 2,474 Jan Aushadhi SKUs |
+| **`data/schemes.json`** | **57 Tier-1 schemes** | **100% of all 36 States & UTs** + Central/Occupation schemes (`PM-JAY`, `Vay Vandana 70+`, `RELHS Railways`, `ESIC`, `CGHS/ECHS`, `Ayushman CAPF`, `RBSK`, `NTEP Ni-kshay`, `NPRD`, `JSSK`, `PMNDP`, `RAN`, `PMNRF`, `HMDG`, `BOCW`, **4 Verified NGO/Medical Trusts** + `Crowdfunding`) |
+| **`data/procedures.json`** | **57** | PM-JAY HBP 2022 package ranges (45 inpatient + 12 diagnostics) + package inclusions & double-billing rules |
+| **`data/medicines.json`** | **93** | Curated essential chronic/acute generics with brand aliases, Jan Aushadhi MRP, AMRIT Pharmacy flags & 5 NPPA-capped implants |
+| **`data/hospitals.json`** | **50** | Curated geo-tagged Govt, Regional Cancer Centre & Charitable Trust hubs with AMRIT & Jan Aushadhi counter flags |
+| **`data/playbooks.json`** | **4** | Hospital desk refusal counter-scripts, written denial rights, and official state SHA / grievance helplines |
+| **`data/sources.json`** | **55** | Official `.gov.in` / `.nic.in` & verified institutional source allowlist powering staleness & Claim Verifier guardrails |
+
+</details>
+
+<details>
+<summary><strong>🛡️ 4-Layer Fallbacks, 14-Day Memory & Automated Weekly Data Freshness</strong></summary>
+
+<br/>
+
+| Scenario | How Raahat Handles It Automatically |
+|---|---|
+| **Sarvam STT outage / quota limit** | Falls back automatically to **Gemini Audio transcription** (all 23 languages) |
+| **Sarvam TTS unavailable / 12 text-only langs** | Persistent **SHA-256 disk cache** + clean formatted text delivery (zero crash) |
+| **Gemini 503/504/429 spike** | Automatic primary → fallback model chain + deterministic 36-state offline fallback |
+| **Live NHA HEM 2.0 slow / down** | `3.5s` timeout → silent fallback to **30,475-hospital local SQLite + FTS5** |
+| **Hospitals de-empanelled / policies change** | Live HEM 2.0 (15m TTL) + **Weekly Sunday GitHub Actions Cron** ([`refresh-kb.yml`](.github/workflows/refresh-kb.yml) + [`refresh_kb.py`](scripts/refresh_kb.py)) with atomic staging build, Claim Verifier CI gate, human-reviewed PR, and user **Report Outdated Info (`/feedback`)** button on every Action Card |
+| **Multi-day hospital visits & privacy** | **14-day inactivity session memory** (tracks up to 3 parked family cases per phone); **zero PII stored** (never asks for Aadhaar, ABHA, or bank details) |
+
+</details>
+
+<details>
+<summary><strong>⚡ 1-Command Docker Quick Start (Zero API Keys Required) & Local Dev</strong></summary>
+
+<br/>
+
+No `.env` file or API keys are required to boot, run deterministic cost/scheme/hospital/medicine audits, inspect verified sources, or generate `/card/{token}` Mobile Action Cards (verified on every push via [`.github/workflows/docker-verify.yml`](.github/workflows/docker-verify.yml)):
 
 ```bash
 docker compose up --build
 ```
 
-Then open **[http://localhost:8000](http://localhost:8000)** in your browser.
+Then open **[http://localhost:8000](http://localhost:8000)**.
 
-No `.env` file or API keys are required to boot, run deterministic cost/scheme/hospital/medicine audits (**Instant Cost & Hospital Check**), inspect verified data sources, record local browser voice tests, or generate localized `/card/{token}` Mobile Action Cards. Every push to `main` is automatically verified against this exact zero-`.env` Docker Compose workflow in [`.github/workflows/docker-verify.yml`](.github/workflows/docker-verify.yml).
+To enable full live voice & AI locally, copy `.env.example` to `.env`, add `GEMINI_API_KEY` and `SARVAM_API_KEY`, and restart.
 
----
-
-## Zero-Key Local Mode vs. Full Live Mode (`.env` Keys Added)
-
-`GET /` automatically adapts to your environment (while explicit **`GET /offline`** and **`GET /live`** routes always work in both modes):
-- **Zero-Key Mode (`GEMINI_API_KEY` or `SARVAM_API_KEY` unset):** `GET /` serves the form-based Zero-Key Offline Auditor (`templates/index.html`) so evaluators immediately land on a 100%-working interactive screen.
-- **Full Live Mode (both `GEMINI_API_KEY` and `SARVAM_API_KEY` configured, e.g. Railway):** `GET /` serves the WhatsApp-style Voice-First Live Portal (`templates/live.html`) with waveform voice playback and a footer link to `/offline`.
-
-| Feature | Zero-Key Mode (`docker compose up`, no `.env`) | Full Live Mode (`GEMINI_API_KEY` + `SARVAM_API_KEY` + optional WhatsApp) |
-|---|---|---|
-| **Adaptive Home (`GET /`), Live Portal (`GET /live`), Offline Auditor (`GET /offline`) & Health (`GET /health`)** | `GET /` serves Offline Auditor (`200 OK`, `Deterministic KB: Ready`); `/live` & `/offline` both `200 OK` | `GET /` serves Voice-First Live Portal (`live.html`); `/offline` & `/live` both `200 OK` |
-| **Instant Cost & Hospital Check (`POST /api/offline-audit`)** | **100% Active** — 4 one-click presets + full custom form across all 57 PM-JAY procedures, 57 Tier-1 + 356 Tier-2 schemes, 2,567 medicines/implants, 30,475 hospitals, funding waterfall (incl. 4 NGO/Medical Trusts) & refusal scripts | **100% Active** |
-| **1-Screen Collapsible Mobile Action Cards (`GET /card/{token}`)** | **100% Active** — compact 1-screen mobile card with closed accordions, 3-field scheme summaries (Name, Cover Cap, Required Docs), tap-to-call helplines, printable A4 PDF & WhatsApp family share in all 5 languages | **100% Active** |
-| **Sources & Data Verification (`GET /api/kb-summary`)** | **100% Active** — live counts, `verified_date` & `ttl_days` across all 6 `data/*.json` files | **100% Active** |
-| **WhatsApp Scannable QR Page (`GET /qr`)** | **100% Active** — serves committed `static/raahat_qr.png` for `+91 97306 41996` (pre-filled Hindi greeting) with zero Meta API calls | **100% Active** |
-| **Talk to Raahat — Voice & Photo Input (`POST /api/web-turn`)** | Browser mic records & plays back locally + graceful `{key_missing: true}` notice (zero 500 errors) | **100% Active** — `ffmpeg` 16 kHz mono conversion → Sarvam STT → Gemini Vision/Chat → Bulbul TTS waveform playback + quick-reply buttons |
-| **WhatsApp Cloud API Webhook (`POST /webhook`)** | Ready (degrades safely when `WA_ACCESS_TOKEN` is unset) | **100% Active** — blue ticks, typing indicator, voice notes, native `location_request_message`, SQLite `wamid` dedupe |
-
-To activate live AI & voice locally, copy `.env.example` to `.env`, replace the placeholder values for `GEMINI_API_KEY` and `SARVAM_API_KEY` with your real keys (or export them in your shell), and restart `docker compose up`.
-
----
-
-## Hybrid Architecture
-
-| Layer | Engine / Model | Responsibility |
-|---|---|---|
-| **Deterministic Engine** | Pure Python + `data/kb.sqlite` + `data/*.json` (`audit.py`, `eligibility.py`, `crowdfunding.py`, `verifier.py`) | Ground-truth PM-JAY HBP 2022 cost benchmarks, non-stacking 36-state + occupation scheme eligibility (Railways/ESIC/CGHS/CAPF), `>₹5L` 4-tier waterfall (Cover → RAN/CMRF → 4 Medical Trusts/NGOs → Crowdfunding), 3-channel medicine savings, `<1 ms` 4-stage Claim Verifier |
-| **Live Real-Time NHA HEM 2.0** | `app/services/nha_hem.py` (`apisprod.nha.gov.in`, 1,581 official NHA district codes) | Real-time active Govt (`G`) + Private (`P`) PM-JAY empanelled hospitals by PIN, district, town, or hospital name with verified phone numbers & compact Maps links (15-min cache, 3.5s timeout → silent SQLite fallback) |
-| **Indic Voice (23 Languages)** | Sarvam AI `saaras:v4` (23-lang Voice-In + Gemini Audio fallback) + `bulbul:v4-flash` / `bulbul:v3` (11 native Voice-Out + SHA-256 disk cache + graceful text fallback) | Audio-first delivery on WhatsApp & `/live` (collapsed text drawer on `/live`) across all 22 Scheduled Indian Languages + English |
-| **Reasoning & Vision OCR** | Google Gemini (`gemini-3.5-flash-lite` parser + `gemini-4-hydrogen` vision/replies with automatic fallback chain) | Structured intent/slot routing, hospital bill & prescription OCR, grounded native-script replies with strict zero-medical-advice guardrails |
-| **State & Action Cards** | SQLite (`app/storage/sessions.py`) + stateless zlib URL codec (`card_codec.py`) | Per-sender serialized webhook locks, persistent `wamid` dedupe, **14-day multi-case session memory** (up to 3 parked cases/phone), and zero-PII shareable `/card/{token}` pages |
-
----
-
-## Knowledge Base Architecture & Provenance (`data/kb.sqlite` + `data/*.json`)
-
-![Raahat Knowledge Base Architecture](static/raahat_kb_architecture.jpg)
-
-Raahat uses a **15.7 MB 2-layer hybrid deterministic KB** (`<2.5 ms` indexed queries, `₹0` DB hosting) — every curated record is tagged with `source_id`, `verified_date`, and `ttl_days`, and refreshed via our automated weekly GitHub Actions PR workflow ([`.github/workflows/refresh-kb.yml`](.github/workflows/refresh-kb.yml) + [`scripts/refresh_kb.py`](scripts/refresh_kb.py)):
-
-| Store / File | Records | Coverage |
-|---|---|---|
-| Live `NHA HEM 2.0` API + `data/nha_districts.json` | **1,581 official NHA district codes (37 States/UTs)** | Real-time active Govt & Private PM-JAY empanelled hospitals by PIN, district, town, or hospital name — with verified contact phone & Maps link (15-min cache, 3.5s timeout → SQLite fallback) |
-| `data/kb.sqlite` (SQLite + FTS5) | **30,475 hospitals · 356 Tier-2 schemes · 19,352 PINs · 2,567 medicines** | Read-only memory-mapped all-India index (`<2.5 ms`): 30,271 MoHFW hospitals (867 bad GPS fixed) + **154 Special-Network hospitals** (65 Railways, 47 ESIC, 29 CGHS/ECHS, 13 WB Swasthya Sathi) + **356 `myScheme.gov.in` health/welfare schemes** + 19,352 geocoded India Post PINs + 2,474 PMBI Jan Aushadhi SKUs |
-| `data/schemes.json` | **57** | **100% of all 36 States & UTs** + Central/Occupation schemes (`PM-JAY`, universal 70+ `Ayushman Vay Vandana`, `RELHS Railways`, `ESIC`, `CGHS/ECHS`, `Ayushman CAPF`, `RBSK`, `NTEP Ni-kshay`, `NPRD Rare Diseases`, `JSSK`, `PMNDP`, `RAN`, `PMNRF`, `HMDG`, `BOCW`, **4 Verified NGO/Medical Trusts** + `Crowdfunding`) |
-| `data/procedures.json` | **57** | PM-JAY HBP 2022 package ranges (45 inpatient + 12 diagnostics) across Cardiology, Oncology, Orthopaedics, Nephrology, Neurology, Ophthalmology, OB-GYN & General Surgery + package inclusions & double-billing rules |
-| `data/medicines.json` | **93** | Curated essential chronic/acute generics with brand aliases, Jan Aushadhi MRP, AMRIT Pharmacy eligibility & 5 NPPA-capped implants (stents/knee implants) |
-| `data/hospitals.json` | **50** | Geo-tagged (`lat`/`lng`) verified Govt, Regional Cancer Centre & Charitable Trust hubs with AMRIT & Jan Aushadhi counter flags |
-| `data/playbooks.json` | **4** | Hospital desk counter-scripts, written denial rights, and state SHA / Charity Commissioner escalation helplines |
-| `data/sources.json` | **55** | Official `.gov.in` / `.nic.in` regulator & scheme domain allowlist powering staleness & live verification guardrails |
-
----
-
-## Local Python Dev & Verification
-
+**Local Python Dev & Verification:**
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-# Validate knowledge base schema, coordinates, & provenance
+# Validate all 6 KB JSONs (schema, coordinates, provenance)
 .venv/bin/python scripts/validate_kb.py
 
-# Simulate evaluator zero-.env / zero-API-key boot & smoke checks
-.venv/bin/python scripts/test_zero_key_boot.py
+# Run deterministic Claim Verifier (6/6) & Offline Engine Suite
+.venv/bin/python scripts/test_step4_claim_verifier.py
+.venv/bin/python scripts/test_engine_offline.py
 
-# Run local server
+# Start local server
 .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
+
+</details>
+
+<details>
+<summary><strong>🔌 Zero-Key Local Mode vs. Full Live Mode Comparison</strong></summary>
+
+<br/>
+
+`GET /` automatically adapts to your environment (while `/offline` and `/live` always work in both modes):
+
+| Feature | Zero-Key Mode (`docker compose up`, no `.env`) | Full Live Mode (`GEMINI_API_KEY` + `SARVAM_API_KEY` + WhatsApp) |
+|---|---|---|
+| **Home (`/`), Live Portal (`/live`), Offline Auditor (`/offline`)** | `GET /` serves Offline Auditor (`index.html`, `200 OK`) | `GET /` serves Voice-First Live Portal (`live.html`) with Audio-First player & collapsed text drawer |
+| **Instant Cost & Hospital Check (`POST /api/offline-audit`)** | **100% Active** — 413 schemes, 57 procedures, 2,567 medicines, 30,475 hospitals & refusal scripts | **100% Active** |
+| **Shareable Mobile Action Cards (`GET /card/{token}`)** | **100% Active** — compact mobile card, short 11-char tokens, tap-to-call helplines, printable PDF & WhatsApp share | **100% Active** + native WhatsApp `cta_url` button |
+| **Voice & Photo Chat (`POST /api/web-turn` & `POST /webhook`)** | Local mic playback + graceful `{key_missing: true}` notice | **100% Active** — 23-lang Sarvam STT → Gemini Vision/Chat → Claim Verifier → Audio-First Bulbul TTS |
+
+</details>

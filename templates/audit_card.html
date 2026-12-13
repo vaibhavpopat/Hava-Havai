@@ -581,6 +581,21 @@
             </div>
           </div>
 
+          <!-- Verified Medical Trusts & NGO Grants (Tata Trusts, ICS, CanKids, Sathya Sai Sanjeevani) -->
+          {% if cf.ngo_trust_grants %}
+          <div class="no-print rounded-xl bg-[#F8FAFC] border border-[#013766]/[0.08] p-3 space-y-1.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-[#013766]/55">Medical Trusts &amp; CSR/NGO Grants</div>
+            <div class="space-y-1">
+              {% for ngo in cf.ngo_trust_grants %}
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="text-[#012D56]"><strong class="text-[#013766]">{{ ngo.short_name or ngo.name }}</strong> — {{ ngo.focus }}</span>
+                <a href="{{ ngo.url }}" target="_blank" rel="noopener" class="text-[#007370] font-bold hover:underline shrink-0">Visit ↗</a>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
           <!-- Interactive Document Readiness Checklist -->
           {% if cf.checklist_items %}
           <div class="rounded-xl bg-[#F8FAFC] border border-[#013766]/[0.08] p-3 space-y-2">

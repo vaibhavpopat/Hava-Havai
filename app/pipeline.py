@@ -387,14 +387,34 @@ def _trim_on_sentence_boundary(text: str, max_chars: int = 580) -> str:
 
 
 def _format_crowdfunding_footer(crowdfunding_kit: Dict[str, Any], lang_code: str) -> str:
-    platforms = " / ".join(get_crowdfunding_platform_names(limit=2))
+    platforms = " / ".join(get_crowdfunding_platform_names(limit=3))
     header = get_section_header("fundraiser_draft", lang_code, platforms=platforms)
     story = _trim_on_sentence_boundary(crowdfunding_kit.get("english_story") or "", max_chars=580)
-    return (
-        f"\n\n{header}\n"
-        f"*{crowdfunding_kit['campaign_title']}*\n"
-        f"{story}"
+    plat_lines = "\n".join(
+        f"• {p.get('name') or p.get('short_name')}: {p.get('url')}"
+        for p in (crowdfunding_kit.get("recommended_platforms") or [])
+        if p.get("url")
     )
+    ngo_lines = "\n".join(
+        f"• {n.get('name')} ({n.get('focus')}): {n.get('url')}"
+        for n in (crowdfunding_kit.get("ngo_trust_grants") or [])
+        if n.get("url")
+    )
+    doc_lines = "\n".join(
+        f"• {d}" for d in (crowdfunding_kit.get("verification_checklist") or [])[:4]
+    )
+    parts = [
+        f"\n\n{header}",
+        f"*{crowdfunding_kit['campaign_title']}*",
+        story,
+    ]
+    if plat_lines:
+        parts.append(f"\n*Verified Crowdfunding Platforms:*\n{plat_lines}")
+    if ngo_lines:
+        parts.append(f"\n*Verified Medical Trusts & NGO Grants:*\n{ngo_lines}")
+    if doc_lines:
+        parts.append(f"\n*Documents Required to Get Listed:*\n{doc_lines}")
+    return "\n".join(parts)
 
 
 _UNREADABLE_PHOTO_COPY: Dict[str, Dict[str, str]] = {

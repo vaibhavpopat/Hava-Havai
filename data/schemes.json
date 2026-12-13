@@ -722,6 +722,32 @@
           "url": "https://www.impactguru.com/"
         }
       ],
+      "ngo_trust_grants": [
+        {
+          "name": "Tata Trusts — Individual Medical Grants",
+          "short_name": "Tata Trusts",
+          "focus": "Major treatments (cancer, cardiac, neuro, transplant) across India",
+          "url": "https://www.tatatrusts.org/"
+        },
+        {
+          "name": "Indian Cancer Society — Cancer Cure Fund",
+          "short_name": "Indian Cancer Society",
+          "focus": "Financial aid for underprivileged cancer patients at empanelled centres",
+          "url": "https://www.indiancancersociety.org/"
+        },
+        {
+          "name": "CanKids KidsCan",
+          "short_name": "CanKids",
+          "focus": "Treatment & financial support for children with cancer across India",
+          "url": "https://cankidsindia.org/"
+        },
+        {
+          "name": "Sri Sathya Sai Sanjeevani Hospitals",
+          "short_name": "Sathya Sai Sanjeevani",
+          "focus": "100% free pediatric/congenital heart surgeries (zero billing)",
+          "url": "https://srisathyasaisanjeevani.org/"
+        }
+      ],
       "verification_checklist": [
         "Hospital Cost Estimate on official hospital letterhead (signed & stamped)",
         "Doctor's diagnosis summary / admission note",

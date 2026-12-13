@@ -135,6 +135,7 @@ def build_crowdfunding_fallback_draft(
         "english_story": templates["english_story"].format(**fmt),
         "whatsapp_share_text": templates["whatsapp_share_text"].format(**fmt),
         "recommended_platforms": get_crowdfunding_platforms(),
+        "ngo_trust_grants": list(cf_scheme.get("ngo_trust_grants", [])),
         "verification_checklist": list(cf_scheme.get("verification_checklist", [])),
     }
     return sanitize_crowdfunding_kit(kit, doc_data=doc, slots=slots, audit_result=audit_result)

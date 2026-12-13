@@ -432,6 +432,9 @@ def enrich_card_for_display(card: Dict[str, Any]) -> Dict[str, Any]:
 
         # 2. Ensure recommended platforms (Milaap, Ketto, ImpactGuru) are always hydrated
         platforms_list = cf.get("recommended_platforms") or get_crowdfunding_platforms()
+        if not cf.get("ngo_trust_grants"):
+            from app.engine.eligibility import get_crowdfunding_scheme
+            cf["ngo_trust_grants"] = list(get_crowdfunding_scheme().get("ngo_trust_grants", []))
 
         # 3. Build 1-tap WhatsApp appeal share URL
         wa_appeal = sanitize_crowdfunding_text(

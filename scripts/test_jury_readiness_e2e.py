@@ -786,8 +786,8 @@ def main() -> None:
                     try:
                         out = run_turn(
                             phone=phone,
-                            user_text=turn.user_text,
-                            lang_hint=turn.lang_hint,
+                            user_query=turn.user_text,
+                            lang_code=turn.lang_hint,
                             image_bytes=img_bytes,
                             image_mime=img_mime,
                             store=store,

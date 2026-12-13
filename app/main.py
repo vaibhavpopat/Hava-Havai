@@ -27,6 +27,7 @@ from app.services.sarvam import (
 from app.services.whatsapp import (
     wa_download_media,
     wa_mark_read_and_typing,
+    wa_send_cta_url,
     wa_send_interactive_buttons,
     wa_send_location_request,
     wa_send_text,
@@ -344,7 +345,16 @@ async def _send_reply_bundle(
             return
 
         mcq = result.get("interactive_mcq")
-        wa_text = format_whatsapp_reply(result["whatsapp_text"])
+        raw_wa = result["whatsapp_text"]
+        card_url = result.get("card_url") or ""
+        has_public_card = isinstance(card_url, str) and card_url.startswith("http")
+
+        if has_public_card:
+            import re as _re
+            raw_wa = _re.sub(r"\n*📊[^\n]*\n+https?://\S+/card/\S+", "", raw_wa, flags=_re.IGNORECASE)
+            raw_wa = _re.sub(r"\n*https?://\S+/card/\S+", "", raw_wa, flags=_re.IGNORECASE).strip()
+
+        wa_text = format_whatsapp_reply(raw_wa)
 
         # During INTAKE (no card URL, short question), send a single clean interactive bubble with buttons
         if mcq and mcq.get("buttons") and mcq.get("embed_body") and len(wa_text) <= 950:
@@ -356,7 +366,29 @@ async def _send_reply_bundle(
             )
             return
 
+        cta_labels = {
+            "hi-IN": "एक्शन कार्ड खोलें",
+            "mr-IN": "ॲक्शन कार्ड उघडा",
+            "kn-IN": "ಆಕ್ಷನ್ ಕಾರ್ಡ್",
+            "gu-IN": "ઍક્શન કાર્ડ ખોલો",
+        }
+        cta_label = cta_labels.get(result.get("lang_code") or "", "Open Action Card")
+
+        # When there's an Action Card URL, attach it as a native tappable WhatsApp CTA URL button (no raw URL wall!)
+        if has_public_card and not (mcq and mcq.get("buttons")) and len(wa_text) <= 950:
+            await wa_send_cta_url(sender, wa_text, cta_label, card_url, settings_obj)
+            return
+
         await wa_send_text(sender, wa_text, settings_obj)
+
+        if has_public_card:
+            await wa_send_cta_url(
+                sender,
+                "📊 Tap below to open your full cost audit & shareable Action Card:",
+                cta_label,
+                card_url,
+                settings_obj,
+            )
 
         if mcq and mcq.get("buttons"):
             await wa_send_interactive_buttons(

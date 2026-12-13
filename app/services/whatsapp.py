@@ -154,6 +154,53 @@ async def wa_send_interactive_buttons(
         )
 
 
+async def wa_send_cta_url(
+    to: str,
+    body_text: str,
+    display_text: str,
+    url: str,
+    settings: Optional[Settings] = None,
+) -> bool:
+    """Sends a native WhatsApp Call-to-Action URL button (hides raw URL behind a clean tappable button).
+    Falls back to plain text with the short URL if Meta rejects the cta_url payload."""
+    s = settings or get_settings()
+    headers = _auth_headers(s)
+    payload = {
+        "messaging_product": "whatsapp",
+        "to": to,
+        "type": "interactive",
+        "interactive": {
+            "type": "cta_url",
+            "body": {"text": body_text[:1024]},
+            "action": {
+                "name": "cta_url",
+                "parameters": {
+                    "display_text": (display_text or "Open Action Card")[:20],
+                    "url": url,
+                },
+            },
+        },
+    }
+    client = _get_wa_client()
+    try:
+        resp = await client.post(
+            f"{s.wa_graph_base}/{s.wa_phone_number_id}/messages",
+            headers=headers,
+            json=payload,
+        )
+        if resp.status_code < 400:
+            return True
+        logger.warning(
+            "WhatsApp cta_url failed (%s): %s — falling back to short URL text",
+            resp.status_code,
+            resp.text[:300],
+        )
+    except Exception as exc:
+        logger.warning("WhatsApp cta_url exception: %s — falling back to short URL text", exc)
+    await wa_send_text(to, f"{body_text}\n\n{url}", s)
+    return False
+
+
 async def wa_send_location_request(
     to: str,
     body_text: str,

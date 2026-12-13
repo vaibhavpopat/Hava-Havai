@@ -1827,7 +1827,10 @@ def _run_turn_core(
             "freshness_summary": freshness_summary,
             "spoken_reply": reply_pair["voice_script"],
         }
-        card_token = encode_card_token(card_payload)
+        try:
+            card_token = store.save_audit_card(phone, card_payload)
+        except Exception:
+            card_token = encode_card_token(card_payload)
         card_url = (
             f"{settings.public_base_url}/card/{card_token}"
             if settings.public_base_url
@@ -2330,12 +2333,17 @@ def _build_deterministic_rate_limit_fallback(
                 "slots": slots,
             }
             try:
-                card_token = encode_card_token(card_payload)
+                card_token = store.save_audit_card(phone, card_payload)
                 base_url = (settings.public_base_url or "").rstrip("/")
                 card_url = f"{base_url}/card/{card_token}" if base_url else f"/card/{card_token}"
             except Exception:
-                card_token = None
-                card_url = None
+                try:
+                    card_token = encode_card_token(card_payload)
+                    base_url = (settings.public_base_url or "").rstrip("/")
+                    card_url = f"{base_url}/card/{card_token}" if base_url else f"/card/{card_token}"
+                except Exception:
+                    card_token = None
+                    card_url = None
     elif slots.get("state") or slots.get("age") is not None:
         eligibility_result = evaluate_eligibility(slots, {}, sess.get("doc"))
 

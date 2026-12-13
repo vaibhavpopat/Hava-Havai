@@ -24,7 +24,18 @@ from app.config import DATA_DIR, Settings
 
 logger = logging.getLogger(__name__)
 
-SUPPORTED_LANGS = {"hi-IN", "kn-IN", "gu-IN", "mr-IN", "en-IN"}
+# All 23 Sarvam Saaras v4 languages (all 22 Scheduled Indian Languages + English)
+SUPPORTED_LANGS = {
+    "en-IN", "hi-IN", "mr-IN", "kn-IN", "gu-IN",
+    "ta-IN", "te-IN", "bn-IN", "ml-IN", "pa-IN", "od-IN",
+    "as-IN", "ur-IN", "ne-IN", "kok-IN", "ks-IN", "sd-IN",
+    "sa-IN", "sat-IN", "mni-IN", "brx-IN", "mai-IN", "doi-IN",
+}
+
+# 11 languages supported by Sarvam Bulbul TTS (5 tuned v4-flash personas + 6 v3 voices)
+TTS_V4_FLASH_LANGS = {"hi-IN", "kn-IN", "gu-IN", "mr-IN", "en-IN"}
+TTS_V3_LANGS = {"ta-IN", "te-IN", "bn-IN", "ml-IN", "pa-IN", "od-IN"}
+TTS_SUPPORTED_LANGS = TTS_V4_FLASH_LANGS | TTS_V3_LANGS
 SARVAM_MAX_KEYTERMS = 50
 TTS_CACHE_DIR: Path = DATA_DIR / "tts_cache"
 
@@ -94,21 +105,46 @@ def _build_medical_keyterms(max_terms: int = SARVAM_MAX_KEYTERMS) -> List[str]:
 
 MEDICAL_KEYTERMS: List[str] = _build_medical_keyterms()
 
-# Native medical/conversational Bulbul v4 Flash voices per target language
+# Native medical/conversational Bulbul voices per target language
 SPEAKERS_BY_LANG: Dict[str, str] = {
     "hi-IN": "ritu_hi_medical",
     "kn-IN": "chaitra_kn_conversation",
     "gu-IN": "pooja_gu_conversational",
     "mr-IN": "ishita_mr_conversational",
     "en-IN": "ritu_en_medical",
+    # Bulbul v3 verified speakers for the 6 additional TTS languages
+    "ta-IN": "priya",
+    "te-IN": "priya",
+    "bn-IN": "priya",
+    "ml-IN": "priya",
+    "pa-IN": "priya",
+    "od-IN": "priya",
 }
 
 LANGUAGE_DISPLAY_NAMES: Dict[str, str] = {
+    "en-IN": "Indian English (Latin script ONLY)",
     "hi-IN": "Hindi (Devanagari script — हिंदी)",
+    "mr-IN": "Marathi (Devanagari script — मराठी)",
     "kn-IN": "Kannada (Kannada script — ಕನ್ನಡ)",
     "gu-IN": "Gujarati (Gujarati script — ગુજરાતી)",
-    "mr-IN": "Marathi (Devanagari script — मराठी)",
-    "en-IN": "Indian English (Latin script ONLY)",
+    "ta-IN": "Tamil (Tamil script — தமிழ்)",
+    "te-IN": "Telugu (Telugu script — తెలుగు)",
+    "bn-IN": "Bengali (Bengali script — বাংলা)",
+    "ml-IN": "Malayalam (Malayalam script — മലയാളം)",
+    "pa-IN": "Punjabi (Gurmukhi script — ਪੰਜਾਬੀ)",
+    "od-IN": "Odia (Odia script — ଓଡ଼ିଆ)",
+    "as-IN": "Assamese (Assamese script — অসমীয়া)",
+    "ur-IN": "Urdu (Urdu script — اردو)",
+    "ne-IN": "Nepali (Devanagari script — नेपाली)",
+    "kok-IN": "Konkani (Devanagari script — कोंकणी)",
+    "ks-IN": "Kashmiri (کٲشُر / Devanagari)",
+    "sd-IN": "Sindhi (सिंधी / سنڌي)",
+    "sa-IN": "Sanskrit (Devanagari script — संस्कृतम्)",
+    "sat-IN": "Santali (Ol Chiki / Devanagari — ᱥᱟᱱᱛᱟᱲᱤ)",
+    "mni-IN": "Manipuri (Meitei Mayek / Bengali — মৈতৈলোন্)",
+    "brx-IN": "Bodo (Devanagari script — बड़ो)",
+    "mai-IN": "Maithili (Devanagari script — मैथिली)",
+    "doi-IN": "Dogri (Devanagari script — डोगरी)",
 }
 
 
@@ -151,6 +187,12 @@ _RAAHAT_PHONETIC_BY_LANG: Dict[str, str] = {
     "mr-IN": "राहत",
     "kn-IN": "ರಾಹತ್",
     "gu-IN": "રાહત",
+    "ta-IN": "ராஹத்",
+    "te-IN": "రాహత్",
+    "bn-IN": "রাহত",
+    "ml-IN": "റാഹത്",
+    "pa-IN": "ਰਾਹਤ",
+    "od-IN": "ରାହତ",
 }
 
 
@@ -337,13 +379,19 @@ def sarvam_tts_sync(
         return None
 
     target_lang = lang_code if lang_code in SUPPORTED_LANGS else "hi-IN"
+    if target_lang not in TTS_SUPPORTED_LANGS:
+        logger.info(
+            "Language %s is supported for STT + native text reply (23-language set) but has no Bulbul TTS voice yet; delivering text-only.",
+            target_lang,
+        )
+        return None
     clean_text = clean_spoken_for_tts(text, lang_code=target_lang, max_chars=345)
     if not clean_text:
         logger.warning("clean_spoken_for_tts produced empty text from input: %r", (text or "")[:120])
         return None
 
     speaker = speaker_override or get_speaker_for_lang(target_lang, settings)
-    model = settings.sarvam_tts_model
+    model = "bulbul:v3" if target_lang in TTS_V3_LANGS else settings.sarvam_tts_model
     cache_root = cache_dir if cache_dir is not None else TTS_CACHE_DIR
     cache_key = build_tts_cache_key(clean_text, target_lang, speaker, model)
     cache_path = cache_root / f"{cache_key}.ogg"

@@ -11,6 +11,7 @@ from app.config import DATA_DIR
 from app.engine.freshness import check_freshness, get_allowed_gov_source_domains
 from app.engine.kb_store import (
     find_directory_hospitals_kb,
+    find_special_network_hospitals_kb,
     resolve_pincode_coords_kb,
     resolve_pincode_kb,
 )
@@ -453,11 +454,37 @@ def find_empanelled_hospitals(
     town_hint: Optional[str] = None,
     ran_triggered: bool = False,
     pharmacy_only: bool = False,
+    occupation_group: Optional[str] = None,
     lat: Optional[float] = None,
     lng: Optional[float] = None,
 ) -> List[Dict[str, Any]]:
-    """Finds verified empanelled hospitals prioritized by Haversine GPS distance when (lat, lng)
-    are available, or by district/state, specialty, and Govt/RCC access otherwise."""
+    """Finds verified empanelled hospitals prioritized by special scheme network (Railways/ESIC/CGHS-ECHS/WB Swasthya Sathi)
+    when applicable, or by Haversine GPS distance / district-state / live NHA HEM 2.0 otherwise."""
+    # Special-network routing: return actual Railway, ESIC, CGHS/ECHS, or WB Swasthya Sathi hospitals
+    # instead of mixing them up with PM-JAY hospitals.
+    if not pharmacy_only:
+        occ = (occupation_group or "").strip().lower()
+        st_l = (state or "").strip().lower()
+        special_net: Optional[str] = None
+        if occ == "railways":
+            special_net = "railways"
+        elif occ == "salaried_esic":
+            special_net = "esic"
+        elif occ == "govt_defence":
+            special_net = "cghs_echs"
+        elif st_l == "west bengal":
+            special_net = "swasthya_sathi"
+        if special_net:
+            net_hits = find_special_network_hospitals_kb(
+                special_net,
+                state=state,
+                district=district,
+                town_hint=town_hint,
+                limit=limit,
+            )
+            if net_hits:
+                return net_hits
+
     spec_norm = (specialty or "").strip().lower()
     is_oncology = "oncology" in spec_norm or "cancer" in spec_norm
 
@@ -996,6 +1023,7 @@ def evaluate_eligibility(
         specialty=specialty,
         limit=3,
         ran_triggered=ran_triggered,
+        occupation_group=occupation_group,
         lat=lat,
         lng=lng,
     )

@@ -2021,6 +2021,26 @@ def _infer_script_lang(
         return "gu-IN"
     if re.search(r"[\u0C80-\u0CFF]", t):
         return "kn-IN"
+    if re.search(r"[\u0B80-\u0BFF]", t):
+        return "ta-IN"
+    if re.search(r"[\u0C00-\u0C7F]", t):
+        return "te-IN"
+    if re.search(r"[\u0D00-\u0D7F]", t):
+        return "ml-IN"
+    if re.search(r"[\u0A00-\u0A7F]", t):
+        return "pa-IN"
+    if re.search(r"[\u0B00-\u0B7F]", t):
+        return "od-IN"
+    if re.search(r"[\u0980-\u09FF]", t):
+        if any(ch in t for ch in ("ৰ", "ৱ")):
+            return "as-IN"
+        return "bn-IN"
+    if re.search(r"[\u0600-\u06FF]", t):
+        return "ur-IN"
+    if re.search(r"[\u1C50-\u1C7F]", t):
+        return "sat-IN"
+    if re.search(r"[\uABC0-\uABFF]", t):
+        return "mni-IN"
     if re.search(r"[\u0900-\u097F]", t):
         if any(w in t for w in ("आहे", "माझ्या", "पुण्यात", "आईचे", "सांगितले", "साठी", "करा")):
             return "mr-IN"

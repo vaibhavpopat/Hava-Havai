@@ -51,6 +51,10 @@
     .message { max-width:88%; align-self:flex-start; background:#fff; color:#2b4356; padding:13px 15px; border-radius:5px 15px 15px 15px; box-shadow:0 2px 5px rgba(30,60,70,.04); font-size:14px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
     .message.user { align-self:flex-end; background:#e2f4df; border-radius:15px 5px 15px 15px; color:#163f35; }
     .message .time { display:block; color:#91a0a9; font-size:9px; text-align:right; margin-top:5px; }
+    .message.welcome-rich { white-space:normal; }
+    .welcome-list { margin:8px 0 8px; padding-left:0; list-style:none; display:flex; flex-direction:column; gap:6px; font-size:13px; line-height:1.5; }
+    .welcome-list li { display:flex; gap:7px; align-items:flex-start; }
+    .welcome-list li strong { color:var(--navy); }
     .message .transcript { color:#718493; font-size:11px; border-bottom:1px solid #eef1f2; margin-bottom:8px; padding-bottom:7px; }
     .message a.card-link { display:inline-flex; margin-top:10px; color:#fff; background:var(--green); border-radius:8px; padding:8px 10px; font-size:11px; font-weight:800; text-decoration:none; }
     .quick-options { display:flex; flex-direction:column; gap:6px; margin-top:10px; padding-top:9px; border-top:1px solid #edf1f1; }
@@ -122,9 +126,9 @@
       <div class="hero-copy-wrap">
         <div class="eyebrow"><span class="live-dot"></span> A healthcare cost guide for India</div>
         <h1 id="hero-title">Care shouldn't cost a family its savings.</h1>
-        <p class="hero-copy">Raahat helps families make sense of hospital costs, government health schemes, affordable medicines, and what to do next. Ask in your own words, by text, voice, or a photo.</p>
+        <p class="hero-copy">From hospital bills and generic medicines to 400+ Indian health &amp; wellness schemes — across all 36 States/UTs, Railways, ESIC, CGHS, maternity, disability, and worker care. Ask by text, voice, or photo.</p>
         <div class="language-row" aria-label="Supported languages">
-          <span>हिन्दी</span><span class="lang-sep">·</span><span>मराठी</span><span class="lang-sep">·</span><span>ಕನ್ನಡ</span><span class="lang-sep">·</span><span>ગુજરાતી</span><span class="lang-sep">·</span><span>English</span>
+          <span>हिन्दी</span><span class="lang-sep">·</span><span>मराठी</span><span class="lang-sep">·</span><span>ಕನ್ನಡ</span><span class="lang-sep">·</span><span>ગુજરાતી</span><span class="lang-sep">·</span><span>தமிழ்</span><span class="lang-sep">·</span><span>తెలుగు</span><span class="lang-sep">·</span><span>বাংলা</span><span class="lang-sep">·</span><span>മലയാളം</span><span class="lang-sep">·</span><span>ਪੰਜਾਬੀ</span><span class="lang-sep">·</span><span>ଓଡ଼ିଆ</span><span class="lang-sep">·</span><span>English</span><span class="lang-sep">·</span><span>+12 Indian languages</span>
         </div>
         <p class="hero-note">This guide helps with healthcare costs and access. It does not provide medical diagnosis or treatment advice.</p>
       </div>
@@ -139,12 +143,22 @@
           <div class="key-notice" id="keyNotice" hidden></div>
           <div class="chat-welcome"><span>Today · Your conversation stays in this browser</span></div>
           <div class="messages" id="messages" aria-live="polite" aria-label="Conversation">
-            <div class="message">Namaste! I’m Raahat. I can help you understand hospital bills, check health scheme options, and find more affordable medicines. What would you like help with?<span class="time">Raahat</span></div>
+            <div class="message welcome-rich">
+              Namaste! I’m <strong>Raahat</strong> — your all-India healthcare cost &amp; scheme guide. Here is how I can help your family:
+              <ul class="welcome-list">
+                <li><span>🏥</span><span><strong>Hospital Bills &amp; Cashless Cover:</strong> Audit quotes &amp; check PM-JAY, all 36 State/UT schemes, Railways, ESIC, CGHS/ECHS &amp; CAPF</span></li>
+                <li><span>🤱</span><span><strong>Special Health &amp; Welfare Aid:</strong> Maternity, disability &amp; assistive aids, senior 70+, child surgery (RBSK), TB/rare diseases &amp; worker boards</span></li>
+                <li><span>💊</span><span><strong>Cheaper Medicines:</strong> Find 50–85% lower-cost Jan Aushadhi &amp; AMRIT Pharmacy alternatives</span></li>
+              </ul>
+              What would you like help with today?
+              <span class="time">Raahat</span>
+            </div>
             <div class="message" id="starterMessage">Tap the microphone to speak, or choose a prompt below to get started.
               <div class="quick-options" id="starterOptions">
-                <button type="button" data-prompt="I need help understanding a hospital bill">Help me understand a hospital bill</button>
-                <button type="button" data-prompt="Which health schemes might my family qualify for?">Check health scheme options</button>
-                <button type="button" data-prompt="Can you help me find a lower-cost version of my medicine?">Find a lower-cost medicine</button>
+                <button type="button" data-prompt="I need help understanding a hospital bill">Audit a hospital bill or quote</button>
+                <button type="button" data-prompt="Which cashless health schemes might my family qualify for?">Check cashless cover (PM-JAY / State / Railways / ESIC / CGHS)</button>
+                <button type="button" data-prompt="What maternity, disability, senior, or worker health schemes can my family get?">Maternity, disability, senior or worker health schemes</button>
+                <button type="button" data-prompt="Can you help me find a lower-cost version of my medicine?">Find cheaper generic medicines</button>
               </div>
               <span class="time">Raahat</span>
             </div>

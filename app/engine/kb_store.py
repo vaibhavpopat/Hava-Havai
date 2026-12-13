@@ -417,6 +417,199 @@ def lookup_hospital_in_directory_kb(
     return _row_to_hospital_dict(row) if row else None
 
 
+_WELFARE_STOPWORDS = {
+    "what", "which", "where", "when", "how", "can", "could", "would", "should", "will",
+    "have", "has", "had", "for", "from", "with", "about", "that", "this", "there", "their",
+    "they", "them", "your", "please", "tell", "give", "show", "find", "need", "want",
+    "help", "get", "any", "all", "are", "the", "and", "but", "not", "you", "our", "who",
+    "scheme", "schemes", "yojana", "government", "govt", "india", "indian", "state",
+    "available", "eligible", "eligibility", "apply", "benefits", "benefit", "health",
+    "healthcare", "medical", "patient", "family", "live", "living", "resident", "person",
+    "people", "someone", "anyone", "some", "more", "best", "good", "free", "father",
+    "brother", "sister", "husband", "wife", "son", "daughter", "diagnosed", "suffering",
+    "looking", "relief", "money", "cost", "price", "treatment", "needs", "wants",
+}
+
+
+def search_welfare_schemes_kb(
+    query: str,
+    *,
+    state: Optional[str] = None,
+    limit: int = 3,
+) -> List[Dict[str, Any]]:
+    """On-demand Tier-2 FTS5 search across 400+ official myScheme.gov.in Health & Wellness schemes.
+
+    Filters to Central ('all') + user's state when `state` is known, keeping normal
+    hospital-bill turns completely uncluttered while unlocking niche caste, gender,
+    disability, maternity, nutrition, and occupational welfare schemes in <2ms.
+    """
+    conn = _get_conn()
+    if not conn or not query:
+        return []
+
+    raw_tokens = [t.lower() for t in _FTS_TOKEN_RE.findall(query) if len(t) >= 2]
+    state_tokens = set(re.findall(r"[a-z]+", (state or "").lower()))
+    kept: List[str] = []
+    for tok in raw_tokens:
+        if tok in _WELFARE_STOPWORDS or tok in state_tokens:
+            continue
+        if tok not in kept:
+            kept.append(tok)
+        if len(kept) >= 6:
+            break
+    if not kept:
+        return []
+
+    # Try strict AND first for top precision, then OR fallback for multi-word natural queries
+    fts_queries = [" AND ".join(f'"{t}"*' for t in kept[:4])]
+    if len(kept) >= 2:
+        fts_queries.append(" OR ".join(f'"{t}"*' for t in kept[:6]))
+
+    st_n = re.sub(r"\s+", " ", (state or "").strip().lower())
+    rows: List[sqlite3.Row] = []
+    seen_slugs: set[str] = set()
+
+    for fts_q in fts_queries:
+        if len(rows) >= limit:
+            break
+        try:
+            if st_n:
+                cur = conn.execute(
+                    """
+                    SELECT w.*, bm25(welfare_schemes_fts) AS rank
+                    FROM welfare_schemes_fts f
+                    JOIN welfare_schemes w ON w.id = f.rowid
+                    WHERE welfare_schemes_fts MATCH ?
+                      AND (w.states_norm = 'all' OR w.states_norm LIKE ?)
+                    ORDER BY
+                      (rank - CASE WHEN w.states_norm LIKE ? THEN 1.5 ELSE 0.0 END) ASC
+                    LIMIT ?
+                    """,
+                    (fts_q, f"%{st_n}%", f"%{st_n}%", limit * 2),
+                )
+            else:
+                cur = conn.execute(
+                    """
+                    SELECT w.*, bm25(welfare_schemes_fts) AS rank
+                    FROM welfare_schemes_fts f
+                    JOIN welfare_schemes w ON w.id = f.rowid
+                    WHERE welfare_schemes_fts MATCH ?
+                    ORDER BY rank ASC
+                    LIMIT ?
+                    """,
+                    (fts_q, limit * 2),
+                )
+            for row in cur.fetchall():
+                slug = str(row["slug"])
+                if slug in seen_slugs:
+                    continue
+                seen_slugs.add(slug)
+                rows.append(row)
+                if len(rows) >= limit:
+                    break
+        except sqlite3.Error:
+            continue
+
+    results: List[Dict[str, Any]] = []
+    for row in rows[:limit]:
+        results.append(
+            {
+                "slug": row["slug"],
+                "name": row["name"],
+                "short_title": row["short_title"] or "",
+                "level": row["level"] or "",
+                "states": row["states_text"] or "ALL",
+                "ministry": row["ministry"] or "",
+                "categories": row["categories_text"] or "",
+                "tags": row["tags_text"] or "",
+                "brief_description": row["brief_description"] or "",
+                "benefits": row["benefits_text"] or "",
+                "eligibility": row["eligibility_text"] or "",
+                "exclusions": row["exclusions_text"] or "",
+                "official_url": row["official_url"] or f"https://www.myscheme.gov.in/schemes/{row['slug']}",
+                "source": f"myScheme.gov.in (snapshot {row['snapshot_date'] or '2026-12-04'})",
+            }
+        )
+    return results
+
+
+def find_special_network_hospitals_kb(
+    network: str,
+    *,
+    state: Optional[str] = None,
+    district: Optional[str] = None,
+    town_hint: Optional[str] = None,
+    limit: int = 3,
+) -> List[Dict[str, Any]]:
+    """Looks up official Special-Network hospitals (railways, esic, cghs_echs, swasthya_sathi)
+    in data/kb.sqlite, prioritizing exact district/city matches before state-level matches."""
+    conn = _get_conn()
+    if not conn or not network:
+        return []
+    net = network.strip().lower()
+    st_n = re.sub(r"\s+", " ", (state or "").strip().lower())
+    dist_n = re.sub(r"\s+", " ", (district or "").strip().lower())
+    hint_l = (town_hint or "").strip().lower()
+
+    try:
+        if st_n:
+            rows = conn.execute(
+                "SELECT * FROM special_network_hospitals WHERE network = ? AND state_norm = ?",
+                (net, st_n),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM special_network_hospitals WHERE network = ?",
+                (net,),
+            ).fetchall()
+    except sqlite3.Error:
+        return []
+
+    if not rows and dist_n:
+        try:
+            rows = conn.execute(
+                "SELECT * FROM special_network_hospitals WHERE network = ? AND district_norm LIKE ?",
+                (net, f"%{dist_n}%"),
+            ).fetchall()
+        except sqlite3.Error:
+            return []
+
+    def _score(r: sqlite3.Row) -> Tuple[int, int, str]:
+        d_norm = str(r["district_norm"] or "")
+        n_low = str(r["name"] or "").lower()
+        dist_pen = 0 if (dist_n and (dist_n in d_norm or d_norm in dist_n or dist_n in n_low)) else 1
+        hint_pen = 0 if (hint_l and any(tok in n_low or tok in d_norm for tok in re.findall(r"[a-z]{4,}", hint_l))) else 1
+        return (dist_pen, hint_pen, n_low)
+
+    ranked = sorted(rows, key=_score)[:limit]
+    out: List[Dict[str, Any]] = []
+    for r in ranked:
+        label = str(r["network_label"] or net.upper())
+        out.append(
+            {
+                "id": f"snh_{net}_{r['id']}",
+                "name": r["name"],
+                "state": r["state"],
+                "district": r["district"],
+                "pincode": "",
+                "address": f"{r['district']}, {r['state']}",
+                "helpline": r["helpline"] or "",
+                "facility_type": r["facility_type"],
+                "type": r["facility_type"],
+                "lat": None,
+                "lng": None,
+                "accepted_schemes": [label],
+                "schemes": [label],
+                "empanelment_verified": True,
+                "special_network": net,
+                "empanelment_note": r["note"] or "",
+                "source": f"Official {label} Hospital Directory (kb.sqlite)",
+                "maps_url": r["maps_url"] or "",
+            }
+        )
+    return out
+
+
 def get_kb_stats() -> Dict[str, Any]:
     conn = _get_conn()
     if not conn:

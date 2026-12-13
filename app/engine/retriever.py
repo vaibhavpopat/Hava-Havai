@@ -24,6 +24,7 @@ from app.engine.eligibility import (
     get_handoff_links,
     resolve_indian_pincode,
 )
+from app.engine.kb_store import search_welfare_schemes_kb
 from app.engine.playbooks import PLAYBOOKS_DB
 
 FOCUS_STATES = get_focus_states()
@@ -32,6 +33,18 @@ FOCUS_STATES = get_focus_states()
 _HOSPITAL_QUERY_RE = re.compile(
     r"\b(hospital|hospitals|clinic|empanel|cashless|nearby|near me|where.*go|admit|admission|"
     r"अस्पताल|हॉस्पिटल|दवाखाना|ಆಸ್ಪತ್ರೆ|હોસ્પિટલ)\b",
+    re.IGNORECASE,
+)
+
+# On-demand trigger for Tier-2 myScheme.gov.in Health & Wellness FTS5 lookup (zero bloat on normal hospital quotes)
+_SPECIALIZED_WELFARE_RE = re.compile(
+    r"\b(maternity|pregnant|pregnancy|delivery|mother|woman|women|girl|widow|child|infant|newborn|"
+    r"disab\w*|divyang|handicap\w*|wheelchair|hearing\s+aid|prosthetic|cochlear|spectacle|blind|deaf|"
+    r"caste|sc\b|st\b|obc|tribal|adivasi|dalit|minority|"
+    r"fisherm\w*|weaver|artisan|beedi|labour|labor|worker|construction|farmer|journalist|auto\s*driver|rickshaw|handloom|sanitation|"
+    r"nutrition|poshan|malnutrition|anemia|sanitary|menstrual|"
+    r"mental\s+health|depression|rehab|addiction|leprosy|silicosis|hiv|aids|sickle\s+cell|thalassemia|hemophilia|autism|cerebral\s+palsy|"
+    r"ambulance|blood\s+bank|vaccination|immunization|wellness|stipend|pension|allowance|grant|welfare)\b",
     re.IGNORECASE,
 )
 
@@ -223,9 +236,17 @@ def retrieve_conversational_kb_context(
     if not matched_meds and existing_audit and existing_audit.get("matched_medicines"):
         matched_meds = list(existing_audit["matched_medicines"])
 
-    # 3. Scheme lookup (explicitly named schemes + compact state policy rules)
+    # 3. Scheme lookup (explicitly named schemes + compact state policy rules + on-demand Tier-2 myScheme FTS5)
     mentioned_schemes = _find_schemes_mentioned_in_text(user_query, resolved_state)
     policy_rules = get_compact_policy_facts(state=resolved_state)
+
+    specialized_welfare_schemes: List[Dict[str, Any]] = []
+    if _SPECIALIZED_WELFARE_RE.search(user_query or ""):
+        tier2_hits = search_welfare_schemes_kb(user_query, state=resolved_state, limit=3)
+        tier1_names = {str(s.get("name") or "").lower() for s in mentioned_schemes}
+        for hit in tier2_hits:
+            if hit["name"].lower() not in tier1_names:
+                specialized_welfare_schemes.append(hit)
 
     # 4. Hospital lookup (when user asks about hospitals/empanelment & location is known)
     matched_hospitals: List[Dict[str, Any]] = []
@@ -249,6 +270,7 @@ def retrieve_conversational_kb_context(
             specialty=(matched_proc or {}).get("specialty") or (matched_proc or {}).get("category"),
             pincode=slots.get("pincode"),
             town_hint=user_query,
+            occupation_group=slots.get("occupation_group"),
             lat=slots.get("lat"),
             lng=slots.get("lng"),
             limit=4,
@@ -295,6 +317,7 @@ def retrieve_conversational_kb_context(
         "matched_procedure": _compact_procedure(matched_proc),
         "matched_medicines": [_compact_medicine(m) for m in matched_meds[:5]],
         "mentioned_schemes": mentioned_schemes,
+        "specialized_welfare_schemes": specialized_welfare_schemes,
         "nearby_hospitals": matched_hospitals,
         "policy_rules": policy_rules,
         "handoff_links": (existing_eligibility or {}).get("handoff_links") or get_handoff_links(),
@@ -303,6 +326,7 @@ def retrieve_conversational_kb_context(
             "procedure_matched": matched_proc is not None,
             "medicines_matched_count": len(matched_meds),
             "schemes_matched_count": len(mentioned_schemes),
+            "welfare_schemes_matched_count": len(specialized_welfare_schemes),
             "hospitals_matched_count": len(matched_hospitals),
             "state_in_focus_kb": state_in_focus_kb,
             "crag_search_triggered": crag_search_reason is not None,

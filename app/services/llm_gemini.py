@@ -76,7 +76,12 @@ class ParsedRequest(BaseModel):
         "out_of_scope",
         "unclear_or_gibberish",
     ]
-    language_code: Literal["hi-IN", "kn-IN", "mr-IN", "gu-IN", "en-IN"]
+    language_code: Literal[
+        "en-IN", "hi-IN", "mr-IN", "kn-IN", "gu-IN",
+        "ta-IN", "te-IN", "bn-IN", "ml-IN", "pa-IN", "od-IN",
+        "as-IN", "ur-IN", "ne-IN", "kok-IN", "ks-IN", "sd-IN",
+        "sa-IN", "sat-IN", "mni-IN", "brx-IN", "mai-IN", "doi-IN",
+    ]
     procedure_id: Optional[str] = None
     normalized_procedure: Optional[str] = None
     quoted_amount_inr: Optional[float] = None
@@ -1162,17 +1167,38 @@ VERIFIED_FACTS (GROUND TRUTH — NEVER INVENT NUMBERS OR SCHEMES):
 
 
 def _has_foreign_indic_script(text: str, lang_code: str) -> bool:
-    """Detects stray cross-script Indic characters (e.g., Devanagari bleeding into Kannada/Gujarati)."""
+    """Detects stray cross-script Indic characters (e.g., Devanagari bleeding into Kannada/Gujarati/Tamil)."""
     if not text:
         return False
     allowed_ranges = {
         "hi-IN": ("\u0900", "\u097F"),
         "mr-IN": ("\u0900", "\u097F"),
-        "kn-IN": ("\u0C80", "\u0CFF"),
+        "ne-IN": ("\u0900", "\u097F"),
+        "kok-IN": ("\u0900", "\u097F"),
+        "sa-IN": ("\u0900", "\u097F"),
+        "brx-IN": ("\u0900", "\u097F"),
+        "mai-IN": ("\u0900", "\u097F"),
+        "doi-IN": ("\u0900", "\u097F"),
+        "bn-IN": ("\u0980", "\u09FF"),
+        "as-IN": ("\u0980", "\u09FF"),
+        "mni-IN": ("\u0980", "\u09FF"),
+        "pa-IN": ("\u0A00", "\u0A7F"),
         "gu-IN": ("\u0A80", "\u0AFF"),
+        "od-IN": ("\u0B00", "\u0B7F"),
+        "ta-IN": ("\u0B80", "\u0BFF"),
+        "te-IN": ("\u0C00", "\u0C7F"),
+        "kn-IN": ("\u0C80", "\u0CFF"),
+        "ml-IN": ("\u0D00", "\u0D7F"),
         "en-IN": None,
     }
-    indic_ranges = [("\u0900", "\u097F"), ("\u0C80", "\u0CFF"), ("\u0A80", "\u0AFF")]
+    if lang_code not in allowed_ranges:
+        # Multi-script or Perso-Arabic/Ol-Chiki languages (ur-IN, ks-IN, sd-IN, sat-IN)
+        return False
+    indic_ranges = [
+        ("\u0900", "\u097F"), ("\u0980", "\u09FF"), ("\u0A00", "\u0A7F"),
+        ("\u0A80", "\u0AFF"), ("\u0B00", "\u0B7F"), ("\u0B80", "\u0BFF"),
+        ("\u0C00", "\u0C7F"), ("\u0C80", "\u0CFF"), ("\u0D00", "\u0D7F"),
+    ]
     allowed = allowed_ranges.get(lang_code)
     for ch in text:
         for lo, hi in indic_ranges:
@@ -1275,6 +1301,7 @@ CORE CONVERSATIONAL RULES (HIGHEST PRIORITY):
    - If the user asks for nearby hospitals (or just shared their PIN code to find nearby hospitals) and `kb_facts.nearby_hospitals` contains hospitals with `empanelment_verified: false` (from the MoHFW National Hospital Directory), DO list 2–3 of those real local hospital names in their district as nearby directory options, while EXPLICITLY noting that active PM-JAY/state-scheme empanelment must be confirmed at `hem.nha.gov.in/search` or `14555` / the state helpline — NEVER claim those directory hospitals are already verified empanelled!
    - HOSPITAL TYPE, CONTACT & GOOGLE MAPS LINKS: Whenever you list hospitals from `kb_facts.nearby_hospitals`, `eligibility_result.nearby_hospitals`, or `kb_facts.hospital_verification.matched_hospital` in `whatsapp_text`, ALWAYS show: (1) each hospital's `facility_type` in parentheses right after its name (e.g., `(Government)` / `(Private)` / `(Regional Cancer Centre)` / `(Charitable)` — or localized like `(सरकारी)` / `(निजी)`), (2) its exact `helpline` phone number (`📞 <number>`) whenever present and non-empty in the JSON (NEVER invent a phone number if empty), AND (3) its exact `maps_url` right beside it (e.g., `• Hospital Name, District (Government) · 📞 9426923307 — https://maps.google.com/?q=...`). Copy phone & `maps_url` verbatim from the JSON — NEVER put URLs or long phone lists in `voice_script`.
 3. GROUND EVERY SCHEME, STACKABILITY, RATE, MEDICINE PRICE, AND HOSPITAL FACT STRICTLY IN THE PROVIDED JSON (`kb_facts`, `live_gov_search_notes`, `audit_result`, `eligibility_result`, `patient_slots`). Never invent numbers, coverage rules, or empanelment status. In converged states (`MJPJAY`, `AB-ArK`, `PMJAY-MA`), NEVER imply `PM-JAY` stacks on top of the state scheme for double cover (`PM-JAY` + `MJPJAY`/`AB-ArK` share ONE combined ₹5L cap; `PMJAY-MA` is already ONE ₹10L cap; only `Ayushman Vay Vandana` 70+ is a separate ₹5L senior top-up).
+3b. SPECIALIZED WELFARE & WELLNESS SCHEMES (PROGRESSIVE DISCLOSURE): When `kb_facts.specialized_welfare_schemes` is non-empty (retrieved on demand from India's official `myScheme.gov.in` catalog for maternity, disability/assistive devices, caste/tribe, occupational/worker boards, nutrition, mental health, or disease-specific grants), present the matching scheme(s) with their exact `benefits` and `official_url` (`https://www.myscheme.gov.in/schemes/...`), AND if eligibility depends on a specific criterion (e.g., UDID disability %, income limit, caste/tribe certificate, worker-board registration, or pregnancy stage) that the user hasn't stated yet, ask **1–2 brief targeted follow-up questions** to narrow down exact eligibility. Conversely, when giving a standard PM-JAY / state scheme eligibility answer where `occupation_group` is null and `specialized_welfare_schemes` is empty, add **one brief closing line** in `whatsapp_text` (localized, NOT in `voice_script`) letting them know: *"If Railways, ESIC, CGHS/ECHS, CAPF, a worker board, maternity, or disability applies, just tell me and I'll check those schemes & hospitals too."*
 4. FULL-SESSION MEMORY & ZERO CANNED RE-DUMPS:
    - Inspect `session_memory` (`known_slots`, `case_notes`, `completed_actions`, `covered_topics`, `audit_delivered`) carefully!
    - NEVER re-ask ANY slot already present in `session_memory.known_slots` (State, Age, District, PIN code, GPS coordinates, Procedure, Quote).

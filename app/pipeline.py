@@ -53,6 +53,7 @@ from app.services.llm_gemini import (
     is_gemini_rate_limit_error,
     parse_request,
     search_live_gov_policy_gemini,
+    translate_welcome_kit_gemini,
 )
 from app.services.sarvam import SUPPORTED_LANGS, get_speaker_for_lang
 from app.storage.card_codec import encode_card_token
@@ -193,6 +194,21 @@ def _action_mcq(
     return None
 
 
+_CAPABILITY_ASK_RE = re.compile(
+    r"(how\s+can\s+you\s+help|what\s+can\s+you\s+do|what\s+do\s+you\s+do|how\s+do\s+you\s+help|"
+    r"what\s+all\s+(can|do)\s+you|tell\s+me\s+about\s+(yourself|raahat|rahat)|who\s+are\s+you|"
+    r"क्या\s+मदद|कैसे\s+मदद|क्या\s+कर\s+सकते|तुम्ही\s+कशी\s+मदत|काय\s+करू\s+शकता|"
+    r"ಹೇಗೆ\s+ಸಹಾಯ|ಏನು\s+ಮಾಡಬಲ್ಲಿರಿ|કેવી\s+રીતે\s+મદદ|શું\s+મદદ|"
+    r"எப்படி\s+உதவ|ఎలా\s+సహాయం|কিভাবে\s+সাহায্য|എങ്ങനെ\s+സഹായി)",
+    re.IGNORECASE,
+)
+
+_THANKS_ONLY_RE = re.compile(
+    r"^\s*(thanks?|thank\s+you|thx|ok|okay|dhanyava?d|shukriya|धन्यवाद|शुक्रिया|आभार|ಧನ್ಯವಾದ|આભાર|bye|goodbye)[!.\s]*$",
+    re.IGNORECASE,
+)
+
+
 def build_welcome_turn(
     *,
     phone: str,
@@ -207,6 +223,8 @@ def build_welcome_turn(
     """
     active_lang = lang_code if (lang_code in SUPPORTED_LANGS) else "en-IN"
     welcome_copy = get_welcome_copy(active_lang)
+    if active_lang not in {"en-IN", "hi-IN", "mr-IN", "kn-IN", "gu-IN"}:
+        welcome_copy = translate_welcome_kit_gemini(get_welcome_copy("en-IN"), active_lang, settings)
     welcome_buttons = get_welcome_buttons(active_lang)
 
     session = store.get_session(phone)
@@ -972,6 +990,24 @@ def _run_turn_core(
         response_mode in NON_NAV_MODES
         or (resolved_intent in NON_NAV_MODES and response_mode not in nav_modes)
     )
+    # Deterministic capability-intro shortcut: "Hi Raahat, how can you help me?" / "What can you do?"
+    # ALWAYS returns the exact canonical 4-bullet Welcome Starter Kit (never freestyled or truncated!).
+    if (
+        raw_query
+        and not btn_kind
+        and not image_bytes
+        and not fulfill_action_now
+        and _CAPABILITY_ASK_RE.search(raw_query)
+    ):
+        return build_welcome_turn(
+            phone=phone,
+            lang_code=active_lang,
+            store=store,
+            settings=settings,
+            trigger_text=raw_query,
+            previous_lang=previous_lang,
+        )
+
     if (
         is_pure_non_nav
         and not btn_kind
@@ -979,8 +1015,8 @@ def _run_turn_core(
         and not fulfill_action_now
     ):
         non_nav_intent = response_mode if response_mode in NON_NAV_MODES else resolved_intent
-        # First-turn greeting on a fresh session -> dedicated warm WELCOME bundle (zero PM-JAY/scheme leak)
-        if non_nav_intent == "greeting" and not has_existing_audit and len(session.get("history") or []) == 0:
+        # Greeting (other than a brief "thanks/bye") -> exact canonical 4-bullet WELCOME starter kit
+        if non_nav_intent == "greeting" and not _THANKS_ONLY_RE.match(raw_query or ""):
             return build_welcome_turn(
                 phone=phone,
                 lang_code=active_lang,
